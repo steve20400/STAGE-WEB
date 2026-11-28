@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import {
+  ouvrirParSecretDeRecuperation,
   activerSauvegarde,
   ajouterTrousseau,
-  ajouterUneSerrure,
   lireCoffre,
   ouvrir,
   ouvrirParTrousseau,
@@ -104,12 +104,10 @@ export function E2eeSauvegardePanneau() {
       if (motDePasse.length < 4) {
         throw new Error(t("e2ee_sauv_mdp_requis"))
       }
-      const { cleRecuperation } = await activerSauvegarde({
-        motDePasse,
-        avecCleRecuperation: true,
-      })
+      // Plus de 12 mots (28/11/2026) : le code de récupération du compte
+      // ouvre la sauvegarde ; la veille le relie dès qu'elle est en place.
+      await activerSauvegarde({ motDePasse })
       setMotDePasse("")
-      setCleMontree(cleRecuperation)
       await relire()
     })
 
@@ -117,7 +115,11 @@ export function E2eeSauvegardePanneau() {
 
   const ouvrirEtRestaurer = (type: "motdepasse" | "recuperation") =>
     avec(async () => {
-      const ok = await ouvrir(type, secretSaisi)
+      // « recuperation » : le code du compte, ou les 12 mots pour qui les a.
+      const ok =
+        type === "recuperation"
+          ? await ouvrirParSecretDeRecuperation(secretSaisi)
+          : await ouvrir(type, secretSaisi)
       if (!ok) throw new Error(t("e2ee_sauv_mauvais_secret"))
 
       const { messages, blocsIllisibles } = await restaurerTout()
@@ -137,7 +139,7 @@ export function E2eeSauvegardePanneau() {
       }
       setSecretSaisi("")
       setRestaure({ n: messages.length, illisibles: blocsIllisibles })
-      // Ouverte par les 12 mots : la relier au mot de passe actuel (27/11/2026).
+      // Ouverte par le code ou les 12 mots : la relier au mot de passe actuel.
       if (type === "recuperation") setRelier(true)
     })
 
@@ -166,20 +168,11 @@ export function E2eeSauvegardePanneau() {
       await relire()
     })
 
-  /* ── AJOUTER UNE CLÉ DE RÉCUPÉRATION ─────────────────────────────── */
-
-  const nouvelleCleRecuperation = () =>
-    avec(async () => {
-      if (!secretSaisi) throw new Error(t("e2ee_sauv_mdp_requis"))
-      const { cleRecuperation } = await ajouterUneSerrure(
-        secretSaisi,
-        "motdepasse",
-        "recuperation",
-      )
-      setSecretSaisi("")
-      setCleMontree(cleRecuperation)
-      await relire()
-    })
+  /*
+   * ⚠️ PLUS DE « CRÉER UNE CLÉ DE RÉCUPÉRATION » (28/11/2026) : un seul code
+   * pour tout, celui du compte (Réglages › Code de récupération). Les 12 mots
+   * déjà notés ouvrent toujours, par « Restaurer avec mon code ».
+   */
 
   /* ── LE TROUSSEAU ────────────────────────────────────────────────── */
 
@@ -310,7 +303,11 @@ export function E2eeSauvegardePanneau() {
       {etat === "presente" && !cleMontree && (
         <>
           <div className="sauv-serrures">
-            {(["motdepasse", "recuperation", "trousseau"] as const).map((type) => (
+            {(
+              types.includes("recuperation")
+                ? (["motdepasse", "code", "recuperation", "trousseau"] as const)
+                : (["motdepasse", "code", "trousseau"] as const)
+            ).map((type) => (
               <div key={type} className={types.includes(type) ? "sauv-serrure on" : "sauv-serrure"}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   {types.includes(type) ? (
@@ -377,24 +374,6 @@ export function E2eeSauvegardePanneau() {
                 {t("e2ee_sauv_poser_trousseau")}
               </button>
             )}
-            {/*
-              ⚠️ « REMPLACER » EXISTE POUR LES CLÉS DE 60 BITS. Jusqu'au
-              28/09/2026, une clé de récupération valait 12 mots parmi 32 ;
-              elle en vaut désormais 12 parmi 2 048. Sans ce bouton, une
-              personne qui en avait déjà une ne pouvait pas la renforcer.
-              Même geste que la création : le serveur REMPLACE la serrure
-              (`upsert` sur compte + type), l'ancienne clé cesse d'ouvrir.
-            */}
-            <button
-              type="button"
-              className="sauv-btn"
-              disabled={occupe || !secretSaisi}
-              onClick={() => void nouvelleCleRecuperation()}
-            >
-              {types.includes("recuperation")
-                ? t("e2ee_sauv_renouveler_cle")
-                : t("e2ee_sauv_nouvelle_cle")}
-            </button>
           </div>
 
           {restaure && (

@@ -31,7 +31,13 @@ import { MOTS_RECUPERATION } from "./mots-recuperation"
  * `contacts` (27/11/2026, chantier 2) : un secret tiré au sort, partagé en 2 sur
  * 3 entre les contacts de récupération. Personne ne le tape, personne ne le voit.
  */
-export type TypeSerrure = "trousseau" | "motdepasse" | "recuperation" | "contacts"
+/**
+ * `code` (28/11/2026) : le CODE DE RÉCUPÉRATION DU COMPTE — celui que montre la
+ * fin de l'inscription, et qui réinitialise aussi le mot de passe. Un seul
+ * code pour tout : décision du user. `recuperation` (les 12 mots) ne se crée
+ * plus, mais celles qui existent s'ouvrent toujours.
+ */
+export type TypeSerrure = "trousseau" | "motdepasse" | "recuperation" | "contacts" | "code"
 
 /** Une serrure, telle qu'elle se range sur le serveur. */
 export interface Serrure {
@@ -113,6 +119,16 @@ const REGLAGES: Record<TypeSerrure, Reglage> = {
   recuperation: { algo: "pbkdf2-sha256", parametres: { iterations: 1 } },
   // 256 bits tirés au sort, comme le trousseau : une itération suffit.
   contacts: { algo: "pbkdf2-sha256", parametres: { iterations: 1 } },
+  /*
+   * ⚠️ ARGON2ID, COMME LE MOT DE PASSE (28/11/2026). Le code ne fait que 50
+   * bits (10 caractères parmi 32) : assez contre des essais EN LIGNE, que le
+   * serveur plafonne, mais pas contre une copie de la base attaquée hors
+   * ligne. Il faut donc l'étirer, et cher.
+   */
+  code: {
+    algo: "argon2id",
+    parametres: { memoireKio: 65536, passes: 3, parallelisme: 1 },
+  },
 }
 
 /* ══════════════════ OUTILS ══════════════════ */
@@ -502,4 +518,20 @@ export function normaliserCleRecuperation(saisie: string): string {
     .toLowerCase()
     .split(/\s+/)
     .join(" ")
+}
+
+/**
+ * Remet un code de récupération du compte dans sa forme canonique — la même
+ * que le serveur (`normaliserIdRecuperation`) : majuscules, sans espaces ni
+ * tirets, I et L lus 1, O lu 0 (28/11/2026).
+ *
+ * ⚠️ LA SERRURE SE DÉRIVE DE CETTE FORME, JAMAIS DE LA SAISIE : « v9rr4-zfjgm »
+ * et « V9RR4 ZFJGM » doivent ouvrir la même porte.
+ */
+export function normaliserCodeRecuperation(saisie: string): string {
+  return saisie
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .replace(/[IL]/g, "1")
+    .replace(/O/g, "0")
 }

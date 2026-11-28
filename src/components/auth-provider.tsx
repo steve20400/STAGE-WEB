@@ -405,7 +405,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      * `/restauration` s'il trouve un mot de passe confié, sinon vers `/chats`.
      * Un code placé après, dans la page, ne s'exécute jamais.
      */
-    confierMotDePasse(draft.password)
+    confierMotDePasse(draft.password, 15 * 60_000)
     return nextUser
   }, [publierMesCles])
 
@@ -436,7 +436,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
        * `register` ci-dessus.
        */
       publierMesCles()
-      confierMotDePasse(draft.password)
+      confierMotDePasse(draft.password, 15 * 60_000)
       return { user: nextUser, idRecuperation }
     },
     [publierMesCles],

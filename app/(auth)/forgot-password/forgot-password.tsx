@@ -10,6 +10,7 @@ import {
   verifierCodeRecuperation,
 } from "../../../src/services/auth-api"
 import { ApiError } from "../../../src/lib/api-client"
+import { retenirCodePourSauvegarde } from "../../../src/services/e2ee-sauvegarde"
 
 /**
  * 🔴 CETTE PAGE N'APPELAIT AUCUNE API — c'était une maquette.
@@ -106,6 +107,9 @@ export default function ForgotPasswordPage() {
           return
         }
         await reinitialiserParCodeRecuperation(codeRecuperation, alanyaId, motDePasse)
+        // 🔴 Le même code rouvre la sauvegarde (28/11/2026) : gardé en mémoire,
+        // il servira à la connexion qui suit, sans rien redemander.
+        retenirCodePourSauvegarde(codeRecuperation)
       } else if (!codeEnvoye) {
         await demanderCodeReinitialisation(email)
         setCodeEnvoye(true)
@@ -162,8 +166,8 @@ export default function ForgotPasswordPage() {
 
         {/*
           🔴 PRÉVENIR AVANT (27/11/2026) : réinitialiser le mot de passe sans
-          connaître l'ancien laisse la sauvegarde sous l'ancien — seule la clé
-          de récupération l'ouvre ensuite sur un nouvel appareil.
+          connaître l'ancien laisse la sauvegarde sous l'ancien. Le code de
+          récupération la rouvre (28/11/2026) ; l'adresse e-mail, non.
         */}
         <div
           role="note"

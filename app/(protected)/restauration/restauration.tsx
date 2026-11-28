@@ -20,11 +20,10 @@ import { useEffect, useState } from "react"
 import { Icone } from "../../../src/components/icone"
 import { useLocation, useNavigate } from "react-router-dom"
 import {
-  aUneCleDeRecuperation,
   demanderCleAuxAppareils,
-  ouvrir,
-  relierAuMotDePasse,
+  ouvrirParSecretDeRecuperation,
   relireDemandeCle,
+  secretsDeRecuperation,
   restaurerALaConnexionSuivie,
   type IssueConnexion,
 } from "../../../src/services/e2ee-sauvegarde"
@@ -148,6 +147,8 @@ export default function RestaurationPage() {
   const [idDemande, setIdDemande] = useState<string | null>(null)
   const [refusParAppareil, setRefusParAppareil] = useState(false)
   const [motsVisibles, setMotsVisibles] = useState(false)
+  /** La sauvegarde a encore une serrure « 12 mots » : la saisie les accepte. */
+  const [avecMots, setAvecMots] = useState(false)
 
   /*
    * 🔴 CHANTIER 2 (27/11/2026) : les contacts de récupération, troisième
@@ -178,12 +179,13 @@ export default function RestaurationPage() {
     if (!saisie || ouverture) return
     setOuverture(true)
     setErreurCle(null)
-    if (!(await ouvrir("recuperation", saisie))) {
+    // Le code du compte, ou les 12 mots pour qui les a ; relie ensuite la
+    // sauvegarde au mot de passe qu'on vient de taper (28/11/2026).
+    if (!(await ouvrirParSecretDeRecuperation(saisie, motDePasse))) {
       setOuverture(false)
       setErreurCle(t("arch_cle_refusee"))
       return
     }
-    if (motDePasse) await relierAuMotDePasse(motDePasse)
     setMots("")
     setOuverture(false)
     setProposerCle(false)
@@ -216,8 +218,10 @@ export default function RestaurationPage() {
         oublier()
         navigate(suite, { replace: true })
       } else if (r.issue === "fermee") {
-        void aUneCleDeRecuperation().then(async (avecCle) => {
+        void secretsDeRecuperation().then(async (secrets) => {
           if (!actif) return
+          const avecCle = secrets.code || secrets.mots
+          setAvecMots(secrets.mots)
           if (avecCle && propositionReportee(moi)) {
             // Déjà proposée et remise à plus tard : on entre, sans rien dire —
             // la demande aux autres appareils part quand même, la veille la
@@ -411,14 +415,14 @@ export default function RestaurationPage() {
             {!attente && <p className="sous">{t("arch_cle_proposee_texte")}</p>}
             <textarea
               className="mots"
-              rows={3}
+              rows={avecMots ? 3 : 1}
               value={mots}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder={t("arch_cle_saisie")}
-              aria-label={t("arch_cle_saisie")}
+              placeholder={t(avecMots ? "arch_cle_saisie_ou_mots" : "arch_cle_saisie")}
+              aria-label={t(avecMots ? "arch_cle_saisie_ou_mots" : "arch_cle_saisie")}
               aria-invalid={erreurCle ? true : undefined}
               onChange={(e) => setMots(e.target.value)}
             />

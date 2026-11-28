@@ -8,6 +8,7 @@ import {
   terminerFinInscription,
 } from "../../../src/services/fin-inscription"
 import { restaurationEnAttente } from "../../../src/services/restauration-en-attente"
+import { retenirCodePourSauvegarde } from "../../../src/services/e2ee-sauvegarde"
 import { drapeau, listerPays, type Pays } from "../../../src/services/pays-service"
 import { formaterTelephone } from "../../../src/services/telephone"
 import { useTranslation } from "../../../src/i18n"
@@ -279,6 +280,8 @@ export default function SignUpPage() {
         password: form.password,
       })
       setCodeRecuperation(idRecuperation)
+      // Le même code ouvrira la sauvegarde (28/11/2026) : elle naît avec.
+      retenirCodePourSauvegarde(idRecuperation)
       // `phone` d'une session PORTE l'Alanya ID, pas le numero de telephone —
       // c'est la convention du client web (voir `accountKey` dans
       // `auth-provider.tsx`), et `registerSansEmail` y pose bien `publicNumber`.
@@ -326,7 +329,10 @@ export default function SignUpPage() {
        * mobile : on n'entre plus sans avoir vu son Alanya ID — ni son code de
        * récupération, que tout compte reçoit désormais.
        */
-      setCodeRecuperation(prendreCodeRecuperationInscription() ?? "")
+      const codeNeuf = prendreCodeRecuperationInscription() ?? ""
+      setCodeRecuperation(codeNeuf)
+      // Le même code ouvrira la sauvegarde (28/11/2026) : elle naît avec.
+      if (codeNeuf) retenirCodePourSauvegarde(codeNeuf)
       setAlanyaId(nouveau.phone)
       setStep(4)
     } catch (submitError) {

@@ -16,13 +16,18 @@
 let enAttente: string | null = null
 let minuteur: ReturnType<typeof setTimeout> | null = null
 
-export function confierMotDePasse(motDePasse: string): void {
+/**
+ * [dureeMs] : une minute d'ordinaire. L'inscription en donne quinze
+ * (28/11/2026) : l'écran de fin fait noter l'Alanya ID et le code, et la
+ * sauvegarde qui suit doit encore pouvoir naître avec eux.
+ */
+export function confierMotDePasse(motDePasse: string, dureeMs = 60_000): void {
   enAttente = motDePasse
   if (minuteur) clearTimeout(minuteur)
   minuteur = setTimeout(() => {
     enAttente = null
     minuteur = null
-  }, 60_000)
+  }, dureeMs)
 }
 
 /**

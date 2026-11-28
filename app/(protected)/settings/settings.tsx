@@ -2109,7 +2109,8 @@ export default function SettingsPage() {
    * une anomalie et merite son propre message.
    */
   const [codeRecuperation, setCodeRecuperation] = useState<string | null>(null)
-  const [sansCodeRecuperation, setSansCodeRecuperation] = useState(false)
+  /** Le code neuf n'a pas pu être relié ici : la sauvegarde n'y est pas ouverte. */
+  const [codeEnAttenteDeSauvegarde, setCodeEnAttenteDeSauvegarde] = useState(false)
   const [codeMdp, setCodeMdp] = useState("")
 
   const [emailEtape, setEmailEtape] = useState<"saisie" | "code">("saisie")
@@ -2412,16 +2413,26 @@ export default function SettingsPage() {
    * ⚠️ Le mot de passe est EFFACE de l'etat des que l'operation aboutit : le
    * garder en memoire de composant apres coup n'apporte rien et l'expose.
    */
+  /*
+   * 🔴 GÉNÉRER, ET NON PLUS REVOIR (28/11/2026). Le code ouvre aussi la
+   * sauvegarde : le serveur n'en garde que l'empreinte. Le code neuf remplace
+   * l'ancien, puis il est relié à la sauvegarde (serrure « code ») — tout de
+   * suite si elle est ouverte ici, sinon dès qu'elle s'y ouvrira.
+   */
   const revelerCodeRecuperation = async () => {
     setSaving(true)
     try {
       const res = await revelerCodeRecuperationAvecMotDePasse(codeMdp)
       setCodeMdp("")
-      if (res.idRecuperation === null) {
-        // Compte ouvert AVEC une adresse : pas de code, et c'est normal.
-        setSansCodeRecuperation(true)
-      } else {
-        setCodeRecuperation(res.idRecuperation)
+      if (!res.idRecuperation) throw new Error(t("error"))
+      setCodeRecuperation(res.idRecuperation)
+      const { poserSerrureCode, retenirCodePourSauvegarde, sauvegardeActive } = await import(
+        "../../../src/services/e2ee-sauvegarde"
+      )
+      const relie = await poserSerrureCode(res.idRecuperation)
+      if (!relie) {
+        retenirCodePourSauvegarde(res.idRecuperation)
+        setCodeEnAttenteDeSauvegarde(await sauvegardeActive().catch(() => false))
       }
     } catch (err) {
       toastError(t("error"), err instanceof Error ? err.message : t("error"))
@@ -3703,6 +3714,9 @@ export default function SettingsPage() {
 
                 {codeRecuperation !== null ? (
                   <>
+                    <div className="s-hint" style={{ marginTop: 0, marginBottom: 10 }}>
+                      {t("set_recovery_code_nouveau")}
+                    </div>
                     <div
                       style={{
                         fontFamily: "monospace",
@@ -3736,12 +3750,12 @@ export default function SettingsPage() {
                     >
                       {t("auth_recovery_code_copied")}
                     </button>
+                    {codeEnAttenteDeSauvegarde && (
+                      <div className="s-hint" style={{ marginTop: 10 }}>
+                        {t("set_recovery_code_attente")}
+                      </div>
+                    )}
                   </>
-                ) : sansCodeRecuperation ? (
-                  // Un compte ouvert AVEC une adresse n'a pas de code, et ce
-                  // n'est pas une anomalie : son adresse suffit a la reprise. On
-                  // le dit, plutot que d'offrir un bouton qui ne revelerait rien.
-                  <div className="s-hint">{t("set_recovery_code_none")}</div>
                 ) : (
                   <>
                     <Field

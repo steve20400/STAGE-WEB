@@ -9,6 +9,7 @@ import {
   cleDepuisMatiere,
   creerArchive,
   normaliserCleRecuperation,
+  normaliserCodeRecuperation,
   ouvrirArchiveBrute,
   serrureDepuisMatiere,
   tirerCleRecuperation,
@@ -616,11 +617,15 @@ export async function sauvegardeActive(): Promise<boolean> {
 export async function activerSauvegarde(opts: {
   motDePasse?: string
   avecCleRecuperation?: boolean
+  /** Le code de récupération du compte, s'il est connu ici (28/11/2026). */
+  code?: string
 }): Promise<{ cleRecuperation: string | null }> {
   const secrets: Partial<Record<TypeSerrure, string>> = {}
   let cleRecuperation: string | null = null
 
   if (opts.motDePasse) secrets.motdepasse = opts.motDePasse
+  const code = opts.code ? normaliserCodeRecuperation(opts.code) : ""
+  if (code) secrets.code = code
   if (opts.avecCleRecuperation) {
     cleRecuperation = tirerCleRecuperation()
     secrets.recuperation = cleRecuperation
@@ -820,7 +825,12 @@ export async function ouvrir(
   const serrure = serrureChoisie ?? (await lireSerrures()).find((s) => s.type === type)
   if (!serrure) return false
 
-  const propre = type === "recuperation" ? normaliserCleRecuperation(secret) : secret
+  const propre =
+    type === "recuperation"
+      ? normaliserCleRecuperation(secret)
+      : type === "code"
+        ? normaliserCodeRecuperation(secret)
+        : secret
   try {
     /*
      * ⚠️ LA MATIÈRE D'ABORD, LA CLÉ ENSUITE, ET DANS CET ORDRE. On range les
@@ -1083,6 +1093,151 @@ export async function poserSerrureContacts(secret: string): Promise<boolean> {
     return true
   } catch {
     return false
+  }
+}
+
+/* ══════════════════ LA SERRURE « CODE » (28/11/2026) ══════════════════ */
+
+/*
+ * 🔴 UN SEUL CODE POUR TOUT — décision du user, 28/11/2026. Le code de
+ * récupération du compte, montré à la fin de l'inscription, réinitialise le
+ * mot de passe ET rouvre la sauvegarde. Les 12 mots ne se créent plus ; celles
+ * qui existent s'ouvrent toujours.
+ *
+ * Le code en clair ne vit qu'ici, EN MÉMOIRE, le temps qu'il serve : entre la
+ * fin de l'inscription et l'activation de la sauvegarde, ou entre une reprise
+ * par le code et la connexion qui suit. Ni disque, ni `sessionStorage` : un
+ * rechargement le perd, et la page de restauration le redemande alors.
+ *
+ * ⚠️ IL S'EFFACE DE LUI-MÊME au bout de dix minutes.
+ */
+let codeEnAttente: string | null = null
+let minuteurCode: ReturnType<typeof setTimeout> | null = null
+
+/** Garde le code en mémoire, le temps qu'il serve à la sauvegarde. */
+export function retenirCodePourSauvegarde(code: string): void {
+  const propre = normaliserCodeRecuperation(code)
+  codeEnAttente = propre || null
+  if (minuteurCode) clearTimeout(minuteurCode)
+  minuteurCode = setTimeout(oublierCodeRetenu, 10 * 60_000)
+}
+
+function oublierCodeRetenu(): void {
+  codeEnAttente = null
+  if (minuteurCode) clearTimeout(minuteurCode)
+  minuteurCode = null
+}
+
+/**
+ * Pose (ou remplace) la serrure « code ». La clé doit être prouvée, comme pour
+ * la serrure « contacts » : une serrure posée sur une clé fausse fermerait la
+ * sauvegarde à ce code. Faux sinon. Argon2id : une à deux secondes.
+ */
+export async function poserSerrureCode(code: string): Promise<boolean> {
+  const propre = normaliserCodeRecuperation(code)
+  if (!propre) return false
+  try {
+    const etat = await lireCoffreComplet()
+    if (etat.serrures.length === 0) return false
+    const m = await matiereProuvee(etat.controle)
+    if (!m) return false
+    await poserSerrure(await serrureDepuisMatiere("code", propre, m))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Ce qui peut rouvrir la sauvegarde sans mot de passe : le code, les 12 mots. */
+export async function secretsDeRecuperation(): Promise<{ code: boolean; mots: boolean }> {
+  try {
+    const serrures = await lireSerrures()
+    return {
+      code: serrures.some((s) => s.type === "code"),
+      mots: serrures.some((s) => s.type === "recuperation"),
+    }
+  } catch {
+    return { code: false, mots: false }
+  }
+}
+
+/**
+ * Ouvre la sauvegarde par le code OU par les 12 mots, selon ce qui est saisi,
+ * puis la relie au mot de passe [motDePasse] s'il est connu. Faux si rien
+ * n'ouvre.
+ *
+ * Un seul mot de dix caractères : c'est le code. Plusieurs mots : les 12 mots.
+ */
+export async function ouvrirParSecretDeRecuperation(
+  saisie: string,
+  motDePasse?: string | null,
+): Promise<boolean> {
+  const serrures = await lireSerrures()
+  const code = normaliserCodeRecuperation(saisie)
+  const serrureCode = serrures.find((s) => s.type === "code")
+  const nbMots = saisie.trim().split(/\s+/).filter(Boolean).length
+  let ouverte = false
+  if (serrureCode && code.length === 10 && nbMots <= 3) {
+    ouverte = await ouvrir("code", code, serrureCode)
+  }
+  if (!ouverte && nbMots > 3 && serrures.some((s) => s.type === "recuperation")) {
+    ouverte = await ouvrir("recuperation", saisie)
+  }
+  if (!ouverte) return false
+  if (motDePasse) await relierAuMotDePasse(motDePasse)
+  return true
+}
+
+/**
+ * Ce que la veille doit faire du code (28/11/2026).
+ *
+ *  - `fait` / `rien` : relié, ou rien à relier ;
+ *  - `attendre` : une sauvegarde existe sans serrure « code », mais elle n'est
+ *    pas (encore) ouverte ici — la restauration de la connexion tourne
+ *    peut-être : on repassera ;
+ *  - `aGenerer` : le compte n'a pas de code, ou la sauvegarde ouverte ici n'a
+ *    pas de serrure « code » et le code ne se lit plus (haché) : il faut en
+ *    générer un neuf, mot de passe à l'appui — la fenêtre unique.
+ *
+ * Les trois cas des comptes d'avant :
+ *  ① un code d'avant, encore en clair : relié en fond, puis haché (PUT) ;
+ *  ② pas de code : `aGenerer` ;
+ *  ③ les 12 mots : leur serrure reste et s'ouvre toujours ; le code s'ajoute
+ *    par ① ou ②.
+ *
+ * ⚠️ NE LÈVE JAMAIS. La route du code n'admet que 10 appels par minute : on ne
+ * l'interroge que si la sauvegarde n'a pas déjà sa serrure « code ».
+ */
+export async function relierCodeSiPossible(): Promise<"fait" | "rien" | "attendre" | "aGenerer"> {
+  try {
+    const cle = await laCle()
+    const serrures = await lireSerrures()
+    const sauvegardeIci = cle !== null && serrures.length > 0
+
+    if (sauvegardeIci && codeEnAttente) {
+      const code = codeEnAttente
+      if (await poserSerrureCode(code)) {
+        oublierCodeRetenu()
+        return "fait"
+      }
+    }
+    if (serrures.some((s) => s.type === "code")) return "rien"
+
+    const r = await apiRequest<{ aCode?: boolean; codeARelier?: string | null }>(
+      "/api/account/recovery-id",
+      { cache: "no-store" },
+    )
+    if (r.aCode === false) return "aGenerer"
+    if (serrures.length === 0) return "rien"
+    if (!sauvegardeIci) return "attendre"
+    if (typeof r.codeARelier === "string" && r.codeARelier) {
+      if (!(await poserSerrureCode(r.codeARelier))) return "attendre"
+      await apiRequest("/api/account/recovery-id", { method: "PUT" })
+      return "fait"
+    }
+    return "aGenerer"
+  } catch {
+    return "rien"
   }
 }
 
@@ -1500,7 +1655,11 @@ export async function restaurerALaConnexionSuivie(
     // Pas d'archive : on l'active en silence (décision du 23/09/2026), sauf refus.
     if (refusee) return rien
     try {
-      await activerSauvegarde({ motDePasse })
+      // Le code de l'inscription, s'il attend encore : la sauvegarde naît
+      // avec ses deux serrures (28/11/2026).
+      const code = codeEnAttente
+      await activerSauvegarde({ motDePasse, code: code ?? undefined })
+      if (code) oublierCodeRetenu()
     } catch (e) {
       console.error("[e2ee] activation de la sauvegarde impossible :", e)
       return echec
@@ -1531,17 +1690,31 @@ export async function restaurerALaConnexionSuivie(
   }
   const dejaSurAppareil = cle !== null
   if (!cle) {
-    if (!serrures.some((s) => s.type === "motdepasse")) return fermee
-    if (!(await ouvrir("motdepasse", motDePasse))) return fermee
+    const parMotDePasse =
+      serrures.some((s) => s.type === "motdepasse") && (await ouvrir("motdepasse", motDePasse))
+    if (parMotDePasse) {
+      // Elle vient de s'ouvrir avec ce mot de passe : la clé est la bonne. Si
+      // le serveur la dit antérieure au dernier changement, on la repose pour
+      // que la question ne revienne pas (27/11/2026).
+      const ouverte = serrures.find((s) => s.type === "motdepasse")
+      if (ouverte && perimeeSelonDates(ouverte, motDePasseChangeLe)) {
+        void relierAuMotDePasse(motDePasse)
+      }
+    } else {
+      /*
+       * 🔴 MOT DE PASSE OUBLIÉ, REPRIS PAR LE CODE (28/11/2026). La serrure
+       * « mot de passe » garde l'ANCIEN ; le code qui vient de servir à la
+       * reprise ouvre la serrure « code ». On relie ensuite la sauvegarde au
+       * NOUVEAU mot de passe : les appareils suivants n'auront rien à faire.
+       */
+      const code = codeEnAttente
+      const serrureCode = serrures.find((s) => s.type === "code")
+      if (!code || !serrureCode || !(await ouvrir("code", code, serrureCode))) return fermee
+      oublierCodeRetenu()
+      await relierAuMotDePasse(motDePasse)
+    }
     cle = await laCle()
     if (!cle) return echec
-    // Elle vient de s'ouvrir avec ce mot de passe : la clé est la bonne. Si le
-    // serveur la dit antérieure au dernier changement, on la repose pour que
-    // la question ne revienne pas (27/11/2026).
-    const ouverte = serrures.find((s) => s.type === "motdepasse")
-    if (ouverte && perimeeSelonDates(ouverte, motDePasseChangeLe)) {
-      void relierAuMotDePasse(motDePasse)
-    }
     marquerEprouvee()
     // Ouverte par une serrure : la clé est prouvée, le bloc peut se poser.
     if (controle === null) {
