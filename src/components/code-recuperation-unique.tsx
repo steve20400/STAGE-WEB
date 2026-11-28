@@ -95,18 +95,28 @@ export function CodeRecuperationUnique() {
     let annule = false
     let minuterie = 0
     let reprises = 0
+    /** La fenêtre est décidée ; reste à trouver le moment de la montrer. */
+    let aMontrer = false
     const plusTard = (ms: number) => {
       minuterie = window.setTimeout(() => void essayer(), ms)
     }
     const essayer = async () => {
       if (annule) return
+      /*
+       * 🐛 LA LIAISON EN FOND ATTENDAIT LES AUTRES FENÊTRES (vu au test filmé du
+       * 28/11/2026) : tant que « Nommez cet appareil » restait ouverte, un code
+       * d'avant n'était ni relié ni haché. Elle ne montre rien : elle passe
+       * d'abord. Seul l'AFFICHAGE de la fenêtre attend son tour.
+       */
+      if (!aMontrer) {
+        const r = await relierCodeSiPossible()
+        if (annule) return
+        if (r === "attendre" && ++reprises <= REPRISES_MAX) return plusTard(REPRISE_MS)
+        if (r !== "aGenerer" || reporte(moi)) return
+        aMontrer = true
+      }
       if (appelEnCours()) return plusTard(ATTENTE_APPEL_MS)
-      if (autreFenetreOuverte()) return plusTard(10_000)
-      const r = await relierCodeSiPossible()
-      if (annule) return
-      if (r === "attendre" && ++reprises <= REPRISES_MAX) return plusTard(REPRISE_MS)
-      if (r !== "aGenerer" || reporte(moi)) return
-      if (autreFenetreOuverte()) return plusTard(10_000)
+      if (autreFenetreOuverte()) return plusTard(5_000)
       setOuverte(true)
     }
     plusTard(ATTENTE_MS)
