@@ -68,3 +68,44 @@
   background: var(--accent);
   color: #fff;
 }
+
+/*
+ * 🐛 CLAIR SUR CLAIR (user, 28/11/2026) : au survol, la règle générique
+ * `.confirmation-actions button:hover` (fond sable) passait devant celle du
+ * bouton principal — texte blanc sur sable, illisible. Le bouton principal
+ * garde sa couleur, survolé ou occupé.
+ */
+.confirmation-actions .principal:hover {
+  background: var(--accent);
+  filter: brightness(1.1);
+}
+
+.confirmation-actions button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.confirmation-actions .principal:disabled {
+  background: var(--accent);
+  filter: none;
+}
+
+/* Un champ de saisie qui se voit sur le fond de la fenêtre. */
+.confirmation-champ {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.9375rem;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--text-muted);
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.confirmation-champ:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}

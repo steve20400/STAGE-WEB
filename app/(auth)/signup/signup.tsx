@@ -153,6 +153,11 @@ export default function SignUpPage() {
   /** Le code de recuperation, une fois emis. Vide dans le parcours avec adresse. */
   const [codeRecuperation, setCodeRecuperation] = useState("")
   /**
+   * Inscription AVEC adresse (28/11/2026) : l'adresse reprend le compte, le
+   * code sert surtout aux messages — l'écran de fin le dit autrement.
+   */
+  const [avecAdresse, setAvecAdresse] = useState(false)
+  /**
    * L'Alanya ID attribue au compte, rappele avec le code de recuperation.
    *
    * 🔴 IL EST INDISPENSABLE A LA REPRISE, et il manquait ici : la
@@ -280,6 +285,7 @@ export default function SignUpPage() {
         password: form.password,
       })
       setCodeRecuperation(idRecuperation)
+      setAvecAdresse(false)
       // Le même code ouvrira la sauvegarde (28/11/2026) : elle naît avec.
       retenirCodePourSauvegarde(idRecuperation)
       // `phone` d'une session PORTE l'Alanya ID, pas le numero de telephone —
@@ -331,6 +337,7 @@ export default function SignUpPage() {
        */
       const codeNeuf = prendreCodeRecuperationInscription() ?? ""
       setCodeRecuperation(codeNeuf)
+      setAvecAdresse(true)
       // Le même code ouvrira la sauvegarde (28/11/2026) : elle naît avec.
       if (codeNeuf) retenirCodePourSauvegarde(codeNeuf)
       setAlanyaId(nouveau.phone)
@@ -752,7 +759,7 @@ export default function SignUpPage() {
                     <strong style={{ fontSize: "1rem" }}>{t("recovery_id_title")}</strong>
                   </div>
                   <p style={{ fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.45, margin: "8px 0 12px" }}>
-                    {t("recovery_id_body")}
+                    {t(avecAdresse ? "recovery_id_body_adresse" : "recovery_id_body")}
                   </p>
                   <div
                     style={{

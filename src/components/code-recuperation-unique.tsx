@@ -63,19 +63,6 @@ function reporter(moi: string): void {
   }
 }
 
-const CHAMP: React.CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  font: "inherit",
-  fontSize: "0.9375rem",
-  padding: "10px 12px",
-  margin: "0 0 8px",
-  borderRadius: 10,
-  border: "1px solid var(--border-subtle)",
-  background: "var(--bg-base)",
-  color: "var(--text-primary)",
-}
-
 export function CodeRecuperationUnique() {
   const { user } = useAuth()
   const { pathname } = useLocation()
@@ -184,7 +171,7 @@ export function CodeRecuperationUnique() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void creer()
               }}
-              style={CHAMP}
+              className="confirmation-champ"
             />
             {erreur && (
               <p role="alert" style={{ color: "var(--danger)", margin: "0 0 10px" }}>
@@ -208,7 +195,7 @@ export function CodeRecuperationUnique() {
                 disabled={occupe || !mdp}
                 onClick={() => void creer()}
               >
-                {occupe ? "…" : t("code_unique_creer")}
+                {occupe ? `${t("code_unique_creer")}…` : t("code_unique_creer")}
               </button>
             </div>
           </>

@@ -350,18 +350,7 @@ export function VeilleSauvegarde() {
                 if (e.key === "Enter") void confirmerMotDePasse()
                 if (e.key === "Escape" && !occupe) setSaisie(null)
               }}
-              style={{
-                width: "100%",
-                boxSizing: "border-box",
-                font: "inherit",
-                fontSize: "0.9375rem",
-                padding: "10px 12px",
-                margin: "0 0 8px",
-                borderRadius: 10,
-                border: "1px solid var(--border-subtle)",
-                background: "var(--bg-base)",
-                color: "var(--text-primary)",
-              }}
+              className="confirmation-champ"
             />
             {erreur && (
               <p role="alert" style={{ color: "var(--danger)", margin: "0 0 10px" }}>
