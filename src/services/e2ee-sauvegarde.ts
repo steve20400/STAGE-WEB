@@ -1133,13 +1133,32 @@ function oublierCodeRetenu(): void {
  * la serrure « contacts » : une serrure posée sur une clé fausse fermerait la
  * sauvegarde à ce code. Faux sinon. Argon2id : une à deux secondes.
  */
-export async function poserSerrureCode(code: string): Promise<boolean> {
+export async function poserSerrureCode(code: string, motDePasse?: string): Promise<boolean> {
   const propre = normaliserCodeRecuperation(code)
   if (!propre) return false
   try {
     const etat = await lireCoffreComplet()
     if (etat.serrures.length === 0) return false
-    const m = await matiereProuvee(etat.controle)
+    let m = await matiereProuvee(etat.controle)
+    /*
+     * 🐛 UN COMPTE NEUF N'A PAS ENCORE DE QUOI PROUVER SA CLÉ (test du
+     * 28/11/2026) : ni bloc de contrôle ni clé de compte tant qu'aucun message
+     * n'est passé — un rechargement juste après l'inscription coupe leur envoi.
+     * Le nouveau code restait alors hors de la sauvegarde, et l'ANCIEN
+     * l'ouvrait encore. Le mot de passe qu'on vient de taper ouvre la serrure
+     * « mot de passe » : c'est une preuve, et le bloc manquant se pose au passage.
+     */
+    if (!m && motDePasse) {
+      const serrureMdp = etat.serrures.find((s) => s.type === "motdepasse")
+      if (serrureMdp) {
+        try {
+          m = await ouvrirArchiveBrute(motDePasse, serrureMdp)
+          if (etat.controle === null) void deposerControle(m)
+        } catch {
+          m = null
+        }
+      }
+    }
     if (!m) return false
     await poserSerrure(await serrureDepuisMatiere("code", propre, m))
     return true

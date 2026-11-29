@@ -2111,6 +2111,8 @@ export default function SettingsPage() {
   const [codeRecuperation, setCodeRecuperation] = useState<string | null>(null)
   /** Le code neuf n'a pas pu être relié ici : la sauvegarde n'y est pas ouverte. */
   const [codeEnAttenteDeSauvegarde, setCodeEnAttenteDeSauvegarde] = useState(false)
+  /** Le compte a une adresse : le nouveau code y est aussi parti (28/11/2026). */
+  const [codeEnvoyeParCourriel, setCodeEnvoyeParCourriel] = useState(false)
   const [codeMdp, setCodeMdp] = useState("")
 
   const [emailEtape, setEmailEtape] = useState<"saisie" | "code">("saisie")
@@ -2422,14 +2424,16 @@ export default function SettingsPage() {
   const revelerCodeRecuperation = async () => {
     setSaving(true)
     try {
-      const res = await revelerCodeRecuperationAvecMotDePasse(codeMdp)
+      const motDePasseSaisi = codeMdp
+      const res = await revelerCodeRecuperationAvecMotDePasse(motDePasseSaisi)
       setCodeMdp("")
       if (!res.idRecuperation) throw new Error(t("error"))
       setCodeRecuperation(res.idRecuperation)
+      setCodeEnvoyeParCourriel(res.aAdresse === true)
       const { poserSerrureCode, retenirCodePourSauvegarde, sauvegardeActive } = await import(
         "../../../src/services/e2ee-sauvegarde"
       )
-      const relie = await poserSerrureCode(res.idRecuperation)
+      const relie = await poserSerrureCode(res.idRecuperation, motDePasseSaisi)
       if (!relie) {
         retenirCodePourSauvegarde(res.idRecuperation)
         setCodeEnAttenteDeSauvegarde(await sauvegardeActive().catch(() => false))
@@ -3748,8 +3752,13 @@ export default function SettingsPage() {
                         fontFamily: "'DM Sans', sans-serif",
                       }}
                     >
-                      {t("auth_recovery_code_copied")}
+                      {t("recovery_id_copy")}
                     </button>
+                    {codeEnvoyeParCourriel && (
+                      <div className="s-hint" style={{ marginTop: 10 }}>
+                        {t("set_recovery_code_envoye")}
+                      </div>
+                    )}
                     {codeEnAttenteDeSauvegarde && (
                       <div className="s-hint" style={{ marginTop: 10 }}>
                         {t("set_recovery_code_attente")}

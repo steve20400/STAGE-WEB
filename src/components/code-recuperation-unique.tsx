@@ -73,6 +73,7 @@ export function CodeRecuperationUnique() {
   const [ouverte, setOuverte] = useState(false)
   const [mdp, setMdp] = useState("")
   const [code, setCode] = useState<string | null>(null)
+  const [envoye, setEnvoye] = useState(false)
   const [note, setNote] = useState(false)
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -124,9 +125,10 @@ export function CodeRecuperationUnique() {
       setMdp("")
       if (!res.idRecuperation) throw new Error(t("error"))
       setCode(res.idRecuperation)
+      setEnvoye(res.aAdresse === true)
       // Relié tout de suite si la sauvegarde est ouverte ici ; sinon, gardé en
       // mémoire pour la veille, le temps qu'elle s'ouvre.
-      if (!(await poserSerrureCode(res.idRecuperation))) retenirCodePourSauvegarde(res.idRecuperation)
+      if (!(await poserSerrureCode(res.idRecuperation, mdp))) retenirCodePourSauvegarde(res.idRecuperation)
     } catch (e) {
       setErreur(
         e instanceof ApiError && e.status === 403
@@ -201,7 +203,10 @@ export function CodeRecuperationUnique() {
           </>
         ) : (
           <>
-            <p>{t("code_unique_note")}</p>
+            <p>
+              {t("code_unique_note")}
+              {envoye ? ` ${t("set_recovery_code_envoye")}` : ""}
+            </p>
             <div
               style={{
                 fontFamily: "monospace",
