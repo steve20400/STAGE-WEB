@@ -9058,8 +9058,14 @@ export default function ChatRoomPage() {
         })
         return
       }
+      /*
+       * 🔁 LA CONVERSATION A DEUX, ET NON PLUS SA FICHE (05/12/2026, demande du
+       * user) : ouvrir un membre depuis un groupe mene au MEME ecran que depuis
+       * la liste des discussions — les messages avec cette personne. Toucher
+       * son nom en haut ouvre ensuite sa fiche, comme partout.
+       */
       void createPrivateChat(membre.publicNumber)
-        .then((cree: { id: string }) => navigate(`/chats/${cree.id}/info`))
+        .then((cree: { id: string }) => navigate(`/chats/${cree.id}`))
         .catch(() => error(t("server_unreachable")))
     },
     [backendChat?.membersInfo, chatId, navigate, error, t]
