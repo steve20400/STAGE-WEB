@@ -163,7 +163,7 @@ button {
   --entete-texte: #f5efe6;
   --entete-texte-doux: rgb(245 239 230 / 0.72);
   /* Le logotype du mobile : ALANY vert, A WORK terre cuite claire. */
-  --entete-marque-vert: #5ccfca;
+  --entete-marque-vert: #098084;
   --entete-marque-premier: #e29a74;
   --entete-marque-second: #e29a74;
   --entete-logo-halo: none;
@@ -268,22 +268,24 @@ button {
    * A WORK terre cuite claire). `--entete-bg`, couleur pleine, sert à la barre
    * d'état du téléphone ; `--entete-fond` porte le dégradé.
    */
-  --entete-bg: #7a4426;
-  /* Éclairci le 05/12/2026 (demande du user) : terre cuite du bord gauche
-     au cuivre à droite, sans le chocolat presque noir d'avant. Le texte
-     blanc y garde 5,4:1 au moins. */
-  --entete-fond: linear-gradient(90deg, #7a4426 0%, #8a4b2b 45%, #9c5832 100%);
-  --entete-bord: transparent;
-  --entete-texte: #f5efe6;
-  --entete-texte-doux: rgb(245 239 230 / 0.86);
-  --entete-marque-vert: #8ee6e0;
-  --entete-marque-premier: #ffd9bd;
-  --entete-marque-second: #ffd9bd;
+  --entete-bg: #fbf6f0;
+  /* L'en-tête du mobile en Clair (05/12/2026, demande du user) : clair,
+     du blanc cassé du mobile (`warmWhite`) à un caramel pâle, texte à
+     l'encre. Le logotype y reprend EXACTEMENT les couleurs du mobile —
+     « ALANY » #098084 (le vert du W du logo), « A WORK » #B85C38 — lisibles
+     ici (4,4:1 et 4,2:1 sous le logo, 3:1 suffisant pour un grand texte gras). */
+  --entete-fond: linear-gradient(90deg, #fbf6f0 0%, #f6e9dc 50%, #f1dfcc 100%);
+  --entete-bord: #eadbc8;
+  --entete-texte: #1a1210;
+  --entete-texte-doux: rgb(26 18 16 / 0.72);
+  --entete-marque-vert: #098084;
+  --entete-marque-premier: #b85c38;
+  --entete-marque-second: #b85c38;
   --entete-logo-halo: none;
-  --entete-bouton: rgb(245 239 230 / 0.1);
-  --entete-bouton-survol: rgb(240 184 96 / 0.16);
-  --entete-bouton-texte: #f5efe6;
-  --entete-bouton-survol-texte: #f0b860;
+  --entete-bouton: rgb(26 18 16 / 0.05);
+  --entete-bouton-survol: rgb(184 92 56 / 0.12);
+  --entete-bouton-texte: #1a1210;
+  --entete-bouton-survol-texte: #8a4b2b;
   --fab-bg: #c04d29;
   --fab-texte: #ffffff;
   --fab-ombre: #c04d2960;
@@ -884,7 +886,7 @@ body {
   --entete-bord: #e5e5ea;
   --entete-texte: #16181a;
   --entete-texte-doux: rgb(22 24 26 / 0.6);
-  --entete-marque-vert: #007070;
+  --entete-marque-vert: #098084;
   --entete-marque-premier: #b85c38;
   --entete-marque-second: #b85c38;
   --entete-logo-halo: none;
@@ -979,7 +981,7 @@ body {
   --entete-bord: rgb(124 124 216 / 0.14);
   --entete-texte: #ede7df;
   --entete-texte-doux: rgb(237 231 223 / 0.7);
-  --entete-marque-vert: #2bb3b3;
+  --entete-marque-vert: #098084;
   --entete-marque-premier: #e29a74;
   --entete-marque-second: #e29a74;
   --entete-logo-halo: none;
@@ -1076,7 +1078,7 @@ body {
   --entete-bord: #2c2c2e;
   --entete-texte: #ffffff;
   --entete-texte-doux: rgb(255 255 255 / 0.65);
-  --entete-marque-vert: #00b3b3;
+  --entete-marque-vert: #098084;
   --entete-marque-premier: #e29a74;
   --entete-marque-second: #e29a74;
   --entete-logo-halo: none;

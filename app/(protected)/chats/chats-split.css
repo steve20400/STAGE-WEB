@@ -75,15 +75,11 @@
     280px auto;
 }
 
-.chats-empty-badge {
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: var(--accent-dim);
-  color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.chats-empty-logo {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.12));
 }
 
 .chats-empty-title {

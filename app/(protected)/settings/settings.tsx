@@ -152,6 +152,7 @@ type SettingsSection =
   | "security"
   | "notifications"
   | "repondeur"
+  | "appels"
   | "donnees"
   | "export"
   | "privacy"
@@ -168,6 +169,7 @@ const SECTIONS_CONNUES: SettingsSection[] = [
   "security",
   "notifications",
   "repondeur",
+  "appels",
   "donnees",
   "export",
   "privacy",
@@ -2660,6 +2662,27 @@ export default function SettingsPage() {
       ),
     },
     {
+      // Les appels vidéo ont leur entrée (05/12/2026, demande du user) : le
+      // réglage de qualité vivait au bas du profil, où on ne le cherche pas.
+      id: "appels",
+      label: t("a2_stat_video_calls"),
+      icon: (
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M23 7l-7 5 7 5V7z" />
+          <rect x="1" y="5" width="15" height="14" rx="2" />
+        </svg>
+      ),
+    },
+    {
       id: "donnees",
       label: t("settings_donnees"),
       icon: (
@@ -2952,6 +2975,56 @@ export default function SettingsPage() {
           font-family: 'DM Sans', sans-serif; letter-spacing: .3px;
         }
 
+        /* Profil, carte d'identité du mobile (05/12/2026). */
+        .pf-identite {
+          display: flex; flex-direction: column; align-items: center;
+          text-align: center; padding: 28px 20px 24px;
+        }
+        .pf-photo { position: relative; cursor: pointer; border-radius: 50%; margin-bottom: 16px; }
+        .pf-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+        .pf-photo-rond {
+          width: 100px; height: 100px; border-radius: 50%; overflow: hidden;
+          background: var(--brand); color: var(--brand-text);
+          border: 3px solid var(--bg-surface);
+          box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+          display: flex; align-items: center; justify-content: center;
+          font-family: 'Bricolage Grotesque', sans-serif; font-size: 2.5rem; font-weight: 700;
+        }
+        .pf-photo-rond img { width: 100%; height: 100%; object-fit: cover; }
+        .pf-photo-pastille {
+          position: absolute; right: 0; bottom: 0;
+          width: 32px; height: 32px; border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          background: var(--accent); color: var(--accent-text);
+          border: 2px solid var(--bg-surface);
+          transition: transform .15s;
+        }
+        .pf-photo:hover .pf-photo-pastille { transform: scale(1.08); }
+        .pf-nom {
+          background: none; border: none; cursor: pointer; color: var(--text-primary);
+          font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.375rem; font-weight: 800;
+          letter-spacing: -.3px; padding: 2px 8px; border-radius: 10px; max-width: 100%;
+          overflow-wrap: anywhere;
+        }
+        .pf-nom:hover { background: var(--bg-hover); }
+        .pf-statut { margin-top: 6px; font-size: 0.875rem; color: var(--text-muted); line-height: 1.45; overflow-wrap: anywhere; }
+        .pf-id {
+          margin-top: 12px; display: inline-flex; align-items: center; gap: 7px;
+          background: none; border: none; cursor: pointer; padding: 4px 8px; border-radius: 8px;
+          color: var(--accent); font-family: 'DM Sans', sans-serif;
+          font-size: 1.0625rem; font-weight: 600; letter-spacing: .4px;
+        }
+        .pf-id:hover { background: var(--accent-dim); }
+        .pf-id-copier { opacity: .75; }
+        .pf-email {
+          margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+          font-size: 0.9375rem; color: var(--text-muted);
+        }
+        .pf-email span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .pf-boutons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        .pf-enregistrer { min-width: 140px; justify-content: center; padding: 10px 20px; font-size: 0.8125rem; font-weight: 700; }
+        .pf-enregistrer:disabled { opacity: .5; cursor: default; }
         /* avatar */
         .avatar-section {
           display: flex; align-items: center; gap: 20px; margin-bottom: 24px;
@@ -3318,94 +3391,90 @@ export default function SettingsPage() {
               <div className="s-page-title">{t("my_profile")}</div>
               <p className="s-page-sub">{t("set_profile_sub")}</p>
 
-              {/* Barre de sauvegarde */}
-              {isDirty && (
-                <div className="save-bar">
-                  <span className="save-bar-txt">{t("set_unsaved_changes")}</span>
-                  <div className="save-btns">
-                    <button className="btn-discard" onClick={() => setDraft(profile)}>
-                      {t("cancel")}
-                    </button>
-                    <button className="btn-save" onClick={saveProfile} disabled={saving}>
-                      {saving && (
-                        <div
-                          style={{
-                            width: 12,
-                            height: 12,
-                            border: "2px solid color-mix(in srgb, var(--bg-base) 70%, transparent)",
-                            borderTopColor: "var(--bg-base)",
-                            borderRadius: "50%",
-                            animation: "spin .65s linear infinite",
-                          }}
-                        />
-                      )}
-                      {saving ? t("set_saving") : t("save")}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="s-card">
-                {/* Avatar */}
-                <div className="avatar-section">
-                  {/* Un clic : la voir ou la modifier. Sans photo, rien a voir. */}
-                  <div
-                    className="avatar-wrap"
-                    onClick={() =>
-                      avatarDisplaySrc(draft.avatar) ? setChoixPhoto(true) : fileRef.current?.click()
+              {/* Plus de barre de sauvegarde en haut : le bouton Enregistrer
+                  vit dans la carte « Modifier le profil », sous les champs. */}
+              {/* LE PROFIL COMME SUR LE MOBILE (05/12/2026, demande du user) :
+                  une carte d'identité centrée — photo et pastille appareil,
+                  nom, statut, Alanya ID à copier, adresse — puis les champs
+                  à modifier. L'adresse et l'Alanya ID ne sont plus des champs
+                  grisés « non modifiables » : on les lit, comme sur le mobile. */}
+              <div className="s-card pf-identite">
+                <div
+                  className="pf-photo"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={t("change_photo")}
+                  onClick={() =>
+                    avatarDisplaySrc(draft.avatar) ? setChoixPhoto(true) : fileRef.current?.click()
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault()
+                      if (avatarDisplaySrc(draft.avatar)) setChoixPhoto(true)
+                      else fileRef.current?.click()
                     }
-                  >
-                    <div className="avatar-circle">
-                      {avatarDisplaySrc(draft.avatar) ? (
-                        <img
-                          src={avatarDisplaySrc(draft.avatar)!}
-                          alt={t("set_avatar_alt")}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      ) : (
-                        draft.name
-                          .split(" ")
-                          .map((w) => w[0])
-                          .join("")
-                          .slice(0, 2)
-                          .toUpperCase()
-                      )}
-                    </div>
-                    <div className="avatar-edit-overlay">
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="var(--text-primary)"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                      >
-                        <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
-                        <circle cx="12" cy="13" r="4" />
-                      </svg>
-                    </div>
+                  }}
+                >
+                  <div className="pf-photo-rond">
+                    {avatarDisplaySrc(draft.avatar) ? (
+                      <img src={avatarDisplaySrc(draft.avatar)!} alt={t("set_avatar_alt")} />
+                    ) : (
+                      (profile.name.trim()[0] ?? "?").toUpperCase()
+                    )}
                   </div>
-                  <div className="avatar-info">
-                    <div className="avatar-name">{profile.name}</div>
-                    {profile.email ? <div className="avatar-email">{profile.email}</div> : null}
-                    <button className="avatar-btn" onClick={() => fileRef.current?.click()}>
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                      >
-                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" />
-                      </svg>
-                      {t("change_photo")}
-                    </button>
-                  </div>
+                  <span className="pf-photo-pastille" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                  </span>
                 </div>
 
+                <button
+                  type="button"
+                  className="pf-nom"
+                  title={t("dash_edit_profile")}
+                  onClick={() => document.querySelector<HTMLInputElement>("#pf-modifier input")?.focus()}
+                >
+                  {profile.name || t("your_name")}
+                </button>
+                {profile.statusMsg ? <div className="pf-statut">{profile.statusMsg}</div> : null}
+
+                {draft.phone ? (
+                  <button
+                    type="button"
+                    className="pf-id"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(draft.phone)
+                      success(t("alanya_number_copied"), "")
+                    }}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="16" rx="2" />
+                      <circle cx="9" cy="11" r="2" />
+                      <path d="M15 10h3M15 14h3M6 16c.6-1.2 1.7-2 3-2s2.4.8 3 2" />
+                    </svg>
+                    {formatAlanyaNumber(draft.phone)}
+                    <svg className="pf-id-copier" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" />
+                      <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                    </svg>
+                  </button>
+                ) : null}
+
+                {draft.email ? (
+                  <div className="pf-email">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="2" y="4" width="20" height="16" rx="2" />
+                      <path d="M22 6l-10 7L2 6" />
+                    </svg>
+                    <span>{draft.email}</span>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="s-card" id="pf-modifier">
+                <div className="s-card-title">{t("dash_edit_profile")}</div>
                 {/*
                   * 50 ET NON 60. C'est la longueur que le serveur accepte
                   * (`updateProfileSchema`), et celle du champ du telephone.
@@ -3428,40 +3497,25 @@ export default function SettingsPage() {
                   placeholder={t("status_placeholder")}
                   helper={t("status_visible")}
                 />
-              </div>
-
-              <div className="s-card">
-                <div className="s-card-title">
-                  {t("set_contact_info")}{" "}
-                  <span className="s-card-title-badge">{t("set_not_editable_here")}</span>
+                {/* Un bouton dans la carte même (05/12/2026, demande du user) :
+                    la barre du haut ne paraît qu'après une modification, et
+                    loin des champs. Grisé tant que rien n'a changé. */}
+                <div className="pf-boutons">
+                  {isDirty && (
+                    <button type="button" className="btn-discard" onClick={() => setDraft(profile)}>
+                      {t("cancel")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-save pf-enregistrer"
+                    onClick={saveProfile}
+                    disabled={!isDirty || saving}
+                  >
+                    {saving ? t("set_saving") : t("save")}
+                  </button>
                 </div>
-                {draft.email ? (
-                  <Field
-                    label={t("set_email_address")}
-                    value={draft.email}
-                    disabled
-                    helper={t("email_support_note")}
-                  />
-                ) : (
-                  <Field
-                    label={t("set_email_address")}
-                    value={t("no_email")}
-                    disabled
-                    helper={t("email_required_note")}
-                  />
-                )}
-                {/* C'est ici que le repertoire renvoie l'utilisateur chercher son
-                    identifiant : il doit y porter le meme nom qu'ailleurs, et etre
-                    groupe par paires comme dans les champs de saisie. */}
-                <Field
-                  label="Alanya ID"
-                  value={draft.phone ? formatAlanyaNumber(draft.phone) : "—"}
-                  disabled
-                  helper={t("alanya_id_locked")}
-                />
               </div>
-              {/* Reglage appel video (procedure du patron, 01/11/2026). */}
-              <ReglageQualiteVideo />
             </>
           )}
 
@@ -4181,6 +4235,15 @@ export default function SettingsPage() {
                   programmations, et il noyait la page. Il a sa propre section —
                   et son entree dans le menu lateral de l'application. */}
               <RingtonePicker />
+            </>
+          )}
+
+          {section === "appels" && (
+            <>
+              <div className="s-page-title">{t("a2_stat_video_calls")}</div>
+              <p className="s-page-sub">{t("set_appels_sub")}</p>
+              {/* Reglage appel video (procedure du patron, 01/11/2026). */}
+              <ReglageQualiteVideo />
             </>
           )}
 
