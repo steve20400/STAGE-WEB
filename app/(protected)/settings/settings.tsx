@@ -128,6 +128,7 @@ import { sendSessionRevoked, sendSignalSauvegarde } from "../../../src/services/
 import { avatarDisplaySrc, uploadAvatarDataUrl } from "../../../src/lib/avatar"
 import { ReglageQualiteVideo } from "../../../src/components/reglage-qualite-video"
 import { FenetreEmail } from "../../../src/components/fenetre-email"
+import { SectionContactsRecuperation } from "./section-contacts-recuperation"
 import {
   ChoixActions,
   RecadreurPhoto,
@@ -151,6 +152,7 @@ import {
 type SettingsSection =
   | "profile"
   | "security"
+  | "recuperation"
   | "notifications"
   | "repondeur"
   | "appels"
@@ -181,6 +183,7 @@ const GROUPES_REGLAGES: { id: GroupeReglages; cle: string }[] = [
 const SECTIONS_CONNUES: SettingsSection[] = [
   "profile",
   "security",
+  "recuperation",
   "notifications",
   "repondeur",
   "appels",
@@ -2747,6 +2750,29 @@ export default function SettingsPage() {
       ),
     },
     {
+      // Les contacts de récupération ont leur entrée (05/12/2026, demande du
+      // user) : ils vivaient au fond de la sauvegarde chiffrée.
+      id: "recuperation",
+      groupe: "security",
+      label: t("recup_titre"),
+      icon: (
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+        </svg>
+      ),
+    },
+    {
       id: "privacy",
       groupe: "security",
       label: t("settings_privacy"),
@@ -3071,6 +3097,19 @@ export default function SettingsPage() {
         }
         .pf-stylo:hover { background: var(--bg-hover); color: var(--accent); }
         .pf-stylo:focus-visible, .pf-completer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .pf-recup {
+          width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+          cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--text-primary);
+        }
+        .pf-recup:hover { border-color: var(--accent-border); }
+        .pf-recup-icone {
+          width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+          display: flex; align-items: center; justify-content: center;
+          background: var(--accent-dim); color: var(--accent);
+        }
+        .pf-recup-texte { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+        .pf-recup-texte strong { font-size: 0.9375rem; }
+        .pf-recup-texte small { font-size: 0.8125rem; color: var(--text-muted); }
         .pf-boutons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
         .pf-enregistrer { min-width: 140px; justify-content: center; padding: 10px 20px; font-size: 0.8125rem; font-weight: 700; }
         .pf-enregistrer:disabled { opacity: .5; cursor: default; }
@@ -3602,6 +3641,24 @@ export default function SettingsPage() {
                   </button>
                 </div>
               </div>
+
+              {/* Accès direct aux contacts de récupération (05/12/2026). */}
+              <button type="button" className="s-card pf-recup" onClick={() => setSection("recuperation")}>
+                <span className="pf-recup-icone" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                  </svg>
+                </span>
+                <span className="pf-recup-texte">
+                  <strong>{t("recup_titre")}</strong>
+                  <small>{t("recup_choisir")}</small>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
             </>
           )}
 
@@ -4321,6 +4378,14 @@ export default function SettingsPage() {
                   programmations, et il noyait la page. Il a sa propre section —
                   et son entree dans le menu lateral de l'application. */}
               <RingtonePicker />
+            </>
+          )}
+
+          {section === "recuperation" && (
+            <>
+              <div className="s-page-title">{t("recup_titre")}</div>
+              <p className="s-page-sub">{t("recup_explication")}</p>
+              <SectionContactsRecuperation onActiverSauvegarde={() => setSection("security")} />
             </>
           )}
 
