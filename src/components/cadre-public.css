@@ -14,25 +14,28 @@
   --carte-publique: #fdf9f3;
   --carte-publique-bord: rgb(138 75 43 / 0.14);
   --carte-publique-ombre: 0 12px 32px rgb(43 27 18 / 0.1);
-  /* Un dégradé : chocolat profond sous le logo, qui se réchauffe vers le brun
-     de la marque à droite (demande du user, 20/11/2026). Le texte crème garde
-     plus de 7:1 partout. */
-  --cp-fond: linear-gradient(90deg, #2b1b12 0%, #5a321c 28%, #8a4b2b 100%);
-  --cp-filet: transparent;
+  /* La barre des pages publiques est CELLE DE L'APPLICATION (05/12/2026,
+     demande du user) : mêmes variables `--entete-*`, donc même fond, même
+     texte et même logotype dans chaque thème — clair en Clair, blanc en
+     Blanc, chocolat en Sombre, nuit en Nuit, noir en Noir. */
+  --cp-fond: var(--entete-fond, var(--entete-bg));
+  --cp-filet: var(--entete-bord, transparent);
 }
 :root[data-theme="dark"] {
   --carte-publique: var(--bg-surface);
   --carte-publique-bord: var(--border-subtle);
   --carte-publique-ombre: 0 12px 32px rgb(0 0 0 / 0.3);
-  /* Thème sombre : le chocolat d'avant le vert (demande du user, 27/11/2026). */
-  --cp-fond: linear-gradient(90deg, #120a06 0%, #2e1a0e 28%, #4a2a17 100%);
-  --cp-filet: #3a2618;
+  --cp-fond: var(--entete-fond, var(--entete-bg));
+  --cp-filet: var(--entete-bord, #3a2618);
 }
 
 .cp-entete,
 .cp-pied {
-  --cp-texte: #f5efe6;
-  --cp-texte-doux: rgb(245 239 230 / 0.78);
+  --cp-texte: var(--entete-texte, #f5efe6);
+  --cp-texte-doux: var(--entete-texte-doux, rgb(245 239 230 / 0.78));
+  /* Survol et page active : l'accent du thème, lisible sur la barre. */
+  --cp-vif: var(--accent);
+  --cp-contour: color-mix(in srgb, var(--cp-texte) 35%, transparent);
   background: var(--cp-fond);
   color: var(--cp-texte);
   font-family: "DM Sans", sans-serif;
@@ -50,7 +53,7 @@
   padding-left: max(clamp(16px, 4vw, 48px), env(safe-area-inset-left, 0px));
   padding-right: max(clamp(16px, 4vw, 48px), env(safe-area-inset-right, 0px));
   border-bottom: 1px solid var(--cp-filet);
-  box-shadow: 0 2px 14px rgb(0 0 0 / 0.18);
+  box-shadow: 0 2px 14px rgb(0 0 0 / 0.08);
 }
 
 .cp-marque {
@@ -97,7 +100,7 @@
 }
 /* La page où l'on est : soulignée en ambre. */
 .cp-lien.active {
-  color: #f0b860;
+  color: var(--cp-vif);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -139,7 +142,7 @@
   gap: 6px;
   height: 40px;
   padding: 0 10px;
-  border: 1px solid rgb(245 239 230 / 0.4);
+  border: 1px solid var(--cp-contour);
   border-radius: 8px;
   color: var(--cp-texte);
   font-size: 0.875rem;
@@ -171,13 +174,13 @@
   width: 40px;
   height: 40px;
   color: var(--cp-texte);
-  border-color: rgb(245 239 230 / 0.4);
+  border-color: var(--cp-contour);
 }
 
 @media (hover: hover) and (pointer: fine) {
   /* Au survol, l'ambre de l'action principale (demande du user, 20/11/2026). */
   .cp-lien:hover {
-    color: #f0b860;
+    color: var(--cp-vif);
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -185,13 +188,13 @@
     background: #f0b860;
   }
   .cp-langue:hover {
-    color: #f0b860;
-    border-color: #f0b860;
+    color: var(--cp-vif);
+    border-color: var(--cp-vif);
   }
   .bascule-theme.cp-theme:hover {
-    color: #f0b860;
-    border-color: #f0b860;
-    background: rgb(240 184 96 / 0.12);
+    color: var(--cp-vif);
+    border-color: var(--cp-vif);
+    background: color-mix(in srgb, var(--cp-vif) 12%, transparent);
   }
   .cp-pied a:hover {
     color: var(--cp-texte);

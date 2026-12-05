@@ -55,10 +55,12 @@
 
 /* Sur la barre chocolat des pages publiques : les couleurs du mobile, la terre
    cuite claire (#E29A74) pour tenir sur le fond sombre. */
+/* Sur la barre des pages publiques : les couleurs du logotype de l'en-tête
+   du thème, celles du mobile (05/12/2026). */
 .marque.sur-nuit .marque-terre,
 .marque.sur-nuit .marque-second {
-  color: #e29a74;
+  color: var(--entete-marque-premier, #e29a74);
 }
 .marque.sur-nuit .marque-vert {
-  color: #098084;
+  color: var(--entete-marque-vert, #098084);
 }

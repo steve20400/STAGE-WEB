@@ -50,6 +50,9 @@ export function FichiersPartages({
   const [fichiers, setFichiers] = useState<FichierPartage[] | null>(null)
   const [echec, setEchec] = useState(false)
   const [filtre, setFiltre] = useState<Filtre>("tous")
+  // « Voir plus » (05/12/2026, demande du user) : la liste montrait les
+  // quarante fichiers d'un coup et poussait le reste de la fiche très loin.
+  const [nbMontres, setNbMontres] = useState(0)
   const [enCours, setEnCours] = useState<string | null>(null)
   const [ouvert, setOuvert] = useState<{ url: string; nom: string; mime: string; local: boolean } | null>(null)
 
@@ -142,6 +145,12 @@ export function FichiersPartages({
   if (fichiers.length === 0) return <div className="fp-vide">{t("cinfo_no_shared_file")}</div>
 
   const enGrille = filtre === "image" || filtre === "video"
+  // Cinq lignes en liste, trois rangées de trois en grille ; « Voir les N
+  // autres » déplie tout. `nbMontres` à 0 veut dire « le premier pas ».
+  const pas = enGrille ? 9 : 5
+  const limite = Math.max(nbMontres, pas)
+  const montres = visibles.slice(0, limite)
+  const reste = visibles.length - montres.length
 
   return (
     <div className="fp">
@@ -153,7 +162,10 @@ export function FichiersPartages({
             role="tab"
             aria-selected={filtre === f.cle}
             className={`fp-filtre${filtre === f.cle ? " on" : ""}`}
-            onClick={() => setFiltre(f.cle)}
+            onClick={() => {
+              setFiltre(f.cle)
+              setNbMontres(0)
+            }}
           >
             {t(f.libelle as never)} <span className="fp-nb">{comptes[f.cle]}</span>
           </button>
@@ -164,7 +176,7 @@ export function FichiersPartages({
 
       {enGrille ? (
         <div className="fp-grille">
-          {visibles.map((f) => (
+          {montres.map((f) => (
             <button
               key={f.cle}
               type="button"
@@ -181,7 +193,7 @@ export function FichiersPartages({
         </div>
       ) : (
         <div className="fp-liste">
-          {visibles.map((f) => (
+          {montres.map((f) => (
             <div key={f.cle} className="fp-ligne" onClick={() => void ouvrir(f)} role="button" tabIndex={0}>
               <span className="fp-mini">
                 <Vignette f={f} />
@@ -213,6 +225,16 @@ export function FichiersPartages({
           ))}
         </div>
       )}
+
+      {reste > 0 ? (
+        <button type="button" className="fp-voir-plus" onClick={() => setNbMontres(visibles.length)}>
+          {t("grp_see_more", { n: reste })}
+        </button>
+      ) : visibles.length > pas ? (
+        <button type="button" className="fp-voir-plus" onClick={() => setNbMontres(0)}>
+          {t("grp_see_less")}
+        </button>
+      ) : null}
 
       {ouvert && (
         <DocumentViewer url={ouvert.url} name={ouvert.nom} mime={ouvert.mime} isMe={false} onClose={fermer} />
