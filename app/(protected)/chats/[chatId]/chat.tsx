@@ -5706,8 +5706,9 @@ function MessageBubble({
                         style={{
                           display: "block",
                           fontStyle: "italic",
-                          // 0.75 tombait à 3:1 sur la bulle envoyée (05/12/2026).
-                          opacity: 0.9,
+                          // Pleine opacité (05/12/2026) : estompé, il tombait sous
+                          // le seuil de lecture sur la bulle envoyée ; l'italique
+                          // et la taille suffisent à le distinguer.
                           fontSize: "0.86em",
                         }}
                       >
@@ -5819,7 +5820,7 @@ function MessageBubble({
                           fontSize: "0.625rem",
                           lineHeight: 1,
                           whiteSpace: "nowrap",
-                          color: isMe ? "color-mix(in srgb, var(--bubble-me-text) 86%, transparent)" : "var(--text-faint)",
+                          color: isMe ? "var(--bubble-me-meta, color-mix(in srgb, var(--bubble-me-text) 86%, transparent))" : "var(--text-faint)",
                         }
                   }
                 >

@@ -230,7 +230,11 @@ button {
   --bubble-them-bg: #ffffff; /* blanc franc facon WhatsApp (ressort sur le fond creme) */
   --bubble-them-text: #2b1b12;
   --bubble-them-border: #e4d5c1;
-  --bubble-me-bg: #8a4b2b;
+  /* La bulle envoyée du mobile en Clair : terre cuite #B85C38 (05/12/2026,
+     demande du user). Texte blanc à 4,5:1 ; l'heure et « lu » passent en
+     blanc plein (`--bubble-me-meta`), à 86 % ils tombaient sous le seuil. */
+  --bubble-me-bg: #b85c38;
+  --bubble-me-meta: #ffffff;
   --bubble-me-text: #ffffff;
 
   --av-0-bg: #8a4b2b18;

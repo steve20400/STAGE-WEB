@@ -245,7 +245,8 @@
   display: block;
   font-size: 0.86em;
   font-style: italic;
-  opacity: 0.8;
+  /* Pleine opacité (05/12/2026) : à 0,8 il passait sous le seuil de lecture
+     sur la bulle envoyée ; l'italique suffit à le distinguer. */
 }
 .mc-reessayer {
   margin-left: 8px;
