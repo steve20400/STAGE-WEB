@@ -46,11 +46,21 @@ import "./chats-page.css"
 
 // Helper hors composant : la langue est relue a chaque appel, donc a chaque
 // rendu. Un changement de langue se propage sans recharger la page.
-function lastMsgIcon(type: ConversationMock["lastMessageType"]) {
+/**
+ * Le libellé d'un média dont le serveur n'a pas écrit d'aperçu.
+ *
+ * 🐛 « [Image] 📷 Photo » (user, 04/12/2026) : la liste ajoutait un préfixe
+ * entre crochets devant l'aperçu du serveur, qui nomme DÉJÀ le média
+ * (`apercuMessage` : « 📷 Photo », « 🎥 Vidéo », « 🎤 Message vocal »,
+ * « 📎 nom »). Le préfixe ne servait plus qu'à répéter. Il ne reste que ce
+ * repli, sans crochets, pour une ligne ancienne restée vide — qui affichait
+ * jusque-là « [Image] null ».
+ */
+function libelleMediaSansApercu(type: ConversationMock["lastMessageType"]): string {
   const langue = langueInitiale()
-  if (type === "file") return `[${traduire(langue, "file")}] `
-  if (type === "audio") return `[${traduire(langue, "cinfo_audio")}] `
-  if (type === "image") return `[${traduire(langue, "l2_image")}] `
+  if (type === "file") return traduire(langue, "file")
+  if (type === "audio") return traduire(langue, "cinfo_audio")
+  if (type === "image") return traduire(langue, "l2_image")
   return ""
 }
 
@@ -70,7 +80,7 @@ function lastMsgIcon(type: ConversationMock["lastMessageType"]) {
  * diverger de la leur, et la liste annoncerait une fiche que la discussion
  * refuserait d'afficher.
  *
- * Traduit au RENDU comme `lastMsgIcon` juste au-dessus, et pour la meme raison :
+ * Traduit au RENDU comme `libelleMediaSansApercu` juste au-dessus, et pour la meme raison :
  * un libelle calcule au chargement garderait la langue de ce moment-la.
  *
  * Les media gardent leur forme d'origine — `[Image] legende` : leur contenu EST
@@ -146,7 +156,7 @@ function apercuDernierMessage(conv: ConversationMock): string {
   )
   if (systeme !== conv.lastMessage) return systeme
 
-  return `${lastMsgIcon(conv.lastMessageType)}${conv.lastMessage}`
+  return conv.lastMessage || libelleMediaSansApercu(conv.lastMessageType)
 }
 
 /**
@@ -158,7 +168,7 @@ function apercuDernierMessage(conv: ConversationMock): string {
  * numero, comme si quelqu'un d'autre m'ecrivait. Le serveur le sait deja et
  * envoie `isSelf` : on s'en sert plutot que de deviner a la forme des membres.
  *
- * Le libelle se relit ici, a chaque rendu (meme raison que `lastMsgIcon`), et
+ * Le libelle se relit ici, a chaque rendu (meme raison que `libelleMediaSansApercu`), et
  * non au chargement : un changement de langue se voit donc aussitot, sans
  * attendre le prochain passage sur le reseau.
  */
