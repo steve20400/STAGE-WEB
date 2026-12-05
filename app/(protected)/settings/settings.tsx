@@ -161,6 +161,19 @@ type SettingsSection =
   | "about"
 
 /**
+ * LE MENU EN GROUPES, COMME SUR LE MOBILE (05/12/2026, demande du user) :
+ * Profil, Sécurité, Préférences, Compte — les quatre en-têtes de
+ * `settings_screen.dart`, dans le même ordre.
+ */
+type GroupeReglages = "profile" | "security" | "preferences" | "account"
+const GROUPES_REGLAGES: { id: GroupeReglages; cle: string }[] = [
+  { id: "profile", cle: "set_section_profile" },
+  { id: "security", cle: "set_section_security" },
+  { id: "preferences", cle: "set_section_preferences" },
+  { id: "account", cle: "set_section_account" },
+]
+
+/**
  * Les memes valeurs, a l'execution : un type TypeScript disparait a la
  * compilation et ne peut pas verifier ce qui vient d'une URL.
  */
@@ -2586,9 +2599,10 @@ export default function SettingsPage() {
     navigate("/welcome", { replace: true })
   }
 
-  const NAV: { id: SettingsSection; label: string; icon: React.ReactNode }[] = [
+  const NAV: { id: SettingsSection; groupe: GroupeReglages; label: string; icon: React.ReactNode }[] = [
     {
       id: "profile",
+      groupe: "profile",
       label: t("settings_profile"),
       icon: (
         <svg
@@ -2607,6 +2621,7 @@ export default function SettingsPage() {
     },
     {
       id: "security",
+      groupe: "security",
       label: t("settings_security"),
       icon: (
         <svg
@@ -2624,6 +2639,7 @@ export default function SettingsPage() {
     },
     {
       id: "notifications",
+      groupe: "preferences",
       label: t("settings_notifications"),
       icon: (
         <svg
@@ -2642,6 +2658,7 @@ export default function SettingsPage() {
     },
     {
       id: "repondeur",
+      groupe: "preferences",
       label: t("settings_repondeur"),
       icon: (
         <svg
@@ -2665,6 +2682,7 @@ export default function SettingsPage() {
       // Les appels vidéo ont leur entrée (05/12/2026, demande du user) : le
       // réglage de qualité vivait au bas du profil, où on ne le cherche pas.
       id: "appels",
+      groupe: "preferences",
       label: t("a2_stat_video_calls"),
       icon: (
         <svg
@@ -2684,6 +2702,7 @@ export default function SettingsPage() {
     },
     {
       id: "donnees",
+      groupe: "security",
       label: t("settings_donnees"),
       icon: (
         <svg
@@ -2704,6 +2723,7 @@ export default function SettingsPage() {
     },
     {
       id: "export",
+      groupe: "security",
       label: t("settings_export"),
       icon: (
         <svg
@@ -2725,6 +2745,7 @@ export default function SettingsPage() {
     },
     {
       id: "privacy",
+      groupe: "security",
       label: t("settings_privacy"),
       icon: (
         <svg
@@ -2743,6 +2764,7 @@ export default function SettingsPage() {
     },
     {
       id: "translation",
+      groupe: "preferences",
       label: t("settings_translation"),
       icon: (
         <svg
@@ -2763,6 +2785,7 @@ export default function SettingsPage() {
     },
     {
       id: "appearance",
+      groupe: "preferences",
       label: t("settings_appearance"),
       icon: (
         <svg
@@ -2781,6 +2804,7 @@ export default function SettingsPage() {
     },
     {
       id: "about",
+      groupe: "account",
       label: t("settings_about"),
       icon: (
         <svg
@@ -2853,6 +2877,13 @@ export default function SettingsPage() {
         .s-nav-title {
           font-size: 0.6875rem; color: var(--text-secondary); letter-spacing: 1.5px;
           text-transform: uppercase; padding: 8px 12px 4px; font-weight: 700;
+        }
+        /* Un groupe du menu : titre, puis ses entrées ; un filet le sépare du
+           précédent (05/12/2026). */
+        .s-nav-groupe { display: flex; flex-direction: column; gap: 2px; }
+        .s-nav-groupe + .s-nav-groupe {
+          margin-top: 10px; padding-top: 10px;
+          border-top: 1px solid var(--border-subtle);
         }
 
 
@@ -3359,17 +3390,20 @@ export default function SettingsPage() {
             {t("back")}
           </button>
 
-          <div className="s-nav-title">{t("settings")}</div>
-
-          {NAV.map((n) => (
-            <SectionLink
-              key={n.id}
-              id={n.id}
-              label={n.label}
-              icon={n.icon}
-              active={section === n.id}
-              onClick={() => setSection(n.id)}
-            />
+          {GROUPES_REGLAGES.map((g) => (
+            <div className="s-nav-groupe" key={g.id} role="group" aria-label={t(g.cle as never)}>
+              <div className="s-nav-title">{t(g.cle as never)}</div>
+              {NAV.filter((n) => n.groupe === g.id).map((n) => (
+                <SectionLink
+                  key={n.id}
+                  id={n.id}
+                  label={n.label}
+                  icon={n.icon}
+                  active={section === n.id}
+                  onClick={() => setSection(n.id)}
+                />
+              ))}
+            </div>
           ))}
         </aside>
 

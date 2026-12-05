@@ -144,11 +144,11 @@ interface PendingAction {
 }
 
 const COLORS: Record<string, { bg: string; fg: string }> = {
-  amber: { bg: "var(--av-0-bg)", fg: "var(--av-0-fg)" },
-  blue: { bg: "var(--av-1-bg)", fg: "var(--av-1-fg)" },
-  violet: { bg: "var(--av-2-bg)", fg: "var(--av-2-fg)" },
-  teal: { bg: "var(--av-3-bg)", fg: "var(--av-3-fg)" },
-  rose: { bg: "var(--av-4-bg)", fg: "var(--av-4-fg)" },
+  amber: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  blue: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  violet: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  teal: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  rose: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
 }
 
 
@@ -292,7 +292,10 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
   const pairId = conv.isGroup ? null : (conv.pairUserId ?? null)
   const [showAddMember, setShowAddMember] = useState(false)
 
-  const color = COLORS[conv.color]
+  // Groupe sans photo : la couleur des groupes du mobile (05/12/2026).
+  const color = conv.isGroup
+    ? { bg: "var(--av-groupe-bg)", fg: "var(--av-groupe-fg)" }
+    : COLORS[conv.color]
   /**
    * Mon identifiant de compte, lu une fois : il sert a la fois a savoir si
    * j'administre le groupe et a reconnaitre MA ligne dans la liste des membres.
@@ -2059,11 +2062,11 @@ function AddMemberDialog({
   }
 
   const colorMap: Record<string, { bg: string; fg: string }> = {
-    amber: { bg: "var(--av-0-bg)", fg: "var(--av-0-fg)" },
-    blue: { bg: "var(--av-1-bg)", fg: "var(--av-1-fg)" },
-    violet: { bg: "var(--av-2-bg)", fg: "var(--av-2-fg)" },
-    teal: { bg: "var(--av-3-bg)", fg: "var(--av-3-fg)" },
-    rose: { bg: "var(--av-4-bg)", fg: "var(--av-4-fg)" },
+    amber: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+    blue: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+    violet: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+    teal: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+    rose: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
   }
 
   return (

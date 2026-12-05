@@ -17,7 +17,7 @@ import type { PDFDocumentLoadingTask } from "pdfjs-dist"
 import { BoutonsMessage } from "./boutons-message"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
-  CHAT_COLORS,
+  CHAT_COLORS, CHAT_COLOR_GROUPE,
   type ChatMessageMock,
   type ConversationMock,
   type MessageStatus,
@@ -2091,7 +2091,7 @@ const ACTIONS_GUTTER = 34
 const ACTIONS_MENU_HEIGHT = 240
 
 /** Duree du flash du message d'origine quand on clique une citation (cf. .msg-highlight). */
-const MSG_FLASH_MS = 1200
+const MSG_FLASH_MS = 2000
 
 /** Composant de preview natif pour fichiers texte/code. */
 function TextFilePreview({ url, isMe, name }: { url: string; isMe: boolean; name?: string }) {
@@ -4579,7 +4579,9 @@ function MessageBubble({
           display: "flex",
           flexDirection: "column",
           alignItems: isMe ? "flex-end" : "flex-start",
-          marginBottom: 2,
+          // 8 px entre deux messages, l'ecart du mobile (marge de 4 px au-dessus
+          // et au-dessous de chaque bulle) — 05/12/2026, demande du user.
+          marginBottom: 8,
         }}
         onMouseEnter={scheduleHoverReveal}
         onMouseLeave={scheduleHide}
@@ -7130,7 +7132,18 @@ export default function ChatRoomPage() {
       initialScrollDoneRef.current = true
     } else if (newestId !== lastMessageIdRef.current) {
       const loin = !isNearBottomRef.current
-      bottomRef.current?.scrollIntoView({ behavior: loin ? "auto" : "smooth" })
+      /*
+       * DIRECTEMENT EN BAS (05/12/2026, demande du user), sans animation : une
+       * descente animee envoyait des evenements de defilement « loin du bas »
+       * qui coupaient l'ancrage en cours de route, et l'on s'arretait au-dessus
+       * du message. L'ancrage est rearme : si le message porte une image ou un
+       * apercu, dont la hauteur arrive apres, le fil se recolle au vrai bas
+       * jusqu'au prochain geste de l'utilisateur.
+       */
+      ancrageInitialRef.current = true
+      const corps = messagesBodyRef.current
+      if (corps) corps.scrollTop = corps.scrollHeight
+      else bottomRef.current?.scrollIntoView({ behavior: "auto" })
       // La frontiere se pose une seule fois, sur le PREMIER de la salve — et
       // jamais pour mes propres envois : rien n'est « non lu » dans ce que
       // je viens d'ecrire.
@@ -9160,7 +9173,7 @@ export default function ChatRoomPage() {
     )
   }
 
-  const color = CHAT_COLORS[chat.colorIdx % CHAT_COLORS.length]
+  const color = chat.isGroup ? CHAT_COLOR_GROUPE : CHAT_COLORS[chat.colorIdx % CHAT_COLORS.length]
 
   return (
     <div className={`room-root ${infoPanelOpen ? "info-panel-open" : ""}`}>

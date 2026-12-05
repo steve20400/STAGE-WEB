@@ -1117,3 +1117,16 @@ select:-webkit-autofill {
   box-shadow: 0 0 0 1000px var(--champ-rempli, var(--bg-input)) inset !important;
   transition: background-color 600000s 0s, color 600000s 0s;
 }
+
+/* Avatars sans photo, couleurs du mobile (05/12/2026, demande du user) :
+   une personne, initiale blanche sur l'or ; un groupe, sur le vert forêt en
+   clair, l'indigo en sombre. */
+:root {
+  --av-personne-bg: #d4a574;
+  --av-personne-fg: #ffffff;
+  --av-groupe-bg: #2d6a4f;
+  --av-groupe-fg: #ffffff;
+}
+:root[data-theme="dark"] {
+  --av-groupe-bg: #3b3b7a;
+}

@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties }
 import { createPortal } from "react-dom"
 import { NavLink, useNavigate } from "react-router-dom"
 import { TexteForme } from "../../../src/components/texte-forme"
-import { CHAT_COLORS, type ConversationMock } from "../../../src/mocks/chat-data"
+import { CHAT_COLORS, CHAT_COLOR_GROUPE, type ConversationMock } from "../../../src/mocks/chat-data"
 import {
   archiverConversation,
   fetchChatConversations,
@@ -1125,7 +1125,7 @@ function ConvItem({
   }
   useEffect(() => arreter, [])
   const { t } = useTranslation()
-  const color = CHAT_COLORS[conv.colorIdx % CHAT_COLORS.length]
+  const color = conv.isGroup ? CHAT_COLOR_GROUPE : CHAT_COLORS[conv.colorIdx % CHAT_COLORS.length]
   const nom = nomConversation(conv)
   const quiEcrit = useQuiEcrit(conv.id)
   const ecrivain = quiEcrit ? conv.membersInfo?.find((m) => m.id === quiEcrit) : undefined

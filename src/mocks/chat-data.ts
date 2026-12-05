@@ -280,15 +280,13 @@ export interface ChatMessageMock {
   editedAt?: Date
 }
 
-// Couleurs des initiales, prises dans le thème (`--av-N-*`, 05/12/2026) :
-// les pastels fixes d'avant tombaient à 2:1 sur les thèmes clairs.
-export const CHAT_COLORS = [
-  { bg: "var(--av-0-bg)", text: "var(--av-0-fg)" },
-  { bg: "var(--av-1-bg)", text: "var(--av-1-fg)" },
-  { bg: "var(--av-2-bg)", text: "var(--av-2-fg)" },
-  { bg: "var(--av-3-bg)", text: "var(--av-3-fg)" },
-  { bg: "var(--av-4-bg)", text: "var(--av-4-fg)" },
-]
+// Sans photo, comme sur le mobile (05/12/2026, demande du user) : une
+// personne a son initiale blanche sur l'or (#D4A574), un groupe sur le vert
+// forêt (#2D6A4F) en clair, l'indigo (#3B3B7A) en sombre. Les cinq entrées
+// restent pour les appelants qui indexent par `colorIdx`.
+const COULEUR_PERSONNE = { bg: "var(--av-personne-bg)", text: "var(--av-personne-fg)" }
+export const CHAT_COLORS = [COULEUR_PERSONNE, COULEUR_PERSONNE, COULEUR_PERSONNE, COULEUR_PERSONNE, COULEUR_PERSONNE]
+export const CHAT_COLOR_GROUPE = { bg: "var(--av-groupe-bg)", text: "var(--av-groupe-fg)" }
 
 export const MOCK_CONVERSATIONS: ConversationMock[] = [
   {

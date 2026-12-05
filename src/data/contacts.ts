@@ -27,12 +27,13 @@ export interface Contact {
   avatar?: string | null
 }
 
+// Sans photo, l'initiale blanche sur l'or du mobile (05/12/2026).
 export const CONTACT_COLORS: Record<ContactColor, { bg: string; fg: string }> = {
-  amber: { bg: "var(--av-0-bg)", fg: "var(--av-0-fg)" },
-  blue: { bg: "var(--av-1-bg)", fg: "var(--av-1-fg)" },
-  violet: { bg: "var(--av-2-bg)", fg: "var(--av-2-fg)" },
-  teal: { bg: "var(--av-3-bg)", fg: "var(--av-3-fg)" },
-  rose: { bg: "var(--av-4-bg)", fg: "var(--av-4-fg)" },
+  amber: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  blue: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  violet: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  teal: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
+  rose: { bg: "var(--av-personne-bg)", fg: "var(--av-personne-fg)" },
 }
 
 export const DEFAULT_CONTACTS: Contact[] = [
