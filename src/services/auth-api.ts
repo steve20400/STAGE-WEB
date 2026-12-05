@@ -717,3 +717,4 @@ export async function confirmerAjoutEmail(email: string, code: string) {
     body: { email: email.trim().toLowerCase(), code: code.trim() },
   })
 }
+

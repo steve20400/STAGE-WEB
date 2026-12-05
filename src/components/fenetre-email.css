@@ -1,0 +1,109 @@
+/* Fenêtre « Ajouter / changer l'adresse e-mail » (05/12/2026). */
+.fe-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--overlay, rgb(0 0 0 / 0.5));
+  backdrop-filter: blur(6px);
+}
+.fe-carte {
+  width: min(400px, 100%);
+  padding: 22px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+  font-family: "DM Sans", sans-serif;
+  color: var(--text-primary);
+}
+.fe-titre {
+  margin: 0 0 8px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.fe-texte {
+  margin: 0 0 14px;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.fe-actuelle {
+  margin: -6px 0 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.fe-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.fe-champ > span {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.fe-champ input {
+  padding: 11px 13px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-input, var(--bg-elevated));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9375rem;
+  outline: none;
+}
+.fe-champ input:focus {
+  border-color: var(--accent);
+}
+.fe-champ small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.fe-code {
+  letter-spacing: 8px;
+  font-size: 1.25rem !important;
+  text-align: center;
+}
+.fe-erreur {
+  margin: 0 0 12px;
+  font-size: 0.8125rem;
+  color: var(--danger);
+}
+.fe-boutons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+.fe-boutons button {
+  padding: 10px 16px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fe-secondaire {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+.fe-principal {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.fe-principal:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -127,6 +127,7 @@ import { type EtatCacheTraductions } from "../../../src/services/traduction-cach
 import { sendSessionRevoked, sendSignalSauvegarde } from "../../../src/services/websocket-service"
 import { avatarDisplaySrc, uploadAvatarDataUrl } from "../../../src/lib/avatar"
 import { ReglageQualiteVideo } from "../../../src/components/reglage-qualite-video"
+import { FenetreEmail } from "../../../src/components/fenetre-email"
 import {
   ChoixActions,
   RecadreurPhoto,
@@ -2102,6 +2103,8 @@ export default function SettingsPage() {
   )
   const [profile, setProfile] = useState<Profile>(() => getInitialProfile(user))
   const [draft, setDraft] = useState<Profile>(() => getInitialProfile(user))
+  // Fenêtre « ajouter / changer l'adresse e-mail » (05/12/2026).
+  const [fenetreEmail, setFenetreEmail] = useState(false)
   const [security, setSecurity] = useState<SecurityForm>({
     currentPwd: "",
     newPwd: "",
@@ -3053,6 +3056,21 @@ export default function SettingsPage() {
         }
         .pf-email span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+        .pf-email-ligne { margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+        .pf-email-ligne .pf-email { margin-top: 0; }
+        .pf-completer {
+          background: var(--accent-dim); color: var(--accent); border: 1px dashed var(--accent-border);
+          border-radius: 999px; padding: 6px 14px; cursor: pointer;
+          font-family: 'DM Sans', sans-serif; font-size: 0.875rem; font-weight: 700;
+        }
+        .pf-completer:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+        .pf-stylo {
+          width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center;
+          background: transparent; color: var(--text-muted);
+        }
+        .pf-stylo:hover { background: var(--bg-hover); color: var(--accent); }
+        .pf-stylo:focus-visible, .pf-completer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         .pf-boutons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
         .pf-enregistrer { min-width: 140px; justify-content: center; padding: 10px 20px; font-size: 0.8125rem; font-weight: 700; }
         .pf-enregistrer:disabled { opacity: .5; cursor: default; }
@@ -3496,15 +3514,49 @@ export default function SettingsPage() {
                   </button>
                 ) : null}
 
-                {draft.email ? (
-                  <div className="pf-email">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="2" y="4" width="20" height="16" rx="2" />
-                      <path d="M22 6l-10 7L2 6" />
+                {/* L'adresse, ou « Compléter votre e-mail » quand le compte n'en a
+                    pas, et toujours un stylo pour l'ajouter ou la changer
+                    (05/12/2026, demande du user). */}
+                <div className="pf-email-ligne">
+                  {draft.email ? (
+                    <div className="pf-email">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="16" rx="2" />
+                        <path d="M22 6l-10 7L2 6" />
+                      </svg>
+                      <span>{draft.email}</span>
+                    </div>
+                  ) : (
+                    <button type="button" className="pf-completer" onClick={() => setFenetreEmail(true)}>
+                      {t("pf_completer_email")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="pf-stylo"
+                    aria-label={t("pf_modifier_email")}
+                    title={t("pf_modifier_email")}
+                    onClick={() => setFenetreEmail(true)}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
                     </svg>
-                    <span>{draft.email}</span>
-                  </div>
-                ) : null}
+                  </button>
+                </div>
+                {fenetreEmail && (
+                  <FenetreEmail
+                    emailActuel={draft.email || null}
+                    onFermer={() => setFenetreEmail(false)}
+                    onTermine={(email) => {
+                      setFenetreEmail(false)
+                      setDraft((d) => ({ ...d, email }))
+                      setProfile((p) => ({ ...p, email }))
+                      if (user) updateUser({ ...user, email })
+                      success(t("add_email_done"), email)
+                    }}
+                  />
+                )}
               </div>
 
               <div className="s-card" id="pf-modifier">
