@@ -32,8 +32,10 @@ if (apiKey && projectId && messagingSenderId) {
       const title = payload.data.title || 'Nouveau message';
       const options = {
         body: sansMarqueurs(payload.data.body || 'Vous avez reçu une notification'),
-        // Relatif au service, donc sous /webapp/ : '/alanya-logo.jpeg' visait la
-        // racine du domaine, ou l'image n'existe pas.
+        // Chemin RELATIF au service, et il le reste : il suit la portee quelle
+        // qu'elle soit. '/alanya-logo.jpeg' visait la racine du domaine — ce qui
+        // etait faux sous /webapp/, et ce qui le redeviendrait au prochain
+        // demenagement. (La portee est la racine depuis le 05/12/2026.)
         icon: 'icone-192.png',
         badge: 'icone-192.png',
         data: payload.data // On passe tout le payload pour le clic handler
