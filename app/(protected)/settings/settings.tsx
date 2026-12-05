@@ -2790,7 +2790,7 @@ export default function SettingsPage() {
         .settings-root {
           font-family: 'DM Sans', sans-serif;
           /* Voile crème sous le menu et le titre, qui s'efface vers la droite (20/11/2026). */
-          background: linear-gradient(90deg, color-mix(in srgb, var(--bg-base) 92%, transparent) 0%, color-mix(in srgb, var(--bg-base) 78%, transparent) 45%, transparent 80%), linear-gradient(var(--motif-overlay), var(--motif-overlay)), url("/motif-bg.png") repeat; background-size: auto, auto, 280px auto; color: var(--text-primary);
+          background: linear-gradient(90deg, color-mix(in srgb, var(--bg-base) 92%, transparent) 0%, color-mix(in srgb, var(--bg-base) 78%, transparent) 45%, transparent 80%), linear-gradient(var(--motif-overlay), var(--motif-overlay)), var(--motif-image) repeat; background-size: auto, auto, 280px auto; color: var(--text-primary);
           display: grid; grid-template-columns: 230px 1fr;
           width: 100%;
           overflow-x: hidden;
@@ -2807,21 +2807,26 @@ export default function SettingsPage() {
 
         .s-sidebar {
           border-right: 1px solid var(--border-subtle);
-          padding: 28px 14px;
+          padding: 20px 12px 28px 10px;
           display: flex; flex-direction: column; gap: 4px;
           position: sticky; top: 0; height: 100vh; height: 100dvh;
           overflow-y: auto;
         }
         .s-back {
-          display: flex; align-items: center; gap: 8px;
-          /* Lisible (20/11/2026) : encre secondaire et graisse, au lieu du gris pâle. */
-          color: var(--text-secondary); font-size: 0.875rem; font-weight: 600; cursor: pointer;
-          background: none; border: none; padding: 8px 10px;
-          border-radius: 8px; font-family: 'DM Sans', sans-serif;
-          transition: color .15s, background .15s; margin-bottom: 16px;
-          width: 100%; text-align: left;
+          display: inline-flex; align-items: center; gap: 8px;
+          /* Bouton plein aux couleurs du thème (05/12/2026) : le texte pâle sur
+             le motif se perdait. Couple fond/texte vérifié à 5:1 au moins. */
+          background: var(--retour-bg); color: var(--retour-texte);
+          font-size: 0.875rem; font-weight: 600; cursor: pointer;
+          border: none; padding: 8px 16px 8px 12px;
+          border-radius: 999px; font-family: 'DM Sans', sans-serif;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+          transition: filter .15s, transform .15s; margin: 0 0 16px 4px;
+          align-self: flex-start;
         }
-        .s-back:hover { color: var(--accent); background: var(--bg-surface); }
+        .s-back:hover { filter: brightness(1.08); }
+        .s-back:active { transform: translateY(1px); }
+        .s-back:focus-visible { outline: 2px solid var(--retour-bg); outline-offset: 3px; }
         .s-nav-title {
           font-size: 0.6875rem; color: var(--text-secondary); letter-spacing: 1.5px;
           text-transform: uppercase; padding: 8px 12px 4px; font-weight: 700;
@@ -3150,9 +3155,11 @@ export default function SettingsPage() {
         .font-opt-label { font-size: 0.6875rem; color: var(--text-muted); margin-top: 4px; }
         .font-opt.on .font-opt-label { color: var(--accent); }
 
-        /* Grand écran : menu et contenu restent groupés au centre (20/11/2026). */
+        /* Grand écran : le menu reste collé au bord gauche, le contenu juste
+           à côté ; centrer la grille laissait une bande vide à gauche du menu
+           (05/12/2026). */
         @media (min-width: 1280px) {
-          .settings-root { grid-template-columns: 230px minmax(0, 960px); justify-content: center; }
+          .settings-root { grid-template-columns: 250px minmax(0, 960px); justify-content: start; }
         }
 
         @media (max-width: 900px) {

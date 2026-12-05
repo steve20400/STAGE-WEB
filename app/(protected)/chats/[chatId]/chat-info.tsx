@@ -985,7 +985,7 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
             />
           )}
 
-          <div className="cip-section">
+          <div className="cip-section cip-s-reglages">
             {/* Traduction automatique de cette conversation. Elle vivait dans
                 l'en-tete du fil, ou un globe la rendait disponible en un clic —
                 trop pour un reglage qu'on pose une fois et qu'on oublie, et
@@ -1500,7 +1500,7 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
               depuis la liste des membres, plus haut.
           */}
           {!conv.isGroup && pairId !== null && (
-            <div className="cip-section">
+            <div className="cip-section cip-s-securite">
               <div className="cip-section-title">{t("e2ee_reglage_titre")}</div>
               <div
                 className="danger-item"
@@ -1573,7 +1573,7 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
             </div>
           )}
 
-          <div className="cip-section">
+          <div className="cip-section cip-s-actions">
             <div className="cip-section-title">{t("cinfo_actions")}</div>
             {/* SIGNALER (18/11/2026, exigence du Play Store) : le groupe, ou
                 le correspondant d'une discussion à deux. */}
@@ -1674,7 +1674,7 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
               En bas de l'ecran : c'est un reglage qu'on pose une fois et qu'on
               oublie, pas un geste. */}
           {!conv.isGroup && (
-            <div className="cip-section">
+            <div className="cip-section cip-s-langue">
               <div className="cip-section-title">{t("trad_langue_titre")}</div>
               <div
                 className="s-hint"

@@ -280,12 +280,14 @@ export interface ChatMessageMock {
   editedAt?: Date
 }
 
+// Couleurs des initiales, prises dans le thème (`--av-N-*`, 05/12/2026) :
+// les pastels fixes d'avant tombaient à 2:1 sur les thèmes clairs.
 export const CHAT_COLORS = [
-  { bg: "#E8B84B30", text: "#E8B84B" },
-  { bg: "#60a5fa30", text: "#60a5fa" },
-  { bg: "#a78bfa30", text: "#a78bfa" },
-  { bg: "#34d39930", text: "#34d399" },
-  { bg: "#f8717130", text: "#f87171" },
+  { bg: "var(--av-0-bg)", text: "var(--av-0-fg)" },
+  { bg: "var(--av-1-bg)", text: "var(--av-1-fg)" },
+  { bg: "var(--av-2-bg)", text: "var(--av-2-fg)" },
+  { bg: "var(--av-3-bg)", text: "var(--av-3-fg)" },
+  { bg: "var(--av-4-bg)", text: "var(--av-4-fg)" },
 ]
 
 export const MOCK_CONVERSATIONS: ConversationMock[] = [

@@ -1849,41 +1849,73 @@ textarea.room-textarea::placeholder {
      dégradé chocolat, clair ou sombre selon le thème (user, 27/11/2026). */
   background: var(--entete-fond, #2b1b12);
   border-bottom-color: transparent;
-  color: #fff;
+  /* Le texte suit le thème (05/12/2026) : blanc sur les en-têtes foncés,
+     encre sur l'en-tête blanc du thème Blanc, où le nom disparaissait. */
+  color: var(--entete-texte, #fff);
+  padding-block: 10px;
 }
 .room-top .room-name {
-  color: #fff;
+  color: var(--entete-texte, #fff);
 }
 /* `!important` : la ligne d'état pose sa couleur en ligne (en ligne, frappe),
    illisible sur la terre cuite. */
 .room-top .room-sub {
-  color: rgb(255 255 255 / 0.85) !important;
+  color: var(--entete-texte-doux, rgb(255 255 255 / 0.85)) !important;
+}
+
+/* Boutons de l'en-tête, à la manière de la barre du mobile (05/12/2026) :
+   des icônes rondes sans cadre, alignées et également espacées, au lieu de
+   pavés gris bordés. Le survol et l'état actif posent un disque léger de la
+   couleur du texte : lisible sur tous les en-têtes, clairs comme foncés. */
+.room-top .room-actions {
+  gap: 6px;
+  align-items: center;
 }
 .room-top .back-btn,
 .room-top .action-btn {
-  color: #fff;
-  background: rgb(255 255 255 / 0.14);
-  border-color: rgb(255 255 255 / 0.28);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--entete-texte, #fff);
+  background: transparent;
 }
 @media (hover: hover) and (pointer: fine) {
   .room-top .back-btn:hover,
   .room-top .action-btn:hover {
-    background: rgb(255 255 255 / 0.24);
-    color: #fff;
+    background: color-mix(in srgb, var(--entete-texte, #fff) 14%, transparent);
+    color: var(--entete-texte, #fff);
   }
 }
+.room-top .back-btn:focus-visible,
+.room-top .action-btn:focus-visible {
+  outline: 2px solid var(--entete-texte, #fff);
+  outline-offset: 1px;
+}
 
-/* Un bouton ACTIF (traduction, réservation) sur le dégradé : blanc plein,
-   icône sombre. L'aplat brun de l'accent jurait sur le dégradé (user,
-   27/11/2026). `!important` : la traduction pose sa couleur en ligne. */
+/* Un bouton ACTIF (traduction, réservation) : disque plus marqué et un
+   anneau, l'icône garde la couleur du texte — plus de pavé blanc qui
+   écrasait l'en-tête. `!important` : la traduction pose sa couleur en ligne. */
 .room-top .action-btn[aria-pressed="true"],
 .room-top .action-btn-on {
-  background: #fff !important;
-  color: #4e5f45 !important;
-  border-color: #fff !important;
+  background: color-mix(in srgb, var(--entete-texte, #fff) 22%, transparent) !important;
+  color: var(--entete-texte, #fff) !important;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--entete-texte, #fff) 60%, transparent);
 }
 
 /* Toucher le nom ou la photo ouvre la fiche, comme sur le mobile. */
 .room-top .room-ouvre-fiche {
   cursor: pointer;
+}
+
+/* Les initiales de l'en-tête prennent la couleur du texte de l'en-tête, sur
+   un voile de la même couleur (05/12/2026) : les couleurs d'initiales du
+   thème, faites pour un fond uni, se perdaient sur le dégradé brun.
+   `!important` : la couleur est posée en ligne. Une photo n'est pas touchée. */
+.room-top .room-av {
+  background: color-mix(in srgb, var(--entete-texte, #fff) 20%, transparent) !important;
+  color: var(--entete-texte, #fff) !important;
 }

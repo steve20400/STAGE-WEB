@@ -394,6 +394,8 @@
 }
 
 .si-root .field input {
+  /* Couleur reprise par le remplissage automatique (globals.css). */
+  --champ-rempli: var(--bg-elevated);
   width: 100%;
   background: var(--bg-card);
   border: 1px solid var(--bg-border);

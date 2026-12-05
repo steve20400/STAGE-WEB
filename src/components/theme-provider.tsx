@@ -1,6 +1,20 @@
 ﻿import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 
-export type Theme = "dark" | "light" | "system"
+/**
+ * Les thèmes, comme sur le mobile (05/12/2026) : Clair (`light`, terre cuite
+ * et crème), Blanc, Sombre (`dark`, le chocolat du web), Nuit, Noir, et
+ * Système. Les valeurs historiques `light` et `dark` restent : un navigateur
+ * qui les a retenues garde son thème.
+ */
+export type Theme = "light" | "blanc" | "dark" | "nuit" | "noir" | "system"
+const THEMES: readonly Theme[] = ["light", "blanc", "dark", "nuit", "noir", "system"]
+const SOMBRES: readonly Theme[] = ["dark", "nuit", "noir"]
+/** Palettes propres au mobile : posées par `data-variante` sur la racine. */
+const VARIANTES: readonly Theme[] = ["blanc", "nuit", "noir"]
+
+function lireTheme(v: string | null, repli: Theme): Theme {
+  return THEMES.includes(v as Theme) ? (v as Theme) : repli
+}
 export type Palette = "default" | "soft"
 
 interface ThemeContextValue {
@@ -63,7 +77,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [palette, setPaletteState] = useState<Palette>("default")
 
   useEffect(() => {
-    const stored = (safeGet("alanya-theme") ?? "light") as Theme
+    const stored = lireTheme(safeGet("alanya-theme"), "light")
     const storedPalette = (safeGet("alanya-palette") ?? "default") as Palette
     setThemeState(stored)
     setPalette(storedPalette === "soft" ? "soft" : "default")
@@ -81,10 +95,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   function applyTheme(t: Theme) {
     const isDark =
-      t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
+      SOMBRES.includes(t) || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
 
     const root = document.documentElement
     root.setAttribute("data-theme", isDark ? "dark" : "light")
+    // La palette précise (Blanc, Nuit, Noir) ; absente pour Clair, Sombre et
+    // Système, qui gardent les couleurs de base de `data-theme`.
+    if (VARIANTES.includes(t)) root.setAttribute("data-variante", t)
+    else root.removeAttribute("data-variante")
     // Pour Tailwind dark mode (class strategy)
     if (isDark) root.classList.add("dark")
     else root.classList.remove("dark")
@@ -96,6 +114,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   function setTheme(t: Theme) {
     setThemeState(t)
     safeSet("alanya-theme", t)
+    // Le dernier clair et le dernier sombre choisis : le bouton de bascule y
+    // revient, comme sur le mobile (quelqu'un en Noir qui passe en clair puis
+    // revient au sombre retrouve Noir, pas Sombre).
+    if (SOMBRES.includes(t)) safeSet("alanya-dernier-sombre", t)
+    else if (t !== "system") safeSet("alanya-dernier-clair", t)
     applyTheme(t)
   }
 
@@ -108,7 +131,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }
 
   function toggle() {
-    const next = resolved === "dark" ? "light" : "dark"
+    const next =
+      resolved === "dark"
+        ? lireTheme(safeGet("alanya-dernier-clair"), "light")
+        : lireTheme(safeGet("alanya-dernier-sombre"), "dark")
     setTheme(next)
   }
 
@@ -133,9 +159,10 @@ export const themeInitScript = `
   try {
     var stored = localStorage.getItem('alanya-theme') || 'system';
     var palette = localStorage.getItem('alanya-palette') || 'default';
-    var isDark = stored === 'dark' ||
+    var isDark = stored === 'dark' || stored === 'nuit' || stored === 'noir' ||
       (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    if (stored === 'blanc' || stored === 'nuit' || stored === 'noir') document.documentElement.setAttribute('data-variante', stored);
     document.documentElement.setAttribute('data-palette', palette === 'soft' ? 'soft' : 'default');
     if (isDark) document.documentElement.classList.add('dark');
   } catch(e) {}

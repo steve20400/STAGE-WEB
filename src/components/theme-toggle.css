@@ -80,3 +80,83 @@
     transform: none;
   }
 }
+
+/* ══════ LE SÉLECTEUR DE THÈME DES RÉGLAGES (05/12/2026) ══════
+   Six cartes, comme les thèmes du mobile ; la grille se replie seule sur un
+   petit écran. Les miniatures portent leurs propres couleurs (en style
+   inline) : elles montrent un thème qui n'est pas celui de la page. */
+.ts-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+}
+
+.ts-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 10px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.ts-option:hover { border-color: var(--border-default); }
+.ts-option.actif {
+  background: var(--accent-dim);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.ts-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.ts-coche {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.ts-apercu {
+  width: 100%;
+  height: 56px;
+  border: 1px solid;
+  border-radius: 7px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+}
+.ts-apercu-barre {
+  height: 14px;
+  border-bottom: 1px solid;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 7px;
+}
+.ts-apercu-barre span { width: 5px; height: 5px; border-radius: 50%; }
+.ts-apercu-barre i { width: 28px; height: 4px; border-radius: 2px; margin-left: 4px; }
+.ts-apercu-corps { flex: 1; display: flex; }
+.ts-apercu-panneau { width: 36%; border-right: 1px solid; }
+.ts-apercu-fil { flex: 1; padding: 5px; display: flex; flex-direction: column; gap: 3px; }
+.ts-apercu-fil b { display: block; width: 70%; height: 9px; border-radius: 5px; }
+.ts-apercu-fil b.moi { align-self: flex-end; width: 55%; }
+.ts-apercu-systeme { flex-direction: row; }
+.ts-apercu-systeme > div { flex: 1; display: flex; align-items: center; justify-content: center; }
+
+.ts-icone { color: var(--text-muted); display: flex; }
+.ts-option.actif .ts-icone { color: var(--accent); }
+.ts-libelle { font-size: 0.78rem; font-weight: 500; }

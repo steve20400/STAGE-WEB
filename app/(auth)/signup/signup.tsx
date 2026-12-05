@@ -377,7 +377,13 @@ export default function SignUpPage() {
             return (
               <div className="step-item" key={label}>
                 <div className="step-track">
-                  <div className={`step-circle ${state}`}>{step > num ? "?" : num}</div>
+                  <div className={`step-circle ${state}`}>{step > num ? (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    ) : (
+                      num
+                    )}</div>
                   {index < 2 && <div className={`step-line ${step > num ? "done" : ""}`} />}
                 </div>
                 <div className="step-info">
@@ -388,21 +394,6 @@ export default function SignUpPage() {
           })}
         </div>
 
-        <div className="sec-promises">
-          <div className="sec-title">{t("auth_promises")}</div>
-          <div className="sec-item">
-            <div className="sec-icon">1</div>
-            <div className="sec-txt">{t("auth_promise_email")}</div>
-          </div>
-          <div className="sec-item">
-            <div className="sec-icon">2</div>
-            <div className="sec-txt">{t("auth_promise_password")}</div>
-          </div>
-          <div className="sec-item">
-            <div className="sec-icon">3</div>
-            <div className="sec-txt">{t("auth_promise_otp")}</div>
-          </div>
-        </div>
       </aside>
 
       <main className="si-right">

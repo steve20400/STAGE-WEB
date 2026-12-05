@@ -38,8 +38,12 @@ export function EnTetePublic({ action = "connexion" }: { action?: "connexion" | 
             {t("login")}
           </Link>
         ) : (
-          <Link to="/signup" className="cp-bouton">
-            {t("create_account")}
+          <Link to="/signup" className="cp-bouton" aria-label={t("create_account")}>
+            {/* Libellé court sur petit écran : la ligne tient avec le nom. */}
+            <span className="cp-libelle-long">{t("create_account")}</span>
+            <span className="cp-libelle-court" aria-hidden="true">
+              {t("cp_inscription_court")}
+            </span>
           </Link>
         )}
         <SelecteurLangue />

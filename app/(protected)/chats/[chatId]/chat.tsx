@@ -1036,16 +1036,16 @@ function removeGpsCoordinates(text: string): string {
     .trim()
 }
 
-/** Couleurs distinctes pour les noms d'envoyeurs en groupe. */
+/** Couleurs distinctes pour les noms d'envoyeurs en groupe, prises dans le
+ *  thème (05/12/2026) : les pastels fixes d'avant étaient illisibles sur les
+ *  bulles claires (2:1). */
 const SENDER_NAME_COLORS = [
-  "#E8B84B",
-  "#60a5fa",
-  "#a78bfa",
-  "#34d399",
-  "#f87171",
-  "#fb923c",
-  "#38bdf8",
-  "#c084fc",
+  "var(--nom-0)",
+  "var(--nom-1)",
+  "var(--nom-2)",
+  "var(--nom-3)",
+  "var(--nom-4)",
+  "var(--nom-5)",
 ]
 function senderNameColor(id: string): string {
   let h = 0
@@ -5706,7 +5706,8 @@ function MessageBubble({
                         style={{
                           display: "block",
                           fontStyle: "italic",
-                          opacity: 0.75,
+                          // 0.75 tombait à 3:1 sur la bulle envoyée (05/12/2026).
+                          opacity: 0.9,
                           fontSize: "0.86em",
                         }}
                       >
@@ -5818,7 +5819,7 @@ function MessageBubble({
                           fontSize: "0.625rem",
                           lineHeight: 1,
                           whiteSpace: "nowrap",
-                          color: isMe ? "rgba(255, 255, 255, 0.75)" : "var(--text-faint)",
+                          color: isMe ? "color-mix(in srgb, var(--bubble-me-text) 86%, transparent)" : "var(--text-faint)",
                         }
                   }
                 >

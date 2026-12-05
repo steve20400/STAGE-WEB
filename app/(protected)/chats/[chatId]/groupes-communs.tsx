@@ -46,7 +46,7 @@ export function GroupesCommuns({ userId }: { userId: string }) {
   if (groupes.length === 0) return null
 
   return (
-    <div className="cip-section">
+    <div className="cip-section cip-s-groupes">
       <div className="cip-section-title">
         {t("cinfo_groupes_communs")} · {groupes.length}
       </div>

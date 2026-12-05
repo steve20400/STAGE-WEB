@@ -66,6 +66,9 @@ button {
    terracotta #8a4b2b · chocolat #4a2c1a · argile #c8895e · creme #f5efe6
    sable #eadbc8 · encre #2b1b12 · vert foret #2e7d32 · bleu coche #53bde5 · fab #c04d29 */
 :root[data-theme="dark"] {
+  /* Bouton « Retour » plein, contraste du texte ≥ 5:1 (05/12/2026). */
+  --retour-bg: #c8895e;
+  --retour-texte: #1c110a;
   --bg-base: #150d08; /* fond principal de l'app (chocolat profond) */
   --bg-surface: #1e130c; /* cartes, sidebars, panels */
   --bg-elevated: #281a10;
@@ -79,9 +82,9 @@ button {
 
   --text-primary: #f5efe6; /* texte principal (creme) */
   --text-secondary: #dcc9b6; /* texte secondaire */
-  --text-muted: #a98d75;
-  --text-faint: #6b4128;
-  --text-ghost: #59371f; /* timestamps, labels */
+  --text-muted: #ac917a;
+  --text-faint: #a68a73;
+  --text-ghost: #a08670; /* timestamps, labels */
 
   --accent: #c8895e; /* argile, lisible sur fond sombre */
   --accent-dim: #c8895e20;
@@ -108,7 +111,7 @@ button {
   --bubble-me-text: #f5efe6;
 
   --av-0-bg: #c8895e22;
-  --av-0-fg: #c8895e;
+  --av-0-fg: #cb8f66;
   --av-1-bg: #53bde522;
   --av-1-fg: #53bde5;
   --av-2-bg: #c04d2922;
@@ -160,7 +163,7 @@ button {
   --entete-texte: #f5efe6;
   --entete-texte-doux: rgb(245 239 230 / 0.72);
   /* Le logotype du mobile : ALANY vert, A WORK terre cuite claire. */
-  --entete-marque-vert: #098084;
+  --entete-marque-vert: #5ccfca;
   --entete-marque-premier: #e29a74;
   --entete-marque-second: #e29a74;
   --entete-logo-halo: none;
@@ -172,11 +175,21 @@ button {
   --fab-bg: #c04d29;
   --fab-texte: #ffffff;
   --fab-ombre: #c04d2960;
+  /* Lisibilité (05/12/2026) : noms d'envoyeurs des citations, ≥ 5:1 sur les bulles reçues. */
+  --nom-0: #e8b84b;
+  --nom-1: #7cc0f0;
+  --nom-2: #c4a6ff;
+  --nom-3: #6fdc9c;
+  --nom-4: #ff9b8f;
+  --nom-5: #ffb46b;
 }
 
 /* Theme par defaut : clair creme, comme l'app mobile. */
 :root,
 :root[data-theme="light"] {
+  /* Bouton « Retour » plein, contraste du texte ≥ 5:1 (05/12/2026). */
+  --retour-bg: #8a4b2b;
+  --retour-texte: #ffffff;
   --bg-base: #f5efe6; /* creme (fond mobile) */
   /* Cartes et panneaux : un blanc cassé chaud, plus le blanc pur jugé
      agressif sur le motif (demande du user, 20/11/2026). */
@@ -192,9 +205,9 @@ button {
 
   --text-primary: #2b1b12; /* encre */
   --text-secondary: #5c4433;
-  --text-muted: #866a54;
-  --text-faint: #b39a83;
-  --text-ghost: #c6b09a;
+  --text-muted: #65503f;
+  --text-faint: #715a45;
+  --text-ghost: #755c42;
 
   --accent: #8a4b2b; /* terracotta */
   --accent-dim: #8a4b2b18;
@@ -221,13 +234,13 @@ button {
   --bubble-me-text: #ffffff;
 
   --av-0-bg: #8a4b2b18;
-  --av-0-fg: #8a4b2b;
+  --av-0-fg: #804628;
   --av-1-bg: #53bde518;
-  --av-1-fg: #2e7fa3;
+  --av-1-fg: #23607b;
   --av-2-bg: #c04d2915;
-  --av-2-fg: #c04d29;
+  --av-2-fg: #943b20;
   --av-3-bg: #2e7d3215;
-  --av-3-fg: #2e7d32;
+  --av-3-fg: #246328;
   --av-4-bg: #4a2c1a15;
   --av-4-fg: #4a2c1a;
 
@@ -255,16 +268,17 @@ button {
    * A WORK terre cuite claire). `--entete-bg`, couleur pleine, sert à la barre
    * d'état du téléphone ; `--entete-fond` porte le dégradé.
    */
-  --entete-bg: #2b1b12;
-  /* La teinte claire domine (20/11/2026) : le sombre ne tient que le bord
-     gauche, sous le logo. Rétabli le 27/11/2026 (demande du user). */
-  --entete-fond: linear-gradient(90deg, #2b1b12 0%, #5a321c 28%, #8a4b2b 100%);
+  --entete-bg: #7a4426;
+  /* Éclairci le 05/12/2026 (demande du user) : terre cuite du bord gauche
+     au cuivre à droite, sans le chocolat presque noir d'avant. Le texte
+     blanc y garde 5,4:1 au moins. */
+  --entete-fond: linear-gradient(90deg, #7a4426 0%, #8a4b2b 45%, #9c5832 100%);
   --entete-bord: transparent;
   --entete-texte: #f5efe6;
-  --entete-texte-doux: rgb(245 239 230 / 0.72);
-  --entete-marque-vert: #098084;
-  --entete-marque-premier: #e29a74;
-  --entete-marque-second: #e29a74;
+  --entete-texte-doux: rgb(245 239 230 / 0.86);
+  --entete-marque-vert: #8ee6e0;
+  --entete-marque-premier: #ffd9bd;
+  --entete-marque-second: #ffd9bd;
   --entete-logo-halo: none;
   --entete-bouton: rgb(245 239 230 / 0.1);
   --entete-bouton-survol: rgb(240 184 96 / 0.16);
@@ -273,10 +287,20 @@ button {
   --fab-bg: #c04d29;
   --fab-texte: #ffffff;
   --fab-ombre: #c04d2960;
+  /* Lisibilité (05/12/2026) : noms d'envoyeurs des citations, ≥ 5:1 sur les bulles reçues. */
+  --nom-0: #8a4b2b;
+  --nom-1: #1d5fa8;
+  --nom-2: #6a3d9a;
+  --nom-3: #2a6b2e;
+  --nom-4: #b02a1e;
+  --nom-5: #8a4f00;
 }
 
 /* Palette technique : double tap sur le bouton de theme */
 [data-palette="soft"][data-theme="dark"] {
+  /* Bouton « Retour » plein, contraste du texte ≥ 5:1 (05/12/2026). */
+  --retour-bg: #38bdf8;
+  --retour-texte: #04111d;
   --bg-base: #070b14;
   --bg-surface: #0f172a;
   --bg-elevated: #111c31;
@@ -291,8 +315,8 @@ button {
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
-  --text-faint: #64748b;
-  --text-ghost: #475569;
+  --text-faint: #818fa4;
+  --text-ghost: #7b8ca6;
 
   --accent: #38bdf8;
   --accent-dim: #38bdf820;
@@ -321,9 +345,19 @@ button {
   --skeleton-base: #1e2d47;
   --skeleton-shine: #2b3d5f;
   --dot-color: #38bdf80b;
+  /* Lisibilité (05/12/2026) : noms d'envoyeurs des citations, ≥ 5:1 sur les bulles reçues. */
+  --nom-0: #e8b84b;
+  --nom-1: #7cc0f0;
+  --nom-2: #c4a6ff;
+  --nom-3: #6fdc9c;
+  --nom-4: #ff9b8f;
+  --nom-5: #ffb46b;
 }
 
 [data-palette="soft"][data-theme="light"] {
+  /* Bouton « Retour » plein, contraste du texte ≥ 5:1 (05/12/2026). */
+  --retour-bg: #0f4c81;
+  --retour-texte: #ffffff;
   --bg-base: #f8fafc;
   --bg-surface: #ffffff;
   --bg-elevated: #f3f7fc;
@@ -337,9 +371,9 @@ button {
 
   --text-primary: #0f172a;
   --text-secondary: #334e68;
-  --text-muted: #627d98;
-  --text-faint: #829ab1;
-  --text-ghost: #9fb3c8;
+  --text-muted: #4e6379;
+  --text-faint: #556f88;
+  --text-ghost: #537292;
 
   --accent: #0f4c81;
   --accent-dim: #0f4c8118;
@@ -370,6 +404,13 @@ button {
   --skeleton-base: #d9e2ec;
   --skeleton-shine: #f3f7fc;
   --dot-color: #0f4c810b;
+  /* Lisibilité (05/12/2026) : noms d'envoyeurs des citations, ≥ 5:1 sur les bulles reçues. */
+  --nom-0: #8a4b2b;
+  --nom-1: #1d5fa8;
+  --nom-2: #6a3d9a;
+  --nom-3: #2a6b2e;
+  --nom-4: #b02a1e;
+  --nom-5: #8a4f00;
 }
 
 body {
@@ -751,4 +792,322 @@ body {
   font-family: "Caveat", cursive;
   font-size: 1.45em;
   line-height: 1;
+}
+
+/*
+ * ══════════════ LES THÈMES DU MOBILE : BLANC, NUIT, NOIR (05/12/2026) ══════════════
+ *
+ * Demande du user : « fais apparaître tous ces thèmes comme sur le mobile ».
+ * Valeurs reprises TELLES QUELLES de `lib/theme/alanya_theme.dart`
+ * (`AlanyaColors`, `AlanyaSurfaces.blanc/nuit/noir`).
+ *
+ * ⚠️ `data-theme` reste « light » ou « dark » : les feuilles des écrans
+ * s'appuient dessus pour leurs réglages propres au clair ou au sombre.
+ * `data-variante` précise LEQUEL, et ces blocs, écrits après les autres à
+ * spécificité égale, l'emportent.
+ */
+
+/* BLANC : base blanche nette, accent teal, pas de motif. */
+:root[data-variante="blanc"] {
+  /* Bouton « Retour » plein, contraste du texte ≥ 5:1 (05/12/2026). */
+  --retour-bg: #006d6d;
+  --retour-texte: #ffffff;
+  --bg-base: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f7f7f7;
+  --bg-hover: #f2f2f2;
+  --bg-input: #f2f2f2;
+  --bg-muted: #efefef;
+
+  --border-subtle: #e5e5ea;
+  --border-default: #d1d1d6;
+  --border-strong: #008b8b;
+
+  --text-primary: #16181a;
+  --text-secondary: #3c3f43;
+  --text-muted: #59595c;
+  --text-faint: #636369;
+  --text-ghost: #666670;
+
+  --accent: #007070;
+  --accent-dim: #008b8b18;
+  --accent-border: #008b8b40;
+  --accent-text: #ffffff;
+
+  --success: #2d6a4f;
+  --success-dim: #2d6a4f15;
+  --success-border: #2d6a4f35;
+  --danger: #c62828;
+  --danger-dim: #c6282815;
+  --danger-border: #c6282830;
+  --warning: #b85c38;
+  --warning-dim: #b85c3815;
+  --info: #008b8b;
+  --info-dim: #008b8b15;
+  --agent-name: #006d6d;
+  --agent-name-dim: #006d6d16;
+
+  --bubble-them-bg: #efefef;
+  --bubble-them-text: #16181a;
+  --bubble-them-border: #e5e5ea;
+  --bubble-me-bg: #006d6d;
+  --bubble-me-text: #ffffff;
+
+  --av-0-bg: #008b8b18;
+  --av-0-fg: #006b6b;
+  --av-1-bg: #b85c3818;
+  --av-1-fg: #974b2e;
+  --av-2-bg: #2d6a4f15;
+  --av-2-fg: #2d6a4f;
+  --av-3-bg: #5c3d2e15;
+  --av-3-fg: #5c3d2e;
+  --av-4-bg: #8a8a8e18;
+  --av-4-fg: #5c5f63;
+
+  --scrollbar-thumb: #d1d1d6;
+  --skeleton-base: #efefef;
+  --skeleton-shine: #f7f7f7;
+  --overlay: #00000050;
+  --dot-color: #008b8b0b;
+
+  --brand: #007070;
+  --brand-strong: #006d6d;
+  --brand-text: #ffffff;
+  /* Le motif de la maison, en sarcelle, sous un voile blanc à 90 % :
+     présent mais discret, la surface reste blanche (05/12/2026). */
+  --motif-image: url("/motif-blanc.png");
+  --motif-overlay: rgba(255, 255, 255, 0.9);
+
+  /* L'en-tête est blanc, texte sombre — l'AppBar du mobile en Blanc. */
+  --entete-bg: #ffffff;
+  --entete-fond: #ffffff;
+  --entete-bord: #e5e5ea;
+  --entete-texte: #16181a;
+  --entete-texte-doux: rgb(22 24 26 / 0.6);
+  --entete-marque-vert: #007070;
+  --entete-marque-premier: #b85c38;
+  --entete-marque-second: #b85c38;
+  --entete-logo-halo: none;
+  --entete-bouton: rgb(22 24 26 / 0.05);
+  --entete-bouton-survol: rgb(0 139 139 / 0.12);
+  --entete-bouton-texte: #16181a;
+  --entete-bouton-survol-texte: #008b8b;
+  --fab-bg: #008b8b;
+  --fab-texte: #ffffff;
+  --fab-ombre: #008b8b60;
+  /* Lisibilité (05/12/2026) : noms d'envoyeurs des citations, ≥ 5:1 sur les bulles reçues. */
+  --nom-0: #006d6d;
+  --nom-1: #1d5fa8;
+  --nom-2: #6a3d9a;
+  --nom-3: #2a6b2e;
+  --nom-4: #b02a1e;
+  --nom-5: #8a4f00;
+}
+
+/* NUIT : bleu nuit, accent terre cuite, bulles envoyées indigo. */
+:root[data-variante="nuit"] {
+  /* Bouton « Retour » plein, contraste du texte ≥ 5:1 (05/12/2026). */
+  --retour-bg: #e0956f;
+  --retour-texte: #14142a;
+  --bg-base: #0b0b18;
+  --bg-surface: #14142a;
+  --bg-elevated: #1e1e3d;
+  --bg-hover: #1e1e3d;
+  --bg-input: #1e1e3d;
+  --bg-muted: #1e1e3d;
+
+  --border-subtle: rgb(124 124 216 / 0.14);
+  --border-default: #2e2e52;
+  --border-strong: #c56a42;
+
+  --text-primary: #ede7df;
+  --text-secondary: #c9c4d4;
+  --text-muted: #9a96ac;
+  --text-faint: #8d8aa0;
+  --text-ghost: #8a87a1;
+
+  --accent: #dd8a62;
+  --accent-dim: #c56a4220;
+  --accent-border: #c56a4240;
+  --accent-text: #14142a;
+
+  --success: #52b788;
+  --success-dim: #52b78820;
+  --success-border: #52b78840;
+  --danger: #ef6b60;
+  --danger-dim: #ef6b6015;
+  --danger-border: #ef6b6030;
+  --warning: #e29a74;
+  --warning-dim: #e29a7415;
+  --info: #7c7cd8;
+  --info-dim: #7c7cd815;
+  --agent-name: #a5a5f0;
+  --agent-name-dim: #a5a5f022;
+
+  --bubble-them-bg: #1e1e3d;
+  --bubble-them-text: #ede7df;
+  --bubble-them-border: rgb(124 124 216 / 0.14);
+  --bubble-me-bg: #3b3b7a;
+  --bubble-me-text: #ffffff;
+
+  --av-0-bg: #c56a4222;
+  --av-0-fg: #e29a74;
+  --av-1-bg: #7c7cd822;
+  --av-1-fg: #a5a5f0;
+  --av-2-bg: #52b78822;
+  --av-2-fg: #52b788;
+  --av-3-bg: #ede7df18;
+  --av-3-fg: #ede7df;
+  --av-4-bg: #e29a7422;
+  --av-4-fg: #e29a74;
+
+  --scrollbar-thumb: #2e2e52;
+  --skeleton-base: #1e1e3d;
+  --skeleton-shine: #2e2e52;
+  --overlay: #00000080;
+  --dot-color: #7c7cd80a;
+
+  --brand: #aa5834;
+  --brand-strong: #3b3b7a;
+  --brand-text: #ffffff;
+  --motif-image: url("/motif-nuit.png");
+  --motif-overlay: rgba(11, 11, 24, 0.82);
+
+  /* L'en-tête prend la surface nuit, comme l'AppBar du mobile. */
+  --entete-bg: #14142a;
+  --entete-fond: #14142a;
+  --entete-bord: rgb(124 124 216 / 0.14);
+  --entete-texte: #ede7df;
+  --entete-texte-doux: rgb(237 231 223 / 0.7);
+  --entete-marque-vert: #2bb3b3;
+  --entete-marque-premier: #e29a74;
+  --entete-marque-second: #e29a74;
+  --entete-logo-halo: none;
+  --entete-bouton: rgb(237 231 223 / 0.08);
+  --entete-bouton-survol: rgb(197 106 66 / 0.18);
+  --entete-bouton-texte: #ede7df;
+  --entete-bouton-survol-texte: #e29a74;
+  --fab-bg: #c56a42;
+  --fab-texte: #ffffff;
+  --fab-ombre: #c56a4260;
+  /* Lisibilité (05/12/2026) : noms d'envoyeurs des citations, ≥ 5:1 sur les bulles reçues. */
+  --nom-0: #e8b84b;
+  --nom-1: #7cc0f0;
+  --nom-2: #c4a6ff;
+  --nom-3: #6fdc9c;
+  --nom-4: #ff9b8f;
+  --nom-5: #ffb46b;
+}
+
+/* NOIR : noir pur (pixels éteints sur les écrans OLED), accent teal, reçues blanches. */
+:root[data-variante="noir"] {
+  /* Bouton « Retour » plein, contraste du texte ≥ 5:1 (05/12/2026). */
+  --retour-bg: #2bb3b3;
+  --retour-texte: #000000;
+  --bg-base: #000000;
+  --bg-surface: #0d0d0d;
+  --bg-elevated: #1c1c1e;
+  --bg-hover: #1c1c1e;
+  --bg-input: #1a1a1a;
+  --bg-muted: #1c1c1e;
+
+  --border-subtle: #2c2c2e;
+  --border-default: #3a3a3c;
+  --border-strong: #008b8b;
+
+  --text-primary: #ffffff;
+  --text-secondary: #d1d1d6;
+  --text-muted: #a3a3a7;
+  --text-faint: #969699;
+  --text-ghost: #939396;
+
+  --accent: #14a5a5;
+  --accent-dim: #008b8b26;
+  --accent-border: #008b8b55;
+  --accent-text: #000000;
+
+  --success: #30d158;
+  --success-dim: #30d15820;
+  --success-border: #30d15840;
+  --danger: #ff6b6b;
+  --danger-dim: #ff6b6b15;
+  --danger-border: #ff6b6b30;
+  --warning: #ff9f0a;
+  --warning-dim: #ff9f0a15;
+  --info: #00b3b3;
+  --info-dim: #00b3b315;
+  --agent-name: #4fd1d1;
+  --agent-name-dim: #4fd1d122;
+
+  /* Reçues BLANCHES à texte noir : le contraste le plus fort, comme le mobile. */
+  --bubble-them-bg: #ffffff;
+  --bubble-them-text: #1a1210;
+  --bubble-them-border: #ffffff;
+  --bubble-me-bg: #00494a;
+  --bubble-me-text: #ffffff;
+
+  --av-0-bg: #008b8b30;
+  --av-0-fg: #4fd1d1;
+  --av-1-bg: #ffffff18;
+  --av-1-fg: #ffffff;
+  --av-2-bg: #30d15822;
+  --av-2-fg: #30d158;
+  --av-3-bg: #ff9f0a22;
+  --av-3-fg: #ff9f0a;
+  --av-4-bg: #8e8e9322;
+  --av-4-fg: #d1d1d6;
+
+  --scrollbar-thumb: #3a3a3c;
+  --skeleton-base: #1c1c1e;
+  --skeleton-shine: #2c2c2e;
+  --overlay: #000000a0;
+  --dot-color: transparent;
+
+  --brand: #007070;
+  --brand-strong: #00494a;
+  --brand-text: #ffffff;
+  /* Le motif en sarcelle très sombre sous un voile noir à 78 % : visible
+     sans rallumer la surface, le fond reste presque noir (05/12/2026). */
+  --motif-image: url("/motif-noir.png");
+  --motif-overlay: rgba(0, 0, 0, 0.78);
+
+  --entete-bg: #0d0d0d;
+  --entete-fond: #0d0d0d;
+  --entete-bord: #2c2c2e;
+  --entete-texte: #ffffff;
+  --entete-texte-doux: rgb(255 255 255 / 0.65);
+  --entete-marque-vert: #00b3b3;
+  --entete-marque-premier: #e29a74;
+  --entete-marque-second: #e29a74;
+  --entete-logo-halo: none;
+  --entete-bouton: rgb(255 255 255 / 0.07);
+  --entete-bouton-survol: rgb(0 139 139 / 0.22);
+  --entete-bouton-texte: #ffffff;
+  --entete-bouton-survol-texte: #4fd1d1;
+  --fab-bg: #008b8b;
+  --fab-texte: #ffffff;
+  --fab-ombre: #008b8b60;
+  /* Lisibilité (05/12/2026) : noms d'envoyeurs des citations, ≥ 5:1 sur les bulles reçues. */
+  --nom-0: #006d6d;
+  --nom-1: #1d5fa8;
+  --nom-2: #6a3d9a;
+  --nom-3: #2a6b2e;
+  --nom-4: #b02a1e;
+  --nom-5: #8a4f00;
+}
+
+/* Remplissage automatique du navigateur (05/12/2026) : il peignait les champs
+   en jaune pâle en gardant le texte du thème — blanc sur jaune en thème
+   sombre, illisible. Le fond du champ est repeint avec la couleur du thème
+   (une ombre intérieure, seul moyen de couvrir ce fond) et le texte suit. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text-primary) !important;
+  caret-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--champ-rempli, var(--bg-input)) inset !important;
+  box-shadow: 0 0 0 1000px var(--champ-rempli, var(--bg-input)) inset !important;
+  transition: background-color 600000s 0s, color 600000s 0s;
 }

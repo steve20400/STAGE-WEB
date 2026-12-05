@@ -31,12 +31,13 @@ export interface CallRecord {
   isGroup?: boolean
 }
 
+// Couleurs du thème (`--av-N-*`, 05/12/2026), lisibles en clair comme en sombre.
 export const CALL_COLORS = {
-  amber: { bg: "#C8895E22", fg: "#C8895E" },
-  blue: { bg: "#53bde522", fg: "#53bde5" },
-  violet: { bg: "#a78bfa22", fg: "#a78bfa" },
-  teal: { bg: "#34d39922", fg: "#34d399" },
-  rose: { bg: "#fb718522", fg: "#fb7185" },
+  amber: { bg: "var(--av-0-bg)", fg: "var(--av-0-fg)" },
+  blue: { bg: "var(--av-1-bg)", fg: "var(--av-1-fg)" },
+  violet: { bg: "var(--av-2-bg)", fg: "var(--av-2-fg)" },
+  teal: { bg: "var(--av-3-bg)", fg: "var(--av-3-fg)" },
+  rose: { bg: "var(--av-4-bg)", fg: "var(--av-4-fg)" },
 }
 
 const COLOR_WHEEL: (keyof typeof CALL_COLORS)[] = ["amber", "blue", "violet", "teal", "rose"]

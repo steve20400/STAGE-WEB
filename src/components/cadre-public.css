@@ -72,10 +72,16 @@
   font-family: "Bricolage Grotesque", sans-serif;
   font-size: 1.375rem;
   font-weight: 800;
+  /* Une ligne, rognée plutôt que glissée sous « Connexion » (05/12/2026). */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
 }
 
 .cp-actions {
   margin-left: auto;
+  /* Les actions gardent leur place ; c'est la marque qui cède. */
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: clamp(8px, 1.6vw, 18px);
@@ -119,6 +125,10 @@
   white-space: nowrap;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
   transition: background 0.15s;
+}
+
+.cp-libelle-court {
+  display: none;
 }
 
 /* La langue : globe, code, flèche ; la vraie liste est posée par-dessus. */
@@ -228,33 +238,68 @@
     display: none;
   }
 }
-@media (max-width: 520px) {
+/* Petit écran (05/12/2026, demande du user) : le nom de l'application reste,
+   et tout ce qui est sur la ligne rapetisse pour tenir — logo, nom, bouton,
+   langue, thème. Les cibles gardent 34 px, au-dessus du minimum de 24 px. */
+@media (max-width: 600px) {
   .cp-entete {
-    gap: 8px;
-    min-height: 60px;
+    gap: 6px;
+    min-height: 54px;
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  .cp-marque {
+    gap: 6px;
   }
   .cp-logo {
+    width: 30px;
+    height: 30px;
+  }
+  .cp-nom {
+    font-size: clamp(0.8125rem, 3.6vw, 1.0625rem);
+  }
+  .cp-actions {
+    gap: 6px;
+  }
+  .cp-bouton {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 0.8125rem;
+  }
+  .cp-langue {
+    height: 34px;
+    padding: 0 7px;
+    gap: 4px;
+    border-radius: 7px;
+    font-size: 0.75rem;
+  }
+  .cp-langue > svg:first-child {
+    width: 15px;
+    height: 15px;
+  }
+  .bascule-theme.cp-theme {
     width: 34px;
     height: 34px;
   }
-  .cp-nom {
-    font-size: 1.125rem;
-  }
-  .cp-bouton {
-    padding: 0 12px;
-    font-size: 0.875rem;
-  }
-  .cp-langue {
-    padding: 0 8px;
+  .bascule-theme.cp-theme svg {
+    width: 16px;
+    height: 16px;
   }
 }
-@media (max-width: 400px) {
-  /* Le logo seul suffit à reconnaître la marque. */
-  .cp-nom {
+@media (max-width: 440px) {
+  /* La flèche de la langue cède : le globe et le code suffisent. */
+  .cp-langue > svg:last-of-type {
     display: none;
   }
+  .cp-libelle-long {
+    display: none;
+  }
+  .cp-libelle-court {
+    display: inline;
+  }
 }
-@media (pointer: coarse) {
+@media (pointer: coarse) and (min-width: 601px) {
   .cp-bouton,
   .cp-langue,
   .cp-theme {

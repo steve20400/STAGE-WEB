@@ -1,5 +1,5 @@
-﻿import { useEffect, useRef } from "react"
-import { useTheme } from "./theme-provider"
+﻿import { useEffect, useRef, type ReactNode } from "react"
+import { useTheme, type Theme } from "./theme-provider"
 import { useTranslation } from "../i18n"
 import "./theme-toggle.css"
 
@@ -63,314 +63,121 @@ export function ThemeToggle({ className }: { className?: string }) {
   )
 }
 
+/** Les couleurs d'une miniature : une fenêtre d'application en réduction. */
+interface Miniature {
+  fond: string
+  barre: string
+  bord: string
+  titre: string
+  panneau: string
+  moi: string
+  autre: string
+}
+
+/*
+ * Les miniatures reprennent les couleurs des palettes (globals.css) ; celles du
+ * mobile viennent de `alanya_theme.dart`. Écrites ici en clair : une miniature
+ * montre un thème qui n'est PAS celui de la page, elle ne peut pas lire ses
+ * variables.
+ */
+const MINIATURES: Record<Exclude<Theme, "system">, Miniature> = {
+  light: { fond: "#F5EFE6", barre: "#FFFFFF", bord: "#EADBC8", titre: "#8A4B2B", panneau: "#FFFFFF", moi: "#8A4B2B", autre: "#EADBC8" },
+  blanc: { fond: "#FFFFFF", barre: "#FFFFFF", bord: "#E5E5EA", titre: "#008B8B", panneau: "#FFFFFF", moi: "#008B8B", autre: "#EFEFEF" },
+  dark: { fond: "#150D08", barre: "#1E130C", bord: "#372417", titre: "#C8895E", panneau: "#1E130C", moi: "#C8895E", autre: "#2B1B12" },
+  nuit: { fond: "#0B0B18", barre: "#14142A", bord: "#2E2E52", titre: "#C56A42", panneau: "#14142A", moi: "#3B3B7A", autre: "#1E1E3D" },
+  noir: { fond: "#000000", barre: "#0D0D0D", bord: "#3A3A3C", titre: "#008B8B", panneau: "#0D0D0D", moi: "#00494A", autre: "#FFFFFF" },
+}
+
+function Apercu({ m }: { m: Miniature }) {
+  return (
+    <div className="ts-apercu" style={{ background: m.fond, borderColor: m.bord }}>
+      <div className="ts-apercu-barre" style={{ background: m.barre, borderColor: m.bord }}>
+        <span style={{ background: m.bord }} />
+        <span style={{ background: m.bord }} />
+        <i style={{ background: m.titre }} />
+      </div>
+      <div className="ts-apercu-corps">
+        <div className="ts-apercu-panneau" style={{ background: m.panneau, borderColor: m.bord }} />
+        <div className="ts-apercu-fil">
+          <b className="moi" style={{ background: m.moi }} />
+          <b style={{ background: m.autre }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Système : la moitié claire et la moitié sombre que le navigateur choisira. */
+function ApercuSysteme() {
+  return (
+    <div className="ts-apercu ts-apercu-systeme" style={{ borderColor: "var(--border-subtle)" }}>
+      <div style={{ background: MINIATURES.light.fond, color: MINIATURES.light.titre }}>
+        <IconeSoleil taille={14} />
+      </div>
+      <div style={{ background: MINIATURES.dark.fond, color: MINIATURES.dark.titre }}>
+        <IconeLune taille={14} />
+      </div>
+    </div>
+  )
+}
+
+function Svg({ taille = 18, children }: { taille?: number; children: ReactNode }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  )
+}
+const IconeSoleil = ({ taille }: { taille?: number }) => (
+  <Svg taille={taille}>
+    <circle cx="12" cy="12" r="5" />
+    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+  </Svg>
+)
+const IconeLune = ({ taille }: { taille?: number }) => (
+  <Svg taille={taille}>
+    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+  </Svg>
+)
+
 export function ThemeSelector() {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
 
-  // Table construite a chaque rendu, et non au niveau du module : un libelle
-  // traduit une seule fois a l'import resterait fige dans la langue du
-  // chargement, et ne suivrait pas un changement de langue.
-  const OPTIONS = [
-    {
-      value: "light" as const,
-      label: t("s2_theme_light"),
-      icon: (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        >
-          <circle cx="12" cy="12" r="5" />
-          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-        </svg>
-      ),
-      preview: (
-        <div
-          style={{
-            width: "100%",
-            height: 56,
-            borderRadius: 7,
-            background: "#F5EFE6",
-            border: "1px solid #EADBC8",
-            overflow: "hidden",
-            marginBottom: 10,
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          <div
-            style={{
-              height: 14,
-              background: "#FFFFFF",
-              borderBottom: "1px solid #EADBC8",
-              display: "flex",
-              alignItems: "center",
-              paddingLeft: 7,
-              gap: 4,
-            }}
-          >
-            <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#EADBC8" }} />
-            <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#EADBC8" }} />
-            <div
-              style={{
-                width: 28,
-                height: 4,
-                borderRadius: 2,
-                background: "#8A4B2B",
-                marginLeft: 4,
-              }}
-            />
-          </div>
-          <div style={{ flex: 1, display: "flex" }}>
-            <div style={{ width: 40, background: "#FFFFFF", borderRight: "1px solid #EADBC8" }} />
-            <div style={{ flex: 1, padding: 5, display: "flex", flexDirection: "column", gap: 3 }}>
-              <div
-                style={{
-                  alignSelf: "flex-end",
-                  width: "55%",
-                  height: 9,
-                  borderRadius: 5,
-                  background: "#8A4B2B",
-                }}
-              />
-              <div style={{ width: "70%", height: 9, borderRadius: 5, background: "#EADBC8" }} />
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      value: "dark" as const,
-      label: t("s2_theme_dark"),
-      icon: (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        >
-          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-        </svg>
-      ),
-      preview: (
-        <div
-          style={{
-            width: "100%",
-            height: 56,
-            borderRadius: 7,
-            background: "#150D08",
-            border: "1px solid #372417",
-            overflow: "hidden",
-            marginBottom: 10,
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          <div
-            style={{
-              height: 14,
-              background: "#1E130C",
-              borderBottom: "1px solid #372417",
-              display: "flex",
-              alignItems: "center",
-              paddingLeft: 7,
-              gap: 4,
-            }}
-          >
-            <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#372417" }} />
-            <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#372417" }} />
-            <div
-              style={{
-                width: 28,
-                height: 4,
-                borderRadius: 2,
-                background: "#C8895E",
-                marginLeft: 4,
-              }}
-            />
-          </div>
-          <div style={{ flex: 1, display: "flex" }}>
-            <div style={{ width: 40, background: "#1E130C", borderRight: "1px solid #372417" }} />
-            <div style={{ flex: 1, padding: 5, display: "flex", flexDirection: "column", gap: 3 }}>
-              <div
-                style={{
-                  alignSelf: "flex-end",
-                  width: "55%",
-                  height: 9,
-                  borderRadius: 5,
-                  background: "#C8895E",
-                }}
-              />
-              <div style={{ width: "70%", height: 9, borderRadius: 5, background: "#2B1B12" }} />
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      value: "system" as const,
-      label: t("s2_theme_system"),
-      icon: (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        >
-          <rect x="2" y="3" width="20" height="14" rx="2" />
-          <polyline points="8 21 12 17 16 21" />
-          <line x1="12" y1="17" x2="12" y2="21" />
-        </svg>
-      ),
-      preview: (
-        <div
-          style={{
-            width: "100%",
-            height: 56,
-            borderRadius: 7,
-            border: "1px solid var(--border-subtle)",
-            overflow: "hidden",
-            marginBottom: 10,
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          <div style={{ flex: 1, display: "flex" }}>
-            <div
-              style={{
-                flex: 1,
-                background: "#F5EFE6",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#8A4B2B"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <circle cx="12" cy="12" r="5" />
-                <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42" />
-              </svg>
-            </div>
-            <div
-              style={{
-                flex: 1,
-                background: "#150D08",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#C8895E"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      ),
-    },
+  // Construite à chaque rendu, et non au niveau du module : un libellé traduit
+  // une seule fois à l'import resterait figé dans la langue du chargement.
+  const OPTIONS: { value: Theme; label: string; icon: ReactNode }[] = [
+    { value: "system", label: t("s2_theme_system"), icon: <Svg><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21l4-4 4 4M12 17v4" /></Svg> },
+    { value: "light", label: t("s2_theme_light"), icon: <IconeSoleil /> },
+    { value: "blanc", label: t("s2_theme_blanc"), icon: <Svg><rect x="4" y="3" width="16" height="18" rx="2" /></Svg> },
+    { value: "dark", label: t("s2_theme_dark"), icon: <IconeLune /> },
+    { value: "nuit", label: t("s2_theme_nuit"), icon: <Svg><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /><path d="M17 3v3M15.5 4.5h3" /></Svg> },
+    { value: "noir", label: t("s2_theme_noir"), icon: <Svg><circle cx="12" cy="12" r="8" fill="currentColor" /></Svg> },
   ]
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
+    <div className="ts-grille" role="radiogroup" aria-label={t("theme")}>
       {OPTIONS.map((opt) => {
-        const active = theme === opt.value
+        const actif = theme === opt.value
         return (
           <button
             key={opt.value}
+            type="button"
+            role="radio"
+            aria-checked={actif}
+            className={`ts-option${actif ? " actif" : ""}`}
             onClick={() => setTheme(opt.value)}
-            style={{
-              background: active ? "var(--accent-dim)" : "var(--bg-elevated)",
-              border: `1px solid ${active ? "var(--accent-border)" : "var(--border-subtle)"}`,
-              borderRadius: 10,
-              padding: "12px 10px",
-              cursor: "pointer",
-              textAlign: "center",
-              transition: "all .2s",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              position: "relative",
-            }}
-            onMouseEnter={(e) => {
-              if (!active) e.currentTarget.style.borderColor = "var(--border-default)"
-            }}
-            onMouseLeave={(e) => {
-              if (!active) e.currentTarget.style.borderColor = "var(--border-subtle)"
-            }}
-            aria-pressed={active}
           >
-            {/* Checkmark */}
-            {active && (
-              <div
-                style={{
-                  position: "absolute",
-                  top: 7,
-                  right: 7,
-                  width: 16,
-                  height: 16,
-                  borderRadius: "50%",
-                  background: "var(--accent)",
-                  color: "var(--accent-text)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <svg
-                  width="9"
-                  height="9"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                >
+            {actif && (
+              <span className="ts-coche" aria-hidden="true">
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
                   <path d="M20 6L9 17l-5-5" />
                 </svg>
-              </div>
+              </span>
             )}
-
-            {/* Miniature */}
-            {opt.preview}
-
-            <div style={{ color: active ? "var(--accent)" : "var(--text-muted)", marginBottom: 4 }}>
-              {opt.icon}
-            </div>
-            <div
-              style={{
-                fontSize: "0.75rem",
-                fontWeight: 500,
-                color: active ? "var(--accent)" : "var(--text-secondary)",
-                fontFamily: "'DM Sans', sans-serif",
-              }}
-            >
-              {opt.label}
-            </div>
+            {opt.value === "system" ? <ApercuSysteme /> : <Apercu m={MINIATURES[opt.value]} />}
+            <span className="ts-icone">{opt.icon}</span>
+            <span className="ts-libelle">{opt.label}</span>
           </button>
         )
       })}
