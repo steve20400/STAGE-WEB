@@ -1,10 +1,20 @@
 /**
  * Controle qu'un paquet construit est servable depuis un sous-repertoire.
  *
- * La production est montee sur https://alanyavox.com/webapp/. Un seul chemin
- * absolu oublie suffit a casser une fonction entiere, en silence : c'est arrive
- * aux trois sons de l'application, qui repondaient 404 pendant des semaines, et
- * au service worker, dont l'enregistrement echouait faute d'une portee valide.
+ * 🔴 LA PRODUCTION EST A LA RACINE DEPUIS LE 05/12/2026 (auparavant
+ * https://alanyavox.com/webapp/). Ce controle reste utile pour deux raisons.
+ *
+ * D'abord, il verifie que le paquet construit vise bien la base attendue : une
+ * construction faite avec l'ancienne valeur produirait des chemins en
+ * /webapp/assets/… qui ne mènent plus nulle part.
+ *
+ * Ensuite, il maintient la discipline des chemins. Un seul chemin absolu
+ * assemble a l'execution suffit a casser une fonction entiere, en silence :
+ * c'est arrive aux trois sons de l'application, qui repondaient 404 pendant des
+ * semaines, et au service worker, dont l'enregistrement echouait faute d'une
+ * portee valide. Ces chemins marchent par chance tant que la base vaut « / » ;
+ * ils retomberaient le jour ou l'application redemenage. On les refuse donc
+ * toujours.
  *
  * Vite reecrit ce qu'il voit — les `href` et `src` du HTML, les `url()` du CSS,
  * les actifs importes. Il ne peut rien pour un chemin assemble a l'execution :
@@ -15,7 +25,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join, extname } from "node:path"
 
-const BASE_ATTENDUE = "/webapp/"
+const BASE_ATTENDUE = "/"
 const echecs = []
 
 function lire(chemin) {
@@ -59,6 +69,17 @@ if (!html) {
       )
     }
   }
+}
+
+/* 1 bis. Plus aucune trace de l'ancienne adresse dans le paquet construit.
+ *
+ * Un `dist/` reste d'avant le 05/12, ou construit avec l'ancienne valeur de
+ * VITE_APP_BASE_PATH, se reconnait a ceci — et il se deploierait sans que rien
+ * ne proteste, en renvoyant des 404 sur toutes ses ressources. */
+if (html && html.includes("/webapp/")) {
+  echecs.push(
+    "dist/index.html cite encore /webapp/ : paquet construit avec l'ancienne base."
+  )
 }
 
 /* 2. Aucun chemin absolu assemble a l'execution. */

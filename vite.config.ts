@@ -175,8 +175,15 @@ function politiqueSecurite(apiBaseUrl: string, wsUrl: string): string {
      * documents) passent par `?flux=1`, sur notre origine — voir
      * `media-preview-cache.ts`.
      */
-    "img-src": ["'self'", "data:", "blob:", ...SEAUX_MEDIAS, AVATARS_GENERES],
-    "media-src": ["'self'", "blob:", "data:", ...SEAUX_MEDIAS],
+    /*
+     * 🔴 L'ORIGINE DE L'API Y ENTRE LE 05/12/2026 : l'API quitte l'origine du
+     * site (alanyavox.com) pour api.alanya.cloud. `'self'` ne la couvrait plus :
+     * photos, avatars, badges et vocaux servis par `/api/media/…` auraient été
+     * refusés en bloc. Quand l'API et le site partagent l'origine, l'ajout ne
+     * change rien.
+     */
+    "img-src": ["'self'", "data:", "blob:", ...origines, ...SEAUX_MEDIAS, AVATARS_GENERES],
+    "media-src": ["'self'", "blob:", "data:", ...origines, ...SEAUX_MEDIAS],
     /*
      * 🔴 LA LIGNE QUI DÉCIDE OÙ LES MESSAGES DÉCHIFFRÉS PEUVENT ALLER. Un script
      * hostile qui lirait le coffre ne pourrait rien en faire sortir ailleurs
