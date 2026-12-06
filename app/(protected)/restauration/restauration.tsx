@@ -26,6 +26,8 @@ import {
   secretsDeRecuperation,
   restaurerALaConnexionSuivie,
   type IssueConnexion,
+  ajouterTrousseau,
+  lireCoffre,
 } from "../../../src/services/e2ee-sauvegarde"
 import {
   sendSignalSauvegarde,
@@ -116,6 +118,51 @@ function oublier() {
   motDePasse = null
 }
 
+/*
+ * 🔐 LE TROUSSEAU PROPOSÉ D'OFFICE (06/12/2026, accord du user).
+ *
+ * Très peu de comptes posaient la serrure « trousseau de l'appareil », alors
+ * qu'elle rouvre la sauvegarde d'un geste — empreinte, visage ou code de
+ * l'appareil — même après un mot de passe oublié. La poser demande un secret
+ * qui ouvre déjà la sauvegarde : le mot de passe qu'on VIENT de taper, encore
+ * en mémoire ici. C'est donc ici, juste après l'ouverture (ou la création) de
+ * la sauvegarde, qu'on la propose : un seul bouton, rien à retaper.
+ *
+ * Proposée seulement si l'appareil sait la fabriquer, si une sauvegarde existe,
+ * et si ce navigateur n'en a pas déjà posé une. « Plus tard » la remet à une
+ * connexion suivante, au plus tôt sept jours après.
+ */
+const TROUSSEAU_REPORT_MS = 7 * 24 * 3600 * 1000
+const clePose = (id: string) => `alanya-trousseau-pose:${id}`
+const clePropose = (id: string) => `alanya-trousseau-propose:${id}`
+
+function noterLocal(cle: string, valeur: string) {
+  try {
+    localStorage.setItem(cle, valeur)
+  } catch {
+    // stockage indisponible : la proposition reviendra, sans plus de dégâts
+  }
+}
+
+async function trousseauAProposer(moi: string | null): Promise<boolean> {
+  if (!moi || !motDePasse) return false
+  try {
+    if (localStorage.getItem(clePose(moi))) return false
+    const report = Number(localStorage.getItem(clePropose(moi)) ?? 0)
+    if (report && Date.now() - report < TROUSSEAU_REPORT_MS) return false
+  } catch {
+    return false
+  }
+  try {
+    const { capacites } = await import("../../../src/services/e2ee-trousseau")
+    if (!(await capacites()).disponible) return false
+    const { serrures } = await lireCoffre()
+    return serrures.length > 0
+  } catch {
+    return false
+  }
+}
+
 /* ── La page ──────────────────────────────────────────────────────────── */
 
 export default function RestaurationPage() {
@@ -156,6 +203,10 @@ export default function RestaurationPage() {
    * moins ont accepté.
    */
   const [contactsActifs, setContactsActifs] = useState(false)
+  /** La proposition du trousseau, après l'ouverture de la sauvegarde. */
+  const [proposerTrousseau, setProposerTrousseau] = useState(false)
+  const [poseEnCours, setPoseEnCours] = useState(false)
+  const [erreurTrousseau, setErreurTrousseau] = useState<string | null>(null)
   const [aide, setAide] = useState<{ accords: number } | null>(null)
   const [aideMessage, setAideMessage] = useState<string | null>(null)
 
@@ -198,6 +249,25 @@ export default function RestaurationPage() {
     navigate(suite, { replace: true })
   }
 
+  const activerTrousseau = async () => {
+    if (!moi || !motDePasse || poseEnCours) return
+    setPoseEnCours(true)
+    setErreurTrousseau(null)
+    try {
+      await ajouterTrousseau(motDePasse, "motdepasse")
+      noterLocal(clePose(moi), String(Date.now()))
+      entrer()
+    } catch {
+      setErreurTrousseau(t("trs_echec"))
+      setPoseEnCours(false)
+    }
+  }
+
+  const trousseauPlusTard = () => {
+    if (moi) noterLocal(clePropose(moi), String(Date.now()))
+    entrer()
+  }
+
   useEffect(() => {
     let actif = true
     let tour = enCours
@@ -215,8 +285,16 @@ export default function RestaurationPage() {
     void tour.then((r) => {
       if (!actif) return
       if (r.issue === "restauree" || r.issue === "rienARestaurer") {
-        oublier()
-        navigate(suite, { replace: true })
+        // La sauvegarde est ouverte (ou vient de naître) : le moment de
+        // proposer le trousseau, tant que le mot de passe est encore là.
+        void trousseauAProposer(moi).then((proposer) => {
+          if (!actif) return
+          if (proposer) setProposerTrousseau(true)
+          else {
+            oublier()
+            navigate(suite, { replace: true })
+          }
+        })
       } else if (r.issue === "fermee") {
         void secretsDeRecuperation().then(async (secrets) => {
           if (!actif) return
@@ -331,6 +409,37 @@ export default function RestaurationPage() {
     blocs: t("rest_blocs"),
     messages: t("rest_messages"),
   })
+
+  if (proposerTrousseau) {
+    return (
+      <div className="restauration">
+        <style>{STYLE}</style>
+        <div className="carte" role="dialog" aria-labelledby="trs-titre">
+          <div className="icone" aria-hidden>
+            <Icone nom="cadenas" taille={44} />
+          </div>
+          <h1 id="trs-titre">{t("trs_titre")}</h1>
+          <p className="sous">{t("trs_texte")}</p>
+          {erreurTrousseau && (
+            <p className="erreur" role="alert">
+              {erreurTrousseau}
+            </p>
+          )}
+          <button
+            type="button"
+            className="principal"
+            disabled={poseEnCours}
+            onClick={() => void activerTrousseau()}
+          >
+            {poseEnCours ? "…" : t("trs_activer")}
+          </button>
+          <button type="button" className="secondaire" disabled={poseEnCours} onClick={trousseauPlusTard}>
+            {t("arch_plus_tard")}
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="restauration">
