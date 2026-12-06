@@ -65,6 +65,7 @@ import {
   type EtatE2ee,
 } from "../../../../src/services/e2ee-fil"
 import { releverEtRanger } from "../../../../src/services/e2ee-releve"
+import { demanderRenvoisBientot } from "../../../../src/services/e2ee-renvois"
 import { ApiError } from "../../../../src/lib/api-client"
 import {
   DELAI_MODIFICATION_DEPASSE,
@@ -6772,6 +6773,18 @@ export default function ChatRoomPage() {
        */
       if (!incoming.content && estChiffree(chatId)) {
         void releverEtRanger().then((clairs) => {
+          /*
+           * 🔁 AUCUNE ENVELOPPE POUR CE MESSAGE ICI (04/12/2026) : il a été
+           * chiffré avant que ce navigateur s'inscrive. On le réclame à
+           * l'expéditeur — demande groupée et retardée, voir `e2ee-renvois.ts`.
+           */
+          if (
+            !cancelled &&
+            incoming.senderId !== getMyUserId() &&
+            chargePour(clairs, incoming.id, incoming.senderId, chatId) === undefined
+          ) {
+            demanderRenvoisBientot()
+          }
           if (cancelled || clairs.size === 0) return
           setMessages((prev) =>
             prev.map((m) => {

@@ -62,6 +62,7 @@ async function envoyerChiffreAvecAttente(
 import { entreeCacheDechiffree } from "./e2ee-entree-cache"
 import { cacheClairRecu, cacheModificationRecue } from "./indexeddb-cache"
 import { archiver, rattraperDepuisArchive } from "./e2ee-sauvegarde"
+import { demanderRenvoisBientot } from "./e2ee-renvois"
 
 /** Message tel que renvoye par le backend Next.js (REST et WebSocket). */
 export interface BackendMessage {
@@ -551,6 +552,16 @@ export async function fetchMessages(
         if (!a || a.convId !== chatId || a.expediteurId !== m.senderId) continue
         if (a.texte) m.content = a.texte
         if (a.media) m.mediaChiffre = a.media
+      }
+      /*
+       * 🔁 CE QUI RESTE VIDE APRÈS L'ARCHIVE, L'EXPÉDITEUR PEUT LE RENVOYER
+       * (04/12/2026) : chiffré avant que ce navigateur s'inscrive, il n'a
+       * d'enveloppe que pour d'autres appareils. Seuls les messages des AUTRES
+       * se réclament : les miens ne sont pas concernés par le renvoi.
+       */
+      const moi = getMyUserId()
+      if (manquants.some((m) => !m.content && !m.mediaChiffre && m.senderId !== moi)) {
+        demanderRenvoisBientot()
       }
     }
   }
