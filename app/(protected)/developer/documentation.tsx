@@ -70,7 +70,7 @@ function Route({ methode, chemin }: { methode: string; chemin: string }) {
 
 const CLE_BASH = String.raw`export ALANYA_API_KEY="ak_live_votre_cle"`
 
-const PREMIER_MESSAGE = String.raw`curl -X POST https://alanyavox.com/api/v1/messages \
+const PREMIER_MESSAGE = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"destinataire": "12345678", "texte": "Bonjour depuis Alanya"}'`
@@ -85,7 +85,7 @@ const REPONSE_MESSAGE = String.raw`{
   "envoyeA": "2026-11-07T14:02:11.482Z"
 }`
 
-const MESSAGE_NODE = String.raw`const reponse = await fetch("https://alanyavox.com/api/v1/messages", {
+const MESSAGE_NODE = String.raw`const reponse = await fetch("https://api.alanya.cloud/api/v1/messages", {
   method: "POST",
   headers: {
     "X-Api-Key": process.env.ALANYA_API_KEY,
@@ -105,7 +105,7 @@ const MESSAGE_PYTHON = String.raw`import os
 import requests
 
 reponse = requests.post(
-    "https://alanyavox.com/api/v1/messages",
+    "https://api.alanya.cloud/api/v1/messages",
     headers={"X-Api-Key": os.environ["ALANYA_API_KEY"]},
     json={"destinataire": "12345678", "texte": "Bonjour depuis Alanya"},
     timeout=10,
@@ -113,22 +113,22 @@ reponse = requests.post(
 reponse.raise_for_status()
 message = reponse.json()`
 
-const MESSAGE_FICHIER = String.raw`curl -X POST https://alanyavox.com/api/v1/messages \
+const MESSAGE_FICHIER = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"destinataire": "12345678", "type": "FILE", "texte": "Votre facture", "mediaIds": ["b7d0a1c2-3e4f-4a5b-8c6d-7e8f9a0b1c2d"]}'`
 
-const MESSAGE_BOUTONS = String.raw`curl -X POST https://alanyavox.com/api/v1/messages \
+const MESSAGE_BOUTONS = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"destinataire": "12345678", "texte": "Confirmez-vous le rendez-vous de demain ?", "options": ["OUI", "NON"]}'`
 
-const MESSAGE_POSITION = String.raw`curl -X POST https://alanyavox.com/api/v1/messages \
+const MESSAGE_POSITION = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"destinataire": "12345678", "type": "LOCATION", "texte": "{\"v\":1,\"lat\":3.848,\"lon\":11.502,\"nom\":\"Agence de Yaoundé\"}"}'`
 
-const TELEVERSER = String.raw`curl -X POST https://alanyavox.com/api/v1/media \
+const TELEVERSER = String.raw`curl -X POST https://api.alanya.cloud/api/v1/media \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -F "file=@facture.pdf"`
 
@@ -141,7 +141,7 @@ const REPONSE_TELEVERSER = String.raw`{
   "dureeMs": null
 }`
 
-const ENVOYER_CODE = String.raw`curl -X POST https://alanyavox.com/api/v1/verifications \
+const ENVOYER_CODE = String.raw`curl -X POST https://api.alanya.cloud/api/v1/verifications \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"finalite": "AUTH_2FA", "destination": "client@exemple.com", "canal": "EMAIL", "langue": "fr"}'`
@@ -155,7 +155,7 @@ const REPONSE_ENVOYER_CODE = String.raw`{
   "livraison": "REMIS"
 }`
 
-const VERIFIER_CODE = String.raw`curl -X POST https://alanyavox.com/api/v1/verifications/check \
+const VERIFIER_CODE = String.raw`curl -X POST https://api.alanya.cloud/api/v1/verifications/check \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"finalite": "AUTH_2FA", "destination": "client@exemple.com", "code": "042518"}'`
@@ -302,7 +302,9 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             </p>
             <ul>
               <li>
-                Adresse de l'API : <code>https://alanyavox.com/api/v1</code>
+                Adresse de l'API : <code>https://api.alanya.cloud/api/v1</code>. L'ancienne
+                adresse, <code>https://alanyavox.com/api/v1</code>, reste valable pour les
+                intégrations déjà en place.
               </li>
               <li>
                 Authentification : l'en-tête <code>X-Api-Key</code> avec votre clé.
