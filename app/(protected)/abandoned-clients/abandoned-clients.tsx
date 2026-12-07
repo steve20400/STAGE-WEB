@@ -301,7 +301,22 @@ export default function AbandonedClientsPage() {
         <div className="calls-root">
           <div className="calls-head">
             <div className="calls-title-row page-title-row">
-              <h1 className="calls-title">Clients abandonnés</h1>
+              <div className="ac-titre">
+                {/* Petit écran : hors des onglets, la bande du haut et son menu
+                    disparaissent (layout.css) — la page porte sa flèche. */}
+                <button
+                  type="button"
+                  className="ac-retour"
+                  onClick={() => navigate("/chats")}
+                  aria-label="Retour"
+                  title="Retour"
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <h1 className="calls-title">Clients abandonnés</h1>
+              </div>
             </div>
             {!loading && !forbidden && clients.length > 0 && (
               <div className="calls-controls">
