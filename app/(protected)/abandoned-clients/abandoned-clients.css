@@ -1,0 +1,137 @@
+/* Clients abandonnés : complète le cadre des Appels (calls-page.css et
+   section-split.css). Seuls la ligne choisie, l'étiquette d'état et la fiche
+   du client sont propres à cette page. */
+
+/* La ligne choisie reste marquée, comme dans les Collègues. */
+.ac-item.actif {
+  background: var(--bg-surface);
+  border-color: var(--accent-border);
+}
+
+.ac-detail {
+  min-width: 0;
+}
+.ac-texte {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* « Abandonné » / « Expiré » : une petite étiquette, comme « Manqué » dans
+   les Appels. */
+.ac-etat {
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+.ac-etat.expire {
+  background: var(--warning-dim);
+  color: var(--warning);
+}
+
+/* Fiche du client choisi, au centre du panneau de droite. */
+.ac-fiche {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base);
+}
+.ac-fiche-av.call-av {
+  width: 88px;
+  height: 88px;
+  font-size: 1.75rem;
+}
+.ac-fiche-nom {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: var(--text-primary);
+}
+
+.ac-fiche-lignes {
+  width: 100%;
+  margin: 10px 0 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+.ac-fiche-lignes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.8125rem;
+}
+.ac-fiche-lignes dt {
+  color: var(--text-muted);
+}
+.ac-fiche-lignes dd {
+  margin: 0;
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.ac-fiche-actions {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ac-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ac-btn.plein {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text, #fff);
+}
+.ac-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ac-btn:not(.plein):not(:disabled):hover {
+    background: var(--bg-surface);
+  }
+  .ac-btn.plein:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+}
+.ac-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Deux colonnes : la fiche de droite porte déjà « Rappeler » et « Message ».
+   Les boutons de ligne ne servent qu'à la colonne seule (téléphone, fenêtre
+   étroite) ; les garder ici rognerait le service du client. */
+@container sections (min-width: 720px) {
+  .ac-item .call-actions {
+    display: none;
+  }
+}
