@@ -302,9 +302,7 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             </p>
             <ul>
               <li>
-                Adresse de l'API : <code>https://api.alanya.cloud/api/v1</code>. L'ancienne
-                adresse, <code>https://alanyavox.com/api/v1</code>, reste valable pour les
-                intégrations déjà en place.
+                Adresse de l'API : <code>https://api.alanya.cloud/api/v1</code>
               </li>
               <li>
                 Authentification : l'en-tête <code>X-Api-Key</code> avec votre clé.
