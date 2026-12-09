@@ -1102,6 +1102,18 @@ body {
   --nom-5: #8a4f00;
 }
 
+
+/*
+ * NOIR : LES BLOCS SOMBRES DES BULLES REÇUES (10/12/2026, signalé par le
+ * user : « les noirs sur noir, pas bon » ; « le texte doit être du blanc »).
+ * En Noir, la bulle reçue est blanche, mais la citation et l'aperçu de lien
+ * qu'elle contient gardent un fond sombre : leur texte prenait la couleur
+ * foncée de la bulle. Il passe en blanc. Le nom de l'auteur cité garde sa
+ * couleur. `!important` : ces blocs posent `color: inherit` en ligne.
+ */
+:root[data-variante="noir"] [data-bulle="recue"] .bulle-bloc-sombre {
+  color: #fff !important;
+}
 /* Remplissage automatique du navigateur (05/12/2026) : il peignait les champs
    en jaune pâle en gardant le texte du thème — blanc sur jaune en thème
    sombre, illisible. Le fond du champ est repeint avec la couleur du thème

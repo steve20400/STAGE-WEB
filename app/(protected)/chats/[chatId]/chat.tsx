@@ -1480,6 +1480,9 @@ function RichText({ text, isMe }: { text: string; isMe: boolean }) {
           href={urls[0]}
           target="_blank"
           rel="noreferrer"
+          // En Noir, texte blanc sur ce bloc sombre dans une bulle reçue blanche
+          // (globals.css, `.bulle-bloc-sombre`).
+          className="bulle-bloc-sombre"
           style={{
             display: "flex",
             alignItems: "center",
@@ -4837,6 +4840,9 @@ function MessageBubble({
             {/* Bulle */}
             <div
               data-message-id={msg.id}
+              // Repère des bulles reçues : en thème Noir, elles sont blanches et
+              // leurs blocs intérieurs reprennent des couleurs claires (globals.css).
+              data-bulle={isMe ? "moi" : "recue"}
               style={{
                 background: stickerRecu ? "transparent" : isMe ? "var(--bubble-me-bg)" : "var(--bubble-them-bg)",
                 color: isMe ? "var(--bubble-me-text)" : "var(--bubble-them-text)",
@@ -4863,6 +4869,7 @@ function MessageBubble({
                   }}
                   role={msg.replyTo && onJumpToMessage ? "button" : undefined}
                   title={msg.replyTo && onJumpToMessage ? t("go_to_original") : undefined}
+                  className="bulle-bloc-sombre"
                   style={{
                     display: "flex",
                     borderRadius: 6,

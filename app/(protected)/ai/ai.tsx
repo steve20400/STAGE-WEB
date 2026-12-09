@@ -348,6 +348,7 @@ export default function AiAssistantPage() {
               }}
             >
               <div
+                data-bulle={isMe ? "moi" : "recue"}
                 style={{
                   maxWidth: "76%",
                   background: isMe ? "var(--bubble-me-bg)" : "var(--bubble-them-bg)",
