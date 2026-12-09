@@ -109,7 +109,7 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid var(--bord, #d5d5da);
+  border: 1px solid var(--border-default, #d5d5da);
   font-size: 0.75rem;
   color: var(--txt-3, #8a8a90);
 }
@@ -155,21 +155,23 @@
 .sauv-champ input {
   width: 100%;
   padding: 9px 11px;
-  border: 1px solid var(--bord, #d5d5da);
+  border: 1px solid var(--border-default, #d5d5da);
   border-radius: 9px;
-  background: var(--fond-champ, #fff);
-  color: inherit;
+  background: var(--bg-input, #fff);
+  color: var(--text-primary);
   font: inherit;
   font-size: 0.8438rem;
 }
 
 .sauv-btn,
 .sauv-cle-actions button {
+  /* Couleurs du thème (10/12/2026) : `--fond-champ` et `--bord` n'existaient
+     nulle part — champ et bouton restaient blancs, à texte blanc en sombre. */
   padding: 8px 14px;
-  border: 1px solid var(--bord, #d5d5da);
+  border: 1px solid var(--border-default, #d5d5da);
   border-radius: 9px;
-  background: var(--fond-champ, #fff);
-  color: inherit;
+  background: var(--bg-input, #fff);
+  color: var(--text-primary);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 550;
@@ -215,7 +217,7 @@
 .sauv-danger {
   margin-top: 18px;
   padding-top: 14px;
-  border-top: 1px solid var(--bord, #e5e5ea);
+  border-top: 1px solid var(--border-subtle, #e5e5ea);
 }
 
 .sauv-danger p {

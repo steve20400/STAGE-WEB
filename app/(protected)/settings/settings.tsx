@@ -4275,7 +4275,9 @@ export default function SettingsPage() {
                             flex: "none",
                             fontSize: "0.5625rem",
                             background: "var(--accent-dim)",
-                            color: "var(--accent-text)",
+                            // L'accent sur sa teinte légère : `--accent-text` est fait
+                            // pour l'accent PLEIN (noir sur sombre en Noir, 10/12/2026).
+                            color: "var(--accent)",
                             padding: "2px 7px",
                             borderRadius: 4,
                             fontWeight: 600,
@@ -4327,9 +4329,10 @@ export default function SettingsPage() {
               <div className="s-card">
                 <div className="s-card-title">{t("legal_titre")}</div>
                 <p className="s-page-sub" style={{ margin: 0 }}>
-                  <a href={`${import.meta.env.BASE_URL}conditions`} target="_blank" rel="noreferrer">{t("legal_conditions")}</a>
+                  {/* La couleur d'accent : sans elle, le bleu du navigateur, illisible en sombre. */}
+                  <a href={`${import.meta.env.BASE_URL}conditions`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>{t("legal_conditions")}</a>
                   {" · "}
-                  <a href={`${import.meta.env.BASE_URL}confidentialite`} target="_blank" rel="noreferrer">{t("legal_confidentialite")}</a>
+                  <a href={`${import.meta.env.BASE_URL}confidentialite`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>{t("legal_confidentialite")}</a>
                 </p>
               </div>
             </>
