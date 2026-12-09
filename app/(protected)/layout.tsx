@@ -8,6 +8,7 @@ import { ActiveCallFloating } from "../../src/components/active-call-floating"
 import { RepondeurRetour } from "../../src/components/repondeur-retour"
 import { PseudoAppareilGate } from "../../src/components/pseudo-appareil-gate"
 import { CodeRecuperationUnique } from "../../src/components/code-recuperation-unique"
+import { FenetresDemarrage } from "../../src/components/fenetres-demarrage"
 import { VeilleSauvegarde } from "../../src/components/veille-sauvegarde"
 import IncomingCallOverlay from "../../src/components/incoming-call-overlay"
 import { useCallState } from "../../src/hooks/use-call"
@@ -780,6 +781,8 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
           session, et la demande y serait sautee. */}
       <PseudoAppareilGate />
       <CodeRecuperationUnique />
+      {/* Fenêtres de la console et version minimale du site (09/12/2026). */}
+      <FenetresDemarrage />
       <VeilleSauvegarde />
       <ActiveCallFloating />
       {/* Le repondeur s'affiche DANS l'ecran d'appel. Ce composant-ci ne

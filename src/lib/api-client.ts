@@ -14,6 +14,7 @@ import {
 } from "../data/session-message"
 import { langueInitiale, traduire } from "../i18n"
 import { signalerMaintenance } from "./maintenance"
+import { enteteVersion } from "./version-app"
 
 export class ApiError extends Error {
   status: number
@@ -340,6 +341,10 @@ async function rawRequest(path: string, options: ApiRequestOptions) {
    */
   if (!headers.has("X-Alanya-Capacites")) {
     headers.set("X-Alanya-Capacites", "sfu")
+  }
+  // La version de ce site (09/12/2026, `version-app.ts`).
+  if (!headers.has("X-Alanya-Version")) {
+    headers.set("X-Alanya-Version", enteteVersion())
   }
 
   if (body instanceof FormData && (options.method ?? "GET").toUpperCase() === "POST") {

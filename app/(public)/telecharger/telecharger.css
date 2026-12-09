@@ -1,0 +1,70 @@
+/* La page de téléchargement (09/12/2026) : le cadre des pages publiques. */
+.telecharger-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+.telecharger-page h1 {
+  font-size: 1.75rem;
+  margin: 0 0 4px;
+}
+.telecharger-sous,
+.telecharger-version,
+.telecharger-attente {
+  color: var(--text-muted, #6b6b6b);
+}
+.telecharger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+.telecharger-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default, #d6c7b8);
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.telecharger-bouton.principal {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text, #fff);
+}
+.telecharger-bouton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.telecharger-etapes {
+  margin-top: 28px;
+}
+.telecharger-etapes h2 {
+  font-size: 1.125rem;
+  margin: 0 0 8px;
+}
+.telecharger-etapes ol {
+  padding-left: 20px;
+  margin: 0;
+}
+.telecharger-empreinte {
+  margin-top: 24px;
+  font-size: 0.8125rem;
+  color: var(--text-muted, #6b6b6b);
+}
+.telecharger-empreinte code {
+  display: block;
+  margin-top: 6px;
+  word-break: break-all;
+}
+@media (max-width: 480px) {
+  .telecharger-bouton {
+    width: 100%;
+  }
+}

@@ -22,6 +22,7 @@ import SignUpPage from "../app/(auth)/signup/signup"
 import WelcomePage from "../app/(public)/welcome/welcome"
 import FonctionnalitesPage from "../app/(public)/fonctionnalites/fonctionnalites"
 import PageLegale from "../app/(public)/legal/page-legale"
+import TelechargerPage from "../app/(public)/telecharger/telecharger"
 import SuppressionComptePage from "../app/(public)/legal/suppression-compte"
 import E2eeTestPage from "./pages/E2eeTestPage"
 import NotFoundPage from "../app/(public)/not-found/not-found"
@@ -70,6 +71,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                   <Route path="/confidentialite" element={<PageLegale slug="confidentialite" />} />
                   <Route path="/conditions" element={<PageLegale slug="conditions" />} />
                   <Route path="/suppression-compte" element={<SuppressionComptePage />} />
+                  {/* La page de téléchargement de l'application (09/12/2026). */}
+                  <Route path="/telecharger" element={<TelechargerPage />} />
                   {/* Le lien d'un groupe (18/11/2026) : la page de secours du
                   serveur (/g/<code>) envoie ici. Sans session, connexion puis retour. */}
                   <Route

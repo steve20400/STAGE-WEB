@@ -4,6 +4,7 @@ import { tryRefreshTokens } from "../lib/api-client"
 import { ringtoneUrl } from "./ringtones"
 import { appareilCourantId } from "./appareils-service"
 import { langueInitiale, traduire } from "../i18n"
+import { parametresVersion } from "../lib/version-app"
 
 /**
  * Client WebSocket pour le serveur temps reel d'Alanya (ws-server.mjs) :
@@ -195,7 +196,9 @@ function connect() {
   // `capacites=sfu` (07/11/2026) : ce client sait rejoindre un groupe ou une
   // reunion en SFU ; le serveur ne fait passer un groupe en SFU que si tous ses
   // membres l'ont declare.
-  const ws = new WebSocket(`${WS_URL}/?token=${encodeURIComponent(token)}&capacites=sfu`)
+  // Et sa version (09/12/2026, `version-app.ts`) : le serveur note celle de
+  // chaque appareil, pour la console.
+  const ws = new WebSocket(`${WS_URL}/?token=${encodeURIComponent(token)}&capacites=sfu&${parametresVersion()}`)
   socket = ws
 
   // Cold start Render : si le handshake ne se termine pas, on coupe et

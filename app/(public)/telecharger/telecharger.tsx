@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react"
+import { EnTetePublic, PiedPublic } from "../../../src/components/cadre-public"
+import { useTranslation } from "../../../src/i18n"
+import { adresseApk, fetchTelechargement, type Telechargement } from "../../../src/services/demarrage-service"
+import "./telecharger.css"
+
+/**
+ * LA PAGE DE TÉLÉCHARGEMENT (09/12/2026) : alanyavox.com/telecharger, sans
+ * compte. L'APK y est déposé depuis la console (page « Application ») ; le
+ * bouton du Play Store apparaît quand la console en a le lien. C'est aussi là
+ * que mènent l'écran « Mettre à jour » du téléphone et les fenêtres.
+ */
+function taille(octets: number) {
+  return `${(octets / (1024 * 1024)).toFixed(1)} Mo`
+}
+
+export default function TelechargerPage() {
+  const { t } = useTranslation()
+  const [infos, setInfos] = useState<Telechargement | null>(null)
+  const [erreur, setErreur] = useState(false)
+
+  useEffect(() => {
+    document.title = `${t("tel_titre")}`
+    let annule = false
+    fetchTelechargement()
+      .then((i) => {
+        if (!annule) setInfos(i)
+      })
+      .catch(() => {
+        if (!annule) setErreur(true)
+      })
+    return () => {
+      annule = true
+    }
+  }, [t])
+
+  const apk = infos?.apk ?? null
+  return (
+    <div className="alanya-root">
+      <EnTetePublic action="connexion" />
+      <main className="telecharger-page">
+        <h1>{t("tel_titre")}</h1>
+        <p className="telecharger-sous">{t("tel_sous_titre")}</p>
+
+        {!infos && !erreur && <p className="telecharger-attente">…</p>}
+        {(erreur || (infos && !apk && !infos.lienPlayStore)) && (
+          <p className="telecharger-attente">{t("tel_aucune")}</p>
+        )}
+
+        {infos && (apk || infos.lienPlayStore) && (
+          <div className="telecharger-actions">
+            {apk && (
+              <a className="telecharger-bouton principal" href={adresseApk(apk.lien)} download>
+                {t("tel_bouton", { taille: taille(apk.taille) })}
+              </a>
+            )}
+            {infos.lienPlayStore && (
+              <a className="telecharger-bouton" href={infos.lienPlayStore} target="_blank" rel="noopener noreferrer">
+                {t("tel_play_store")}
+              </a>
+            )}
+          </div>
+        )}
+
+        {apk && (
+          <>
+            <p className="telecharger-version">
+              {t("tel_version", {
+                version: apk.version ?? String(apk.build),
+                date: new Date(apk.deposeLe).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }),
+              })}
+            </p>
+            <section className="telecharger-etapes">
+              <h2>{t("tel_etapes_titre")}</h2>
+              <ol>
+                <li>{t("tel_etape_1")}</li>
+                <li>{t("tel_etape_2")}</li>
+                <li>{t("tel_etape_3")}</li>
+              </ol>
+            </section>
+            <details className="telecharger-empreinte">
+              <summary>{t("tel_empreinte")}</summary>
+              <code>SHA-256 {apk.sha256}</code>
+            </details>
+          </>
+        )}
+      </main>
+      <PiedPublic />
+    </div>
+  )
+}

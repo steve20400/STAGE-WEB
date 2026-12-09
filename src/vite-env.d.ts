@@ -18,3 +18,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** Numéro de construction du site, posé par `vite.config.ts` (0 en développement). */
+declare const __ALANYA_BUILD__: number
+/** Version lisible du site : `<build>-<commit>`. */
+declare const __ALANYA_VERSION__: string

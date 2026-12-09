@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process"
 import { realpathSync } from "node:fs"
 import { resolve } from "node:path"
 import { defineConfig, loadEnv, searchForWorkspaceRoot, type Plugin } from "vite"
@@ -265,14 +266,38 @@ function vraiNodeModules(): string {
   }
 }
 
-export default defineConfig(({ mode }) => {
+/**
+ * LA VERSION DU SITE (09/12/2026, `src/lib/version-app.ts`).
+ *
+ * Le numéro de construction est la MINUTE de la construction (minutes depuis
+ * 1970) : il ne fait que croître, sans compteur à tenir. En développement
+ * (`vite` sans `build`), 0 : jamais relancé ni bloqué par la console.
+ * La version lisible ajoute le commit, quand git est là.
+ */
+function versionDuSite(commande: "build" | "serve") {
+  const build = commande === "build" ? Math.floor(Date.now() / 60_000) : 0
+  let commit = ""
+  try {
+    commit = execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim()
+  } catch {
+    commit = ""
+  }
+  return { build, version: commit ? `${build}-${commit}` : String(build) }
+}
+
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), "")
+  const versionSite = versionDuSite(command)
   const base = env.VITE_APP_BASE_PATH || "/"
   const api = env.VITE_API_BASE_URL || "https://alanyavox.com"
   const ws = env.VITE_WS_URL || ""
 
   return {
     plugins: [react(), greffonCsp(api, ws)],
+    define: {
+      __ALANYA_BUILD__: JSON.stringify(versionSite.build),
+      __ALANYA_VERSION__: JSON.stringify(versionSite.version),
+    },
     base: base.endsWith("/") ? base : `${base}/`,
     /*
      * 🐛 L'APERÇU PDF ÉCHOUAIT EN DÉVELOPPEMENT (12/10/2026), et seulement là.
