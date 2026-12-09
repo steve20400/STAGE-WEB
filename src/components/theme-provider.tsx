@@ -99,9 +99,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const root = document.documentElement
     root.setAttribute("data-theme", isDark ? "dark" : "light")
-    // La palette précise (Blanc, Nuit, Noir) ; absente pour Clair, Sombre et
-    // Système, qui gardent les couleurs de base de `data-theme`.
-    if (VARIANTES.includes(t)) root.setAttribute("data-variante", t)
+    // La palette précise (Blanc, Nuit, Noir) ; absente pour Clair et Sombre,
+    // qui gardent les couleurs de base de `data-theme`. Système en sombre prend
+    // NOIR (10/12/2026, décision du user : le sombre par défaut, comme sur le
+    // téléphone).
+    const variante = VARIANTES.includes(t) ? t : t === "system" && isDark ? "noir" : null
+    if (variante) root.setAttribute("data-variante", variante)
     else root.removeAttribute("data-variante")
     // Pour Tailwind dark mode (class strategy)
     if (isDark) root.classList.add("dark")
@@ -134,7 +137,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const next =
       resolved === "dark"
         ? lireTheme(safeGet("alanya-dernier-clair"), "light")
-        : lireTheme(safeGet("alanya-dernier-sombre"), "dark")
+        : // Noir par défaut (10/12/2026), tant qu'aucun sombre n'a été choisi.
+          lireTheme(safeGet("alanya-dernier-sombre"), "noir")
     setTheme(next)
   }
 
@@ -163,6 +167,7 @@ export const themeInitScript = `
       (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     if (stored === 'blanc' || stored === 'nuit' || stored === 'noir') document.documentElement.setAttribute('data-variante', stored);
+    else if (stored === 'system' && isDark) document.documentElement.setAttribute('data-variante', 'noir');
     document.documentElement.setAttribute('data-palette', palette === 'soft' ? 'soft' : 'default');
     if (isDark) document.documentElement.classList.add('dark');
   } catch(e) {}
