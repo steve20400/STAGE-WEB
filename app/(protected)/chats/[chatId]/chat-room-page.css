@@ -698,7 +698,9 @@ textarea.room-textarea::placeholder {
 
 .input-hint {
   font-size: 0.625rem;
-  color: var(--border-subtle);
+  /* Une couleur de TEXTE (10/12/2026) : c'était celle des bordures, presque
+     invisible — #2c2c2e sur noir en Noir, sable sur crème en Clair. */
+  color: var(--text-faint);
   text-align: center;
   margin-top: 6px;
 }
