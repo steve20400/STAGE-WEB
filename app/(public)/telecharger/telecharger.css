@@ -6,13 +6,30 @@
  * sur l'en-tête et sur les boutons. Limité à cette page (`telecharger-root`) :
  * les autres pages publiques gardent leur motif.
  */
+/*
+ * Fond uni, sans dégradé (10/12/2026, choix du user) : crème #faf4ed et texte
+ * noir en thème clair ; fond sombre uni du thème et texte blanc en thème
+ * sombre. `--tel-texte` porte la couleur de tout le texte de la page.
+ */
 .telecharger-root {
-  /* Un crème uni, sans dégradé (10/12/2026, couleur fournie par le user). */
+  --tel-texte: #000;
   background: #faf4ed;
+  color: var(--tel-texte);
 }
-/* En thème sombre, le texte est clair : le fond uni du thème. */
 :root[data-theme="dark"] .telecharger-root {
+  --tel-texte: #fff;
   background: var(--bg-base);
+}
+/* Tout le texte de la page, titres et boutons compris. */
+.telecharger-root .telecharger-page,
+.telecharger-root .telecharger-page *,
+.telecharger-root .telecharger-page .telecharger-bouton.principal {
+  color: var(--tel-texte);
+}
+.telecharger-root .cp-pied {
+  --cp-texte: var(--tel-texte);
+  --cp-texte-doux: var(--tel-texte);
+  color: var(--tel-texte);
 }
 .telecharger-root::before {
   display: none;
