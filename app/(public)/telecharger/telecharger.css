@@ -2,15 +2,24 @@
 
 /*
  * LES COULEURS DE CETTE PAGE (10/12/2026, demande du user) : le fond de la
- * page prend la couleur de l'en-tête, et le motif qui servait de fond passe
+ * page est un crème uni (#faf4ed), et le motif qui servait de fond passe
  * sur l'en-tête et sur les boutons. Limité à cette page (`telecharger-root`) :
  * les autres pages publiques gardent leur motif.
  */
 .telecharger-root {
-  background: var(--cp-fond);
+  /* Un crème uni, sans dégradé (10/12/2026, couleur fournie par le user). */
+  background: #faf4ed;
+}
+/* En thème sombre, le texte est clair : le fond uni du thème. */
+:root[data-theme="dark"] .telecharger-root {
+  background: var(--bg-base);
 }
 .telecharger-root::before {
   display: none;
+}
+/* Le pied de page prend le fond uni de la page, sans le dégradé de la barre. */
+.telecharger-root .cp-pied {
+  background: transparent;
 }
 .telecharger-root .cp-entete,
 .telecharger-bouton {
