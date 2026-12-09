@@ -15,6 +15,14 @@
   --tel-texte: #000;
   background: #faf4ed;
   color: var(--tel-texte);
+  /* Le pied de page reste en bas de l'écran, même quand la page est courte
+     (10/12/2026, demande du user) : le contenu prend la hauteur restante. */
+  display: flex;
+  flex-direction: column;
+}
+.telecharger-root > .telecharger-page {
+  flex: 1 0 auto;
+  width: 100%;
 }
 :root[data-theme="dark"] .telecharger-root {
   --tel-texte: #fff;
