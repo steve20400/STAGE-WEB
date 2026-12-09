@@ -9,6 +9,7 @@ import {
   estGroupe,
   modifierDansGroupe,
   noteGroupe,
+  noteFormat,
   recevoirTrousseau,
   repondreADemande,
 } from "./e2ee-groupe-fil"
@@ -167,6 +168,8 @@ export interface EtatE2ee {
   groupe?: boolean
   cleVersion?: number
   jePeuxActiver?: boolean
+  /** Depuis l'étape 2 (10/12/2026) : le groupe peut être écrit au format 2. */
+  format2?: boolean
 }
 
 export async function lireEtatE2ee(convId: string): Promise<EtatE2ee> {
@@ -176,6 +179,7 @@ export async function lireEtatE2ee(convId: string): Promise<EtatE2ee> {
   )
   noteEtatChiffrement(convId, r.e2eeActif)
   if (typeof r.groupe === "boolean") noteGroupe(convId, r.groupe)
+  if (r.groupe === true) noteFormat(convId, r.format2 === true)
   return r
 }
 

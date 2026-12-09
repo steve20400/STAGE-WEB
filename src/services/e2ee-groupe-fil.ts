@@ -31,12 +31,41 @@ import { ecrireCharge, lireCharge, type DescripteurMedia, type GenreCharge } fro
 import { assurerCleCompte } from "./e2ee-compte"
 
 /**
- * ÉCRIRE AU FORMAT 2 (sans signature par appareil) — faux tant que des membres
- * peuvent encore avoir une application qui ne lit que le format 1. Le lot 5
- * le passe à vrai. LIRE les deux formats est actif dès maintenant. Jumeau de
- * `GroupeChiffre.ecrireFormat2` (mobile).
+ * ÉCRIRE AU FORMAT 2 (sans signature par appareil) ? — étape 3, 10/12/2026.
+ *
+ * Ce n'est plus un interrupteur fixe : le SERVEUR le dit, groupe par groupe
+ * (`format2` dans `GET …/e2ee`), quand tous les membres ont une clé de compte
+ * et une application qui lit le format 2. La réponse est retenue
+ * `DUREE_FORMAT` : un membre arrivé avec une vieille application fait
+ * repasser le groupe au format 1 au plus tard après ce délai. Sans réponse, on
+ * garde la dernière connue, sinon le format 1 — lisible par tous. LIRE les
+ * deux formats est actif depuis le lot 4. Jumeau de `GroupeChiffre.ecrireFormat2`
+ * (mobile).
  */
-export const ECRIRE_FORMAT_2 = false
+const DUREE_FORMAT = 5 * 60_000
+const formats = new Map<string, { v2: boolean; le: number }>()
+
+/** Alimenté par `lireEtatE2ee` (`e2ee-fil.ts`) et par `ecrireFormat2`. */
+export function noteFormat(convId: string, v2: boolean): void {
+  formats.set(convId, { v2, le: Date.now() })
+}
+
+export async function ecrireFormat2(convId: string): Promise<boolean> {
+  const connu = formats.get(convId)
+  if (connu && Date.now() - connu.le < DUREE_FORMAT) return connu.v2
+  try {
+    const r = await apiRequest<{ format2?: boolean; groupe?: boolean }>(
+      `/api/conversations/${encodeURIComponent(convId)}/e2ee`,
+      { cache: "no-store" },
+    )
+    const v2 = r.format2 === true
+    noteFormat(convId, v2)
+    if (typeof r.groupe === "boolean") noteGroupe(convId, r.groupe)
+    return v2
+  } catch {
+    return connu?.v2 ?? false
+  }
+}
 
 /**
  * LE GROUPE CHIFFRÉ, BRANCHÉ AU FIL — lot 4 (web), cours chapitre 34.
@@ -552,7 +581,7 @@ export async function envoyerDansGroupe(
   const appareil = idAppareil()
   const charge = ecrireCharge(id, texte, o.media, { reponseA: o.replyToId, genre: o.genre })
   const contexte = { convId, messageId: id, version: courante.n, expediteurId: moi, deviceId: appareil }
-  const corps = ECRIRE_FORMAT_2
+  const corps = (await ecrireFormat2(convId))
     ? await chiffrerMessageGroupeV2(charge, courante.cle, contexte)
     : await chiffrerMessageGroupe(charge, courante.cle, contexte, (await maPaireIdentite()).priv)
 
@@ -594,7 +623,7 @@ export async function modifierDansGroupe(
   const appareil = idAppareil()
   const charge = ecrireCharge(messageId, texte, undefined, { modifie: true })
   const contexte = { convId, messageId, version: courante.n, expediteurId: moi, deviceId: appareil }
-  const corps = ECRIRE_FORMAT_2
+  const corps = (await ecrireFormat2(convId))
     ? await chiffrerMessageGroupeV2(charge, courante.cle, contexte)
     : await chiffrerMessageGroupe(charge, courante.cle, contexte, (await maPaireIdentite()).priv)
   try {
