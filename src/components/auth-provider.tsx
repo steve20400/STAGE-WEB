@@ -230,6 +230,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void servirRenvois()
     const stopRenvoi = subscribeToRenvoi(() => void servirRenvois())
 
+    /*
+     * 🐛 LA CLÉ DE COMPTE N'ÉTAIT JAMAIS TENTÉE AU DÉMARRAGE DU SITE (09/12/2026).
+     * Elle ne l'était qu'à la connexion par mot de passe, à l'ouverture d'un
+     * groupe chiffré ou quand la sauvegarde s'ouvre. Un navigateur resté
+     * connecté depuis avant le 13/11 n'en avait donc jamais : on ne pouvait
+     * lui emballer aucune clé de groupe (mesure du 09/12 : 9 comptes « web
+     * seulement » sans clé de compte). Le mobile, lui, le fait à chaque
+     * démarrage (`restaurerTous`).
+     *
+     * `releverEmballages()` crée la clé de compte si l'archive est ouverte ici,
+     * puis range toutes mes clés de groupe. Archive fermée : il ne fait rien.
+     */
+    void releverEmballages().catch(() => undefined)
+
     const stopTrousseau = subscribeToTrousseau((convId) => {
       void releverEtRanger()
         .then(() => annoncerCleGroupeArrivee(convId))
@@ -258,6 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("online", drain)
       stopWs()
       stopParti()
+      stopRenvoi()
       stopTrousseau()
       stopEmballages()
     }
