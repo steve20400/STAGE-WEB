@@ -137,3 +137,19 @@ button.telecharger-bouton {
     width: 100%;
   }
 }
+
+/* Survol (10/12/2026, demande du user) : les deux boutons quittent le motif
+   pour la couleur d'accent du thème, avec le texte prévu sur cette couleur.
+   Même effet au clavier. Sélecteurs assez forts pour passer devant la
+   couleur de texte imposée plus haut. */
+.telecharger-bouton {
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.telecharger-root .telecharger-page .telecharger-bouton:hover,
+.telecharger-root .telecharger-page .telecharger-bouton:focus-visible,
+.telecharger-root .telecharger-page .telecharger-bouton.principal:hover,
+.telecharger-root .telecharger-page .telecharger-bouton.principal:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text, #fff);
+}
