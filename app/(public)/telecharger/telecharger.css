@@ -1,4 +1,26 @@
 /* La page de téléchargement (09/12/2026) : le cadre des pages publiques. */
+
+/*
+ * LES COULEURS DE CETTE PAGE (10/12/2026, demande du user) : le fond de la
+ * page prend la couleur de l'en-tête, et le motif qui servait de fond passe
+ * sur l'en-tête et sur les boutons. Limité à cette page (`telecharger-root`) :
+ * les autres pages publiques gardent leur motif.
+ */
+.telecharger-root {
+  background: var(--cp-fond);
+}
+.telecharger-root::before {
+  display: none;
+}
+.telecharger-root .cp-entete,
+.telecharger-bouton {
+  background:
+    linear-gradient(var(--motif-overlay), var(--motif-overlay)),
+    var(--motif-image) repeat;
+  background-size:
+    auto,
+    280px auto;
+}
 .telecharger-page {
   max-width: 640px;
   margin: 0 auto;
@@ -33,10 +55,23 @@
   font-weight: 600;
   text-decoration: none;
 }
+/* Le bouton principal se distingue par son contour et son texte, le motif
+   restant le fond des deux boutons. */
 .telecharger-bouton.principal {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text, #fff);
+  border: 2px solid var(--accent);
+  color: var(--accent);
+}
+button.telecharger-bouton {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.telecharger-bientot {
+  margin: 4px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default, #d6c7b8);
+  color: var(--text-primary);
 }
 .telecharger-bouton:focus-visible {
   outline: 2px solid var(--accent);

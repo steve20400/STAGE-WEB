@@ -18,6 +18,8 @@ export default function TelechargerPage() {
   const { t } = useTranslation()
   const [infos, setInfos] = useState<Telechargement | null>(null)
   const [erreur, setErreur] = useState(false)
+  // Le Play Store sans lien encore : un clic annonce qu'il arrive (10/12/2026).
+  const [bientot, setBientot] = useState(false)
 
   useEffect(() => {
     document.title = `${t("tel_titre")}`
@@ -36,30 +38,45 @@ export default function TelechargerPage() {
 
   const apk = infos?.apk ?? null
   return (
-    <div className="alanya-root">
+    <div className="alanya-root telecharger-root">
       <EnTetePublic action="connexion" />
       <main className="telecharger-page">
         <h1>{t("tel_titre")}</h1>
         <p className="telecharger-sous">{t("tel_sous_titre")}</p>
 
         {!infos && !erreur && <p className="telecharger-attente">…</p>}
-        {(erreur || (infos && !apk && !infos.lienPlayStore)) && (
-          <p className="telecharger-attente">{t("tel_aucune")}</p>
-        )}
+        {(erreur || (infos && !apk)) && <p className="telecharger-attente">{t("tel_aucune")}</p>}
 
-        {infos && (apk || infos.lienPlayStore) && (
+        {/* Le bouton du Play Store est toujours là : sans lien dans la console,
+            il annonce que l'application y arrive bientôt (demande du user). */}
+        {(infos || erreur) && (
           <div className="telecharger-actions">
             {apk && (
               <a className="telecharger-bouton principal" href={adresseApk(apk.lien)} download>
                 {t("tel_bouton", { taille: taille(apk.taille) })}
               </a>
             )}
-            {infos.lienPlayStore && (
+            {infos?.lienPlayStore ? (
               <a className="telecharger-bouton" href={infos.lienPlayStore} target="_blank" rel="noopener noreferrer">
                 {t("tel_play_store")}
               </a>
+            ) : (
+              <button
+                type="button"
+                className="telecharger-bouton"
+                aria-expanded={bientot}
+                aria-controls="telecharger-bientot"
+                onClick={() => setBientot(true)}
+              >
+                {t("tel_play_store")}
+              </button>
             )}
           </div>
+        )}
+        {bientot && (
+          <p id="telecharger-bientot" className="telecharger-bientot" role="status">
+            {t("tel_play_store_bientot")}
+          </p>
         )}
 
         {apk && (
