@@ -6056,6 +6056,39 @@ export default function ChatRoomPage() {
    * l'ouverture du fil, ou en direct par `groupe_retire`.
    */
   const [depart, setDepart] = useState<DepartGroupe | null>(null)
+
+  /*
+   * 🐛 « MEMBRE INCONNU » (recette du 10/12/2026). La liste des membres est lue
+   * à l'ouverture du fil : quelqu'un ajouté pendant qu'il est ouvert n'y est
+   * pas, et ses messages s'affichaient signés « Membre inconnu » jusqu'au
+   * rechargement. Un auteur absent de la liste fait relire la fiche du groupe,
+   * UNE FOIS par personne (un ancien membre n'y reviendra jamais : pas de
+   * boucle).
+   */
+  const auteursRelus = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    auteursRelus.current = new Set()
+  }, [chatId])
+  useEffect(() => {
+    if (!backendChat?.isGroup) return
+    const connus = new Set((backendChat.membersInfo ?? []).map((m) => m.id))
+    const inconnus = [
+      ...new Set(
+        messages
+          .filter((m) => m.senderId !== "me" && m.type !== "system" && !connus.has(m.senderId))
+          .map((m) => m.senderId),
+      ),
+    ].filter((id) => !auteursRelus.current.has(id))
+    if (inconnus.length === 0) return
+    for (const id of inconnus) auteursRelus.current.add(id)
+    const pour = chatId
+    void fetchConversationById(chatId)
+      .then((conv) => {
+        if (conv && chatIdCourant.current === pour) setBackendChat(conv)
+      })
+      .catch(() => undefined)
+  }, [messages, backendChat, chatId])
+
   // Compteur des identifiants temporaires. Date.now() seul ne suffit pas :
   // plusieurs fichiers d'un meme envoi partiraient dans la meme milliseconde.
   const tempSeqRef = useRef(0)
