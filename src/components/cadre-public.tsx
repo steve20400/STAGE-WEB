@@ -2,9 +2,9 @@ import { Link, NavLink } from "react-router-dom"
 import { LANGUAGE_CODES, libelleLangue, useTranslation, type LanguageCode } from "../i18n"
 import { BrandName } from "./brand-name"
 import { ThemeToggle } from "./theme-toggle"
+import { useLogoAlanya } from "../services/logo-du-moment"
 import "./cadre-public.css"
 
-const logo = `${import.meta.env.BASE_URL}logo-alanya.png`
 
 /**
  * L'EN-TÊTE DES PAGES PUBLIQUES (20/11/2026) : accueil, connexion, inscription,
@@ -21,11 +21,13 @@ const logo = `${import.meta.env.BASE_URL}logo-alanya.png`
  */
 export function EnTetePublic({ action = "connexion" }: { action?: "connexion" | "inscription" }) {
   const { t } = useTranslation()
+  // Le logo de fête programmé depuis la console (10/12/2026), sinon l'habituel.
+  const logo = useLogoAlanya()
 
   return (
     <header className="cp-entete">
       <Link to="/" className="cp-marque" aria-label={t("auth_back_home")}>
-        <img src={logo} alt="" className="cp-logo" />
+        <img src={logo.src} alt="" className={`cp-logo${logo.fete ? " logo-fete" : ""}`} />
         <BrandName sur="nuit" className="cp-nom" />
       </Link>
 

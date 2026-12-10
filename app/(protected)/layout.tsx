@@ -26,9 +26,10 @@ import { useDrawerSwipe } from "../../src/hooks/use-drawer-swipe"
 import { useTranslation, type Cle } from "../../src/i18n"
 // Le logo du mobile (`assets/images/logo.png`), a fond transparent : l'ancien
 // JPEG a fond blanc imposait une pastille blanche sur les fonds sombres.
-const alanyaLogo = `${import.meta.env.BASE_URL}logo-alanya.png`
+// Le logo de fête programmé depuis la console (10/12/2026) : `useLogoAlanya`.
 import "./layout.css"
 import { BrandName } from "../../src/components/brand-name"
+import { useLogoAlanya } from "../../src/services/logo-du-moment"
 
 // TYPES
 
@@ -345,6 +346,7 @@ interface SidebarProps {
 }
 
 function Sidebar({ onClose, collapsed = false, onToggleCollapse }: SidebarProps) {
+  const logo = useLogoAlanya()
   const location = useLocation()
   const navigate = useNavigate()
   const { logout, user: sessionUser } = useAuth()
@@ -405,7 +407,7 @@ function Sidebar({ onClose, collapsed = false, onToggleCollapse }: SidebarProps)
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
       {/* Logo + bouton fermeture (mobile) / repli (desktop) */}
       <div className="sb-logo">
-        <img src={alanyaLogo} alt={t("s2_logo_alt")} className="sb-school-logo" />
+        <img src={logo.src} alt={t("s2_logo_alt")} className={`sb-school-logo${logo.fete ? " logo-fete" : ""}`} />
         <div className="sb-brand-copy">
           <BrandName className="sb-logo-txt" />
         </div>
@@ -683,6 +685,7 @@ function BarreNavigation({ isAgent }: { isAgent: boolean }) {
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
+  const logo = useLogoAlanya()
   const [mobileOpen, setMobileOpen] = useState(false)
   // Navigation repliee par defaut (plus de place pour les discussions).
   const [collapsed, setCollapsed] = useState(() => {
@@ -762,7 +765,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
             <Icons.Menu />
           </button>
           <div className="topbar-brand">
-            <img src={alanyaLogo} alt={t("s2_logo_alt")} className="topbar-school-logo" />
+            <img src={logo.src} alt={t("s2_logo_alt")} className={`topbar-school-logo${logo.fete ? " logo-fete" : ""}`} />
             <div className="topbar-brand-copy">
               <BrandName className="topbar-title" />
             </div>

@@ -4,8 +4,8 @@ import { Outlet, useMatch } from "react-router-dom"
 import ChatsPage from "./chats"
 import "./chats-split.css"
 import { BrandName } from "../../../src/components/brand-name"
+import { useLogoAlanya } from "../../../src/services/logo-du-moment"
 
-const logoAlanya = `${import.meta.env.BASE_URL}logo-alanya.png`
 
 /**
  * Vue deux colonnes facon WhatsApp Web : la liste des discussions reste
@@ -105,11 +105,12 @@ export default function ChatsSplit() {
 /** Etat vide affiche a droite tant qu'aucune conversation n'est ouverte. */
 export function ChatEmptyState() {
   const { t } = useTranslation()
+  const logo = useLogoAlanya()
   return (
     <div className="chats-empty">
       {/* Le logo de l'application, au lieu d'une bulle de discussion
           (05/12/2026, demande du user) : c'est l'accueil d'Alanya Work. */}
-      <img className="chats-empty-logo" src={logoAlanya} alt="" />
+      <img className={`chats-empty-logo${logo.fete ? " logo-fete" : ""}`} src={logo.src} alt="" />
       <div className="chats-empty-title">
         <BrandName />
       </div>

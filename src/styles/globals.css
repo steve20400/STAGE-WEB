@@ -1142,3 +1142,13 @@ select:-webkit-autofill {
 :root[data-theme="dark"] {
   --av-groupe-bg: #3b3b7a;
 }
+
+/*
+ * LE LOGO DE FÊTE (10/12/2026) : déposé depuis la console, sur fond plein
+ * (noir). Des coins arrondis, pour qu'il ne fasse pas un carré dur sur les
+ * thèmes clairs ; même taille que le logo habituel.
+ */
+img.logo-fete {
+  border-radius: 22%;
+  object-fit: cover;
+}
