@@ -38,6 +38,7 @@ import {
   deleteChatMessage,
   fetchMessages,
   fetchMessagesCacheFirst,
+  type DepartGroupe,
   fetchOlderMessages,
   forwardChatMessage,
   markChatAsRead,
@@ -174,6 +175,7 @@ import {
   subscribeToDistribue,
   subscribeToE2eeArrivee,
   subscribeToTrousseau,
+  subscribeToGroupeRetire,
   subscribeToMessageDeleted,
   subscribeToVueUnique,
   subscribeToMessageEdited,
@@ -6047,6 +6049,13 @@ export default function ChatRoomPage() {
   )
 
   const [messages, setMessages] = useState<Message[]>([])
+  /*
+   * JE NE FAIS PLUS PARTIE DE CE GROUPE (recette du 10/12/2026). Retiré ou
+   * parti : les messages déjà lus restent, mais la zone de saisie laisse la
+   * place à une phrase qui le dit. Appris par le serveur (`PLUS_MEMBRE`) à
+   * l'ouverture du fil, ou en direct par `groupe_retire`.
+   */
+  const [depart, setDepart] = useState<DepartGroupe | null>(null)
   // Compteur des identifiants temporaires. Date.now() seul ne suffit pas :
   // plusieurs fichiers d'un meme envoi partiraient dans la meme milliseconde.
   const tempSeqRef = useRef(0)
@@ -6575,7 +6584,11 @@ export default function ChatRoomPage() {
         queueMicrotask(() => {
           for (const id of disparus) void removeMessageFromCache(id)
         })
-      }
+      },
+      // Plus membre : la zone de saisie laisse la place à une phrase.
+      (d) => {
+        if (chatIdCourant.current === pour) setDepart(d)
+      },
     )
   }, [chatId, fusionnerMessages])
 
@@ -6657,6 +6670,7 @@ export default function ChatRoomPage() {
     // etait implicite tant que les lots remplacaient la liste ; la fusion l'exige
     // desormais, sinon deux discussions se melangeraient.
     setMessages([])
+    setDepart(null)
     setOlderExhausted(false)
     setOlderError(false)
 
@@ -6700,6 +6714,13 @@ export default function ChatRoomPage() {
      * la clé » se rouvrent sans qu'on ait à quitter le fil.
      */
     const unsubscribeTrousseau = subscribeToTrousseau((convId) => {
+      if (cancelled || convId !== chatId) return
+      void refreshMessages().catch(() => undefined)
+    })
+
+    // Retiré de CE groupe à l'instant : on redemande le fil, le serveur dit
+    // `PLUS_MEMBRE` et qui m'a retiré.
+    const unsubscribeRetire = subscribeToGroupeRetire((convId) => {
       if (cancelled || convId !== chatId) return
       void refreshMessages().catch(() => undefined)
     })
@@ -7083,6 +7104,7 @@ export default function ChatRoomPage() {
       unsubscribeMessages()
       unsubscribeSonnette()
       unsubscribeTrousseau()
+      unsubscribeRetire()
       unsubscribeTyping()
       unsubscribeStatus()
       unsubscribeDistribue()
@@ -9862,11 +9884,18 @@ export default function ChatRoomPage() {
                *
                * Le separateur de non-lus coupe aussi : il marque une reprise de
                * lecture, et le premier message d'apres doit se presenter.
+               *
+               * Un AVIS du groupe coupe aussi (recette du 10/12/2026). Il est
+               * range au nom de celui qui a agi (« bob a ete retire par carol »
+               * porte l'identifiant de Carol) : sans cette regle, le message
+               * que Carol ecrit juste apres paraissait la suite d'une serie,
+               * et son nom disparaissait.
                */
               const precedent = indexFil > 0 ? items[indexFil - 1] : undefined
               const ouvreUneSerie =
                 precedent === undefined ||
                 precedent.kind !== "msg" ||
+                precedent.msg.type === "system" ||
                 precedent.msg.senderId !== msg.senderId ||
                 msg.id === frontiereNonLus
               const resolvedName =
@@ -10133,7 +10162,20 @@ export default function ChatRoomPage() {
           question. Le fil, lui, reste entierement lisible. */}
       {/* Le compte officiel ne recoit pas de reponse : on le dit a la place
           du champ, comme les comptes d'entreprise de WhatsApp. */}
-      {compteOfficiel ? (
+      {depart ? (
+        // Plus membre du groupe : les messages restent lisibles, l'écriture non.
+        <div className="room-input-wrap">
+          <div className="room-locked" data-depart-groupe>
+            <span>
+              {!depart.exclu
+                ? t("grp_quitte")
+                : depart.par
+                  ? t("grp_retire_par").replace("{name}", depart.par)
+                  : t("grp_retire")}
+            </span>
+          </div>
+        </div>
+      ) : compteOfficiel ? (
         <div className="room-input-wrap">
           <div className="room-locked">
             <span>{t("officiel_pas_de_reponse")}</span>

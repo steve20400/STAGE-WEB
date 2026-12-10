@@ -606,10 +606,27 @@ export async function fetchOlderMessages(
  *
  * Utilisée par chat.tsx pour un affichage instantané de l'historique.
  */
+/**
+ * Je ne fais plus partie de ce groupe (recette du 10/12/2026) : le serveur
+ * refuse le fil avec `PLUS_MEMBRE`, et dit si j'ai été retiré, et par qui.
+ */
+export interface DepartGroupe {
+  exclu: boolean
+  par: string | null
+}
+
+export function lireDepartGroupe(err: unknown): DepartGroupe | null {
+  if (!(err instanceof ApiError) || err.status !== 403) return null
+  const e = (err.payload as { error?: { code?: string; exclu?: unknown; par?: unknown } } | undefined)?.error
+  if (e?.code !== "PLUS_MEMBRE") return null
+  return { exclu: e.exclu === true, par: typeof e.par === "string" && e.par !== "" ? e.par : null }
+}
+
 export async function fetchMessagesCacheFirst(
   chatId: string,
   onCached: (messages: ChatMessageMock[]) => void,
-  onFresh: (messages: ChatMessageMock[]) => void
+  onFresh: (messages: ChatMessageMock[]) => void,
+  onDepart?: (depart: DepartGroupe) => void,
 ): Promise<void> {
   const myId = getMyUserId()
 
@@ -629,8 +646,12 @@ export async function fetchMessagesCacheFirst(
   try {
     const fresh = await fetchMessages(chatId)
     onFresh(fresh)
-  } catch {
-    // Erreur réseau — le cache est déjà affiché
+  } catch (err) {
+    // Plus membre : les messages déjà lus restent affichés (comme sur
+    // WhatsApp), et l'écran remplace la zone de saisie par une phrase.
+    const depart = lireDepartGroupe(err)
+    if (depart) onDepart?.(depart)
+    // Sinon, erreur réseau — le cache est déjà affiché
   }
 }
 

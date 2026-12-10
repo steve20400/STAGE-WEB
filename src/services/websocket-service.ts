@@ -570,6 +570,17 @@ export function subscribeToMembreParti(handler: (convId: string) => void): () =>
 }
 
 /**
+ * Ce compte vient d'être RETIRÉ d'un groupe (`groupe_retire`, 10/12/2026),
+ * chiffré ou non. Le signal ne porte que l'identifiant du groupe : l'écran
+ * redemande le fil, et l'API dit qui l'a retiré.
+ */
+export function subscribeToGroupeRetire(handler: (convId: string) => void): () => void {
+  return addListener((event) => {
+    if (event.type === "groupe_retire" && typeof event.convId === "string") handler(event.convId)
+  })
+}
+
+/**
  * Chiffrement des groupes v2 (lot 4, 11/11/2026) : une clé de groupe vient de
  * m'être emballée (`e2ee_emballage`), ou des membres attendent la leur
  * (`e2ee_manquants`). Le gestionnaire reçoit le verbe et le groupe.
