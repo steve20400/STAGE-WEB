@@ -35,6 +35,9 @@ export const MESSAGE_REJEU = "Session fermée par sécurité. Reconnectez-vous."
  */
 export const MESSAGE_JETON_PERDU = "Votre session doit être rouverte. Reconnectez-vous."
 
+/** La session a été fermée ailleurs : « Appareils connectés », reprise du compte (10/12/2026). */
+export const MESSAGE_REVOCATION = "Cette session a été fermée depuis un autre appareil."
+
 export function poseMessageDeconnexion(message: string): void {
   try {
     sessionStorage.setItem(CLE, message)

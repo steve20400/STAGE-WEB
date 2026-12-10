@@ -38,6 +38,7 @@ import { oublierTrousseau, rattraper, releverEmballages } from "../services/e2ee
 import { chiffrerGroupesPrets } from "../services/e2ee-groupe-admin"
 import { releverEtRanger } from "../services/e2ee-releve"
 import { MESSAGE_EVICTION, poseMessageDeconnexion } from "../data/session-message"
+import { surSessionFermee } from "../lib/api-client"
 import { claimLocalCaches, purgeLocalAccountData } from "../services/session-reset"
 import { oublierCetAppareil, preparerCetAppareil } from "../services/e2ee-service"
 import {
@@ -571,6 +572,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // fait lui-meme depuis « Sessions actives ». Sans la raison, on
       // annoncerait une intrusion a quelqu'un qui vient de ranger ses appareils.
       if (raison === RAISON_EVICTION) poseMessageDeconnexion(MESSAGE_EVICTION)
+      void logout()
+    })
+  }, [user, logout])
+
+  /*
+   * LE SERVEUR A FERMÉ CETTE SESSION (10/12/2026). Le rafraîchissement refusé
+   * avec un verdict nommé (`SESSION_REVOQUEE`, `SESSION_EVINCEE`…) déconnecte
+   * l'écran : avant, il restait ouvert sur une session morte, jetons effacés,
+   * sans rien dire. Couvre ce que l'événement temps réel ci-dessus ne couvre
+   * pas — un appareil qui a fermé la session sans le prévenir.
+   */
+  useEffect(() => {
+    if (!user) return
+    return surSessionFermee(() => {
       void logout()
     })
   }, [user, logout])

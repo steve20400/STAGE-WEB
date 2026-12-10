@@ -9,6 +9,7 @@ import {
 import {
   MESSAGE_EVICTION,
   MESSAGE_JETON_PERDU,
+  MESSAGE_REVOCATION,
   MESSAGE_REJEU,
   poseMessageDeconnexion,
 } from "../data/session-message"
@@ -208,6 +209,26 @@ let refreshPromise: Promise<ResultatRafraichissement> | null = null
  */
 export type ResultatRafraichissement = "ok" | "refuse" | "injoignable"
 
+/**
+ * LE SERVEUR A FERMÉ CETTE SESSION (10/12/2026) : éviction, appareil retiré
+ * depuis un autre, reprise du compte… `auth-provider` s'y abonne et déconnecte
+ * l'écran, au lieu de le laisser ouvert sur une session morte.
+ */
+const ecouteursSessionFermee = new Set<() => void>()
+export function surSessionFermee(f: () => void): () => void {
+  ecouteursSessionFermee.add(f)
+  return () => ecouteursSessionFermee.delete(f)
+}
+function signalerSessionFermee(): void {
+  for (const f of ecouteursSessionFermee) {
+    try {
+      f()
+    } catch {
+      // Un écouteur défaillant n'empêche pas les autres.
+    }
+  }
+}
+
 export async function tryRefreshTokens(): Promise<ResultatRafraichissement> {
   const refreshToken = loadRefreshToken()
   // Rien a rafraichir : c est un refus, pas une panne.
@@ -241,6 +262,7 @@ export async function tryRefreshTokens(): Promise<ResultatRafraichissement> {
             if (code === "SESSION_EVINCEE") poseMessageDeconnexion(MESSAGE_EVICTION)
             if (code === "JETON_REJOUE") poseMessageDeconnexion(MESSAGE_REJEU)
             if (code === "JETON_DEJA_TOURNE") poseMessageDeconnexion(MESSAGE_JETON_PERDU)
+            if (code === "SESSION_REVOQUEE") poseMessageDeconnexion(MESSAGE_REVOCATION)
           } catch {
             // Corps illisible : on reste sur un échec sans explication.
           }
@@ -277,7 +299,13 @@ export async function tryRefreshTokens(): Promise<ResultatRafraichissement> {
             "SESSION_EXPIREE",
             "JETON_DEJA_TOURNE",
           ]
-          if (code && CODES_SESSION_FERMEE.includes(code)) return "refuse"
+          if (code && CODES_SESSION_FERMEE.includes(code)) {
+            // L'écran doit le savoir tout de suite : sans ce signal, il restait
+            // ouvert sur une session morte, jetons effacés, sans rien dire
+            // (recette du 10/12/2026). `auth-provider` déconnecte proprement.
+            signalerSessionFermee()
+            return "refuse"
+          }
 
           /*
            * ⚠️ EN CAS DE DOUTE, ON GARDE — y compris sur un 4xx sans code, et y
