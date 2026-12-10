@@ -78,6 +78,16 @@ export default function TelechargerPage() {
             {t("tel_play_store_bientot")}
           </p>
         )}
+        {/* Les anciens téléphones (32 bits) : le bouton principal est en 64 bits,
+            le tiers de l'ancien APK universel (10/12/2026). */}
+        {apk?.ancien && (
+          <p className="telecharger-ancien">
+            {t("tel_ancien")}{" "}
+            <a href={adresseApk(apk.ancien.lien)} download>
+              {t("tel_ancien_lien", { taille: taille(apk.ancien.taille) })}
+            </a>
+          </p>
+        )}
 
         {apk && (
           <>

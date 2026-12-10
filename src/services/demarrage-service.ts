@@ -51,6 +51,8 @@ export interface Telechargement {
     sha256: string
     deposeLe: string
     lien: string
+    /** La version 32 bits des anciens téléphones, quand elle est déposée (10/12/2026). */
+    ancien?: { taille: number; sha256: string; lien: string } | null
   } | null
   lienPlayStore: string | null
 }
