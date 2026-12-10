@@ -505,7 +505,7 @@ export async function addMembersToGroup(
   convId: string,
   memberNumbers: string[],
 ): Promise<BilanDistribution | null> {
-  await apiRequest<void>(`/api/conversations/${convId}/members`, {
+  const r = await apiRequest<{ rotationRequise?: boolean } | undefined>(`/api/conversations/${convId}/members`, {
     method: "POST",
     body: { publicNumbers: memberNumbers },
   })
@@ -519,6 +519,11 @@ export async function addMembersToGroup(
    */
   if (!estChiffree(convId)) return null
   try {
+    /*
+     * FAÇON A (10/12/2026) : historique caché → une NOUVELLE clé pour tout le
+     * groupe, au lieu de donner la clé en cours (donc le passé) aux nouveaux.
+     */
+    if (r?.rotationRequise) return (await changerCle(convId, "ARRIVEE"))?.bilan ?? null
     return await partagerApresAjout(convId, memberNumbers)
   } catch (err) {
     console.warn("[e2ee] trousseau non partagé avec les nouveaux membres :", err)

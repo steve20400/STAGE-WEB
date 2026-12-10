@@ -462,10 +462,22 @@ export async function rattraper(convId: string, force = false): Promise<number> 
     if (!moi || !(await assurerCleCompte())) return 0
     const locales = new Map((await trousseauLocal(convId)).map((v) => [v.n, v.cle]))
     if (locales.size === 0) return 0
-    const r = await apiRequest<{ manquants: Manquant[] }>(
+    const r = await apiRequest<{ manquants: Manquant[]; rotationArrivee?: boolean }>(
       `/api/conversations/${encodeURIComponent(convId)}/e2ee/manquants`,
       { cache: "no-store" },
     )
+    /*
+     * FAÇON A (10/12/2026) : un arrivant à historique caché attend une
+     * nouvelle clé (arrivée par lien, demande acceptée, administrateur
+     * hors ligne…). Cet appareil a les clés : il la tire. Un autre membre
+     * l'a fait au même moment → conflit ou « inutile », sans gravité.
+     * Import différé : `e2ee-groupe-admin` importe ce module.
+     */
+    if (r.rotationArrivee) {
+      const { changerCle } = await import("./e2ee-groupe-admin")
+      await changerCle(convId, "ARRIVEE").catch(() => undefined)
+      return 0
+    }
     const pourMoi: object[] = []
     const pourAutres: object[] = []
     for (const m of r.manquants ?? []) {

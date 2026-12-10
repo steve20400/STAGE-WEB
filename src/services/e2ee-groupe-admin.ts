@@ -87,11 +87,19 @@ export async function distribuerTrousseau(
   motif: MotifTrousseau,
   versions: VersionCle[],
   destinataires: string[],
+  /**
+   * FAÇON A (10/12/2026) : la plus petite version due à chaque membre
+   * (`versionMinCle` de la liste des membres). Un arrivant à historique caché
+   * ne reçoit que les versions à partir de la sienne — sinon l'ancien système
+   * lui donnerait le trousseau entier, donc le passé. Absent : toutes.
+   */
+  versionMin: Map<string, number | null> = new Map(),
 ): Promise<BilanDistribution> {
   const moi = getMyUserId()
-  const charges = decouperVersions(versions).map((morceau) =>
-    ecrireChargeTrousseau({ convId, motif, versions: morceau }),
-  )
+  const versionsPour = (uid: string) => {
+    const min = versionMin.get(uid)
+    return min == null ? versions : versions.filter((v) => v.n >= min)
+  }
   const enveloppes: EnveloppeSortante[] = []
   const bilan: BilanDistribution = { appareils: 0, boites: 0, sansAppareil: [], echecs: [] }
   /*
@@ -102,11 +110,17 @@ export async function distribuerTrousseau(
    * il la relit quand il veut, sans personne en ligne. Elle porte le trousseau
    * ENTIER (pas de plafond de 64 Ko pour elle), et remplace la précédente.
    */
-  const chargeEntiere = ecrireChargeTrousseau({ convId, motif, versions })
   const { priv } = await maPaireIdentite()
   const monAppareil = idAppareil()
   const boites: { destinataireId: string; destinataireDevice: number; corps: string }[] = []
   for (const uid of new Set(destinataires)) {
+    const siennes = versionsPour(uid)
+    // Rien ne lui est encore dû : la nouvelle version arrivera avec la rotation.
+    if (siennes.length === 0) continue
+    const charges = decouperVersions(siennes).map((morceau) =>
+      ecrireChargeTrousseau({ convId, motif, versions: morceau }),
+    )
+    const chargeEntiere = ecrireChargeTrousseau({ convId, motif, versions: siennes })
     try {
       const appareils = await ouvrirSessions(uid, uid === moi ? monAppareil : undefined)
       if (appareils.length === 0) {
@@ -160,11 +174,19 @@ export async function distribuerTrousseau(
 }
 
 /** Les membres ACTIFS du groupe, selon le serveur. */
-async function membres(convId: string): Promise<{ id: string; publicNumber?: string }[]> {
-  const r = await apiRequest<{ members: { id: string; publicNumber?: string }[] }>(
+async function membres(
+  convId: string,
+): Promise<{ id: string; publicNumber?: string; versionMinCle?: number | null }[]> {
+  const r = await apiRequest<{ members: { id: string; publicNumber?: string; versionMinCle?: number | null }[] }>(
     `/api/conversations/${encodeURIComponent(convId)}/members`,
   )
   return r.members ?? []
+}
+
+/** Les membres, et la plus petite version de clé due à chacun (façon A). */
+async function membresEtMinimums(convId: string) {
+  const liste = await membres(convId)
+  return { ids: liste.map((m) => m.id), versionMin: new Map(liste.map((m) => [m.id, m.versionMinCle ?? null])) }
 }
 
 function codeErreur(err: unknown): string | undefined {
@@ -246,7 +268,9 @@ export async function partagerAvecNouveaux(
   }
   // v2 : les emballages des nouveaux, en plus de l'ancien envoi (lot 4).
   void rattraper(convId, true)
-  return distribuerTrousseau(convId, "AJOUT", versions, userIds)
+  // Façon A : un arrivant à historique caché ne reçoit pas le passé.
+  const { versionMin } = await membresEtMinimums(convId)
+  return distribuerTrousseau(convId, "AJOUT", versions, userIds, versionMin)
 }
 
 /**
@@ -257,7 +281,7 @@ export async function partagerAvecNouveaux(
  */
 export async function changerCle(
   convId: string,
-  motif: "EXCLUSION" | "MANUEL",
+  motif: "EXCLUSION" | "MANUEL" | "ARRIVEE",
 ): Promise<{ version: number; bilan: BilanDistribution } | null> {
   const etat = await apiRequest<{ cleVersion?: number }>(
     `/api/conversations/${encodeURIComponent(convId)}/e2ee`,
@@ -276,12 +300,13 @@ export async function changerCle(
   const neuve: VersionCle = { n: attendue, cle: genererCleGroupe(), creeLe: Date.now() }
   // Avec l'historique que j'ai : les anciennes versions ne s'oublient pas.
   const versions = await rangerTrousseau(convId, [...(await trousseauAvecRepli(convId)), neuve])
-  const bilan = await distribuerTrousseau(
-    convId,
-    motif,
-    versions,
-    (await membres(convId)).map((m) => m.id),
-  )
+  const { ids, versionMin } = await membresEtMinimums(convId)
+  /*
+   * ⚠️ DANS LE TROUSSEAU, « MANUEL » POUR UNE ARRIVÉE : le motif voyage dans
+   * la charge, et les applications déjà installées refusent un motif qu'elles
+   * ne connaissent pas. ARRIVEE ne sert qu'au serveur.
+   */
+  const bilan = await distribuerTrousseau(convId, motif === "ARRIVEE" ? "MANUEL" : motif, versions, ids, versionMin)
   // v2 : la nouvelle version, emballée pour chacun (lot 4).
   void rattraper(convId, true)
   return { version: attendue, bilan }
