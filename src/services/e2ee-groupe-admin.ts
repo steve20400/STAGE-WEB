@@ -173,8 +173,38 @@ function codeErreur(err: unknown): string | undefined {
 }
 
 /**
- * ACTIVE le chiffrement d'un groupe — administrateur seulement (le serveur le
- * vérifie).
+ * CHIFFRE AU DÉMARRAGE les groupes prêts (décision du user, 10/12/2026).
+ *
+ * Le serveur rend les groupes dont je suis membre, encore en clair, et
+ * chiffrables tout de suite (`GET /api/e2ee/groupes-a-chiffrer`). On les
+ * chiffre UN PAR UN, en arrière-plan, au plus `max` par démarrage : chiffrer
+ * un grand groupe coûte, et l'ouverture du site ne doit pas ralentir. Le
+ * reste se fera aux démarrages suivants — ou à l'ouverture du groupe, qui
+ * reste le filet. Ne lève jamais. Jumeau de `GroupeChiffre.chiffrerGroupesPrets`.
+ */
+export async function chiffrerGroupesPrets(max = 5): Promise<number> {
+  let groupes: string[] = []
+  try {
+    const r = await apiRequest<{ groupes?: string[] }>("/api/e2ee/groupes-a-chiffrer", { cache: "no-store" })
+    groupes = (r.groupes ?? []).filter((g) => typeof g === "string")
+  } catch {
+    return 0
+  }
+  let n = 0
+  for (const convId of groupes.slice(0, max)) {
+    try {
+      const r = await activerGroupe(convId)
+      if (!r.deja) n++
+    } catch {
+      // Pas cette fois : on réessaiera au prochain démarrage.
+    }
+  }
+  return n
+}
+
+/**
+ * ACTIVE le chiffrement d'un groupe — n'importe quel membre depuis le
+ * 10/12/2026 (le serveur le vérifie).
  *
  * `deja` : quelqu'un l'avait déjà activé ; sa clé arrivera par la relève.
  */

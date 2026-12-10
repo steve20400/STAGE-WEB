@@ -35,6 +35,7 @@ import {
 } from "../services/websocket-service"
 import { demanderRenvois, servirRenvois } from "../services/e2ee-renvois"
 import { oublierTrousseau, rattraper, releverEmballages } from "../services/e2ee-groupe-fil"
+import { chiffrerGroupesPrets } from "../services/e2ee-groupe-admin"
 import { releverEtRanger } from "../services/e2ee-releve"
 import { MESSAGE_EVICTION, poseMessageDeconnexion } from "../data/session-message"
 import { claimLocalCaches, purgeLocalAccountData } from "../services/session-reset"
@@ -242,7 +243,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      * `releverEmballages()` crée la clé de compte si l'archive est ouverte ici,
      * puis range toutes mes clés de groupe. Archive fermée : il ne fait rien.
      */
-    void releverEmballages().catch(() => undefined)
+    void releverEmballages()
+      .catch(() => undefined)
+      /*
+       * Puis les groupes prêts, encore en clair, se chiffrent sans attendre
+       * qu'on les ouvre (10/12/2026) : quelques-uns par démarrage.
+       */
+      .then(() => chiffrerGroupesPrets())
+      .catch(() => undefined)
 
     const stopTrousseau = subscribeToTrousseau((convId) => {
       void releverEtRanger()
