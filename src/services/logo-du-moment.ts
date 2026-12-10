@@ -10,9 +10,10 @@ import { API_BASE_URL } from "../config/runtime"
  * 🔴 LE MOINS DE RÉSEAU POSSIBLE, ET RIEN DE BLOQUANT AU DÉMARRAGE :
  *   · la dernière réponse est gardée dans ce navigateur : le logo s'affiche
  *     tout de suite, sans attendre le serveur ;
- *   · le serveur n'est redemandé qu'au plus toutes les 30 minutes, ou au
- *     changement qu'il a annoncé (`jusqua` : fin d'une fête, début d'une
- *     autre) — quelques octets ;
+ *   · le serveur est redemandé à chaque chargement de page, en arrière-plan
+ *     (quelques octets ; 🔁 10/12/2026 : on attendait 30 minutes, et un
+ *     logo activé dans la console n'apparaissait pas malgré les
+ *     rechargements), et à l'heure du changement annoncé (`jusqua`) ;
  *   · l'image porte son empreinte dans son nom et se garde un an : chaque
  *     logo n'est téléchargé qu'une fois ;
  *   · un nouveau logo ne remplace l'ancien qu'une fois chargé : jamais
@@ -21,7 +22,6 @@ import { API_BASE_URL } from "../config/runtime"
 
 const LOGO_HABITUEL = `${import.meta.env.BASE_URL}logo-alanya.png`
 const CLE = "alanya-logo-fete"
-const RELIRE_APRES_MS = 30 * 60_000
 
 type Memoire = { url: string | null; jusqua: number | null; lu: number }
 
@@ -108,13 +108,8 @@ function demarrer(): void {
   demarre = true
   const m = lire()
   const echu = m !== null && m.jusqua !== null && Date.now() >= m.jusqua
-  const perime = !m || Date.now() - m.lu > RELIRE_APRES_MS || echu
-  if (perime) {
-    // Après l'affichage : la question au serveur ne retarde rien.
-    setTimeout(() => void relire(echu), 1_500)
-  } else {
-    programmer(m.jusqua)
-  }
+  // Après l'affichage : la question au serveur ne retarde rien.
+  setTimeout(() => void relire(echu), 1_500)
 }
 
 function abonner(f: () => void): () => void {
