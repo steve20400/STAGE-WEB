@@ -72,6 +72,8 @@ export function CodeRecuperationUnique() {
 
   const [ouverte, setOuverte] = useState(false)
   const [mdp, setMdp] = useState("")
+  // L'œil du champ : voir le mot de passe tapé avant de valider (10/12/2026).
+  const [voirMdp, setVoirMdp] = useState(false)
   const [code, setCode] = useState<string | null>(null)
   const [envoye, setEnvoye] = useState(false)
   const [note, setNote] = useState(false)
@@ -162,19 +164,34 @@ export function CodeRecuperationUnique() {
         {code === null ? (
           <>
             <p>{t("code_unique_texte")}</p>
-            <input
-              type="password"
-              autoFocus
-              autoComplete="current-password"
-              aria-label={t("current_password")}
-              placeholder={t("current_password")}
-              value={mdp}
-              onChange={(e) => setMdp(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void creer()
-              }}
-              className="confirmation-champ"
-            />
+            <div className="confirmation-champ-mdp">
+              <input
+                type={voirMdp ? "text" : "password"}
+                autoFocus
+                autoComplete="current-password"
+                aria-label={t("current_password")}
+                placeholder={t("current_password")}
+                value={mdp}
+                onChange={(e) => setMdp(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void creer()
+                }}
+                className="confirmation-champ"
+              />
+              <button
+                type="button"
+                className="confirmation-oeil"
+                aria-label={voirMdp ? t("hide") : t("show")}
+                title={voirMdp ? t("hide") : t("show")}
+                onClick={() => setVoirMdp((v) => !v)}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {!voirMdp && <line x1="3" y1="3" x2="21" y2="21" />}
+                </svg>
+              </button>
+            </div>
             {erreur && (
               <p role="alert" style={{ color: "var(--danger)", margin: "0 0 10px" }}>
                 {erreur}

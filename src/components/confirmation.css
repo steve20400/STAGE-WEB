@@ -104,6 +104,35 @@
   color: var(--text-primary);
 }
 
+/* L'œil d'un champ de mot de passe (10/12/2026). */
+.confirmation-champ-mdp {
+  position: relative;
+}
+.confirmation-champ-mdp .confirmation-champ {
+  padding-right: 44px;
+}
+.confirmation-oeil {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  height: calc(100% - 8px);
+  width: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--text-secondary, var(--text-muted));
+  cursor: pointer;
+  border-radius: 8px;
+}
+.confirmation-oeil:hover {
+  color: var(--text-primary);
+}
+.confirmation-oeil:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .confirmation-champ:focus {
   outline: none;
   border-color: var(--accent);
