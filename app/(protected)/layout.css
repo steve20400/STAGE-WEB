@@ -231,12 +231,18 @@
 .sidebar.collapsed .sb-footer {
   padding: 14px 8px;
 }
+/*
+ * BARRE REPLIÉE : « Changer de compte » et « Se déconnecter » restent
+ * visibles (11/12/2026, demande du user). Ils passent SOUS la photo, l'un
+ * au-dessus de l'autre — la largeur repliée ne tient qu'une colonne.
+ */
 .sidebar.collapsed .sb-profile {
+  flex-direction: column;
   justify-content: center;
+  gap: 4px;
   padding: 8px 0;
 }
-.sidebar.collapsed .sb-user-info,
-.sidebar.collapsed .sb-logout {
+.sidebar.collapsed .sb-user-info {
   display: none;
 }
 
