@@ -70,6 +70,40 @@ function autreFenetreOuverte(): boolean {
  */
 const RELECTURE_DEMANDES_MS = 30_000
 
+/*
+ * « PLUS TARD » TIENT UNE JOURNÉE, MÊME APRÈS UN RECHARGEMENT (11/12/2026).
+ *
+ * 🐛 Il ne valait que pour la page ouverte : au rechargement suivant, la même
+ * demande se reposait aussitôt (user : « cette demande s'affiche tout le
+ * temps »). Les identifiants écartés sont gardés 24 h. Ce ne sont que des
+ * numéros de demande, sans rien du compte.
+ */
+const CLE_ECARTEES = "alanya-demandes-ecartees-v1"
+const DUREE_ECART_MS = 24 * 3600_000
+
+function lireEcartees(): Set<string> {
+  try {
+    const m = JSON.parse(localStorage.getItem(CLE_ECARTEES) ?? "{}") as Record<string, number>
+    const limite = Date.now() - DUREE_ECART_MS
+    return new Set(Object.entries(m).filter(([, quand]) => quand > limite).map(([id]) => id))
+  } catch {
+    return new Set()
+  }
+}
+
+function noterEcartee(id: string) {
+  try {
+    const m = JSON.parse(localStorage.getItem(CLE_ECARTEES) ?? "{}") as Record<string, number>
+    const limite = Date.now() - DUREE_ECART_MS
+    const garde: Record<string, number> = {}
+    for (const [k, quand] of Object.entries(m)) if (quand > limite) garde[k] = quand
+    garde[id] = Date.now()
+    localStorage.setItem(CLE_ECARTEES, JSON.stringify(garde))
+  } catch {
+    /* stockage inaccessible : l'écart vaut pour cette page seulement */
+  }
+}
+
 export function VeilleSauvegarde() {
   const { user } = useAuth()
   const moi = user?.id ?? null
@@ -86,7 +120,7 @@ export function VeilleSauvegarde() {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
-  const ecartees = useRef(new Set<string>())
+  const ecartees = useRef(lireEcartees())
   const bandeauEcarte = useRef(false)
   const enCours = useRef(false)
   // Un signal arrivé pendant une vérification n'est pas perdu : on refait un tour.
@@ -252,12 +286,16 @@ export function VeilleSauvegarde() {
 
   const ecarter = (id: string) => {
     ecartees.current.add(id)
+    noterEcartee(id)
     setInvitation(null)
     setAide(null)
   }
 
   const plusTard = () => {
-    if (demande) ecartees.current.add(demande.id)
+    if (demande) {
+      ecartees.current.add(demande.id)
+      noterEcartee(demande.id)
+    }
     setDemande(null)
   }
 
