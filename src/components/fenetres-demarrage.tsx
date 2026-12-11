@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useAuth } from "./auth-provider"
 import { useTranslation } from "../i18n"
 import { getCallState } from "../services/call-manager"
-import { fetchDemarrage, marquerFenetreVue, type FenetreServie } from "../services/demarrage-service"
+import { fetchDemarrage, marquerFenetreVue, type BoutonFenetre, type FenetreServie } from "../services/demarrage-service"
 import "./confirmation.css"
 
 /**
@@ -83,13 +83,21 @@ export function FenetresDemarrage() {
     setFile((f) => f.slice(1))
   }
 
-  const agir = () => {
-    if (courante.bouton.action === "lien" && courante.bouton.lien) {
-      window.open(courante.bouton.lien, "_blank", "noopener,noreferrer")
+  /*
+   * UN OU DEUX BOUTONS (11/12/2026), jumeau du téléphone : le premier en plein
+   * à droite, le second à sa gauche. Un seul bouton qui n'est pas « fermer » :
+   * « Fermer » est ajouté d'office, comme avant.
+   */
+  const boutons = courante.boutons?.length ? courante.boutons : [courante.bouton]
+  const [premier, second] = boutons
+
+  const agir = (b: BoutonFenetre) => {
+    if (b.action === "lien" && b.lien) {
+      window.open(b.lien, "_blank", "noopener,noreferrer")
       fermer()
       return
     }
-    if (courante.bouton.action === "mise_a_jour") {
+    if (b.action === "mise_a_jour") {
       // Sur le site, « mettre à jour », c'est charger la dernière version.
       void marquerFenetreVue(courante.id)
         .catch(() => undefined)
@@ -99,13 +107,15 @@ export function FenetresDemarrage() {
     fermer()
   }
 
-  const libelle =
-    courante.bouton.libelle ||
-    (courante.bouton.action === "lien"
+  const libelleDe = (b: BoutonFenetre, secondaire = false) =>
+    b.libelle ||
+    (b.action === "lien"
       ? t("app_fenetre_ouvrir")
-      : courante.bouton.action === "mise_a_jour"
+      : b.action === "mise_a_jour"
         ? t("app_fenetre_mettre_a_jour")
-        : t("app_fenetre_ok"))
+        : secondaire
+          ? t("arch_plus_tard")
+          : t("app_fenetre_ok"))
 
   return (
     <div className="confirmation-voile">
@@ -124,13 +134,17 @@ export function FenetresDemarrage() {
             <p key={i}>{p}</p>
           ))}
         <div className="confirmation-actions">
-          {courante.bouton.action !== "fermer" && (
+          {second ? (
+            <button type="button" onClick={() => agir(second)}>
+              {libelleDe(second, true)}
+            </button>
+          ) : premier.action !== "fermer" ? (
             <button type="button" onClick={fermer}>
               {t("app_fenetre_fermer")}
             </button>
-          )}
-          <button type="button" className="principal" autoFocus onClick={agir}>
-            {libelle}
+          ) : null}
+          <button type="button" className="principal" autoFocus onClick={() => agir(premier)}>
+            {libelleDe(premier)}
           </button>
         </div>
       </div>

@@ -21,11 +21,19 @@ export interface MiseAJour {
   message: string | null
 }
 
+export interface BoutonFenetre {
+  libelle: string | null
+  action: "fermer" | "lien" | "mise_a_jour"
+  lien: string | null
+}
+
 export interface FenetreServie {
   id: string
   titre: string
   texte: string
-  bouton: { libelle: string | null; action: "fermer" | "lien" | "mise_a_jour"; lien: string | null }
+  bouton: BoutonFenetre
+  /** Un ou deux boutons (11/12/2026), le premier en tête ; absent d'un serveur plus ancien. */
+  boutons?: BoutonFenetre[]
   frequence: "une_fois" | "chaque_demarrage"
 }
 
