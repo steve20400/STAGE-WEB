@@ -1,0 +1,128 @@
+/* La liste des comptes gardés dans ce navigateur (11/12/2026). */
+
+.comptes-liste {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comptes-ligne {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  padding: 6px 8px 6px 6px;
+}
+
+.comptes-ligne.ouvert {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.comptes-choix {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  border: 0;
+  padding: 6px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.comptes-choix:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .comptes-choix:not(:disabled):hover {
+    background: var(--border-subtle);
+  }
+}
+
+.comptes-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.comptes-texte {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.comptes-nom {
+  font-weight: 600;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comptes-sous {
+  font-size: 0.75rem;
+  color: var(--text-faint);
+}
+
+.comptes-ligne.ouvert .comptes-sous {
+  color: var(--accent);
+}
+
+.comptes-dissocier {
+  flex: none;
+  background: none;
+  border: 1px solid var(--danger-border, #ef444430);
+  color: var(--danger, #ef4444);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .comptes-dissocier:hover {
+    background: var(--danger-dim, #ef444415);
+  }
+}
+
+.comptes-explication {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 16px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.comptes-explication svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.comptes-entete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}

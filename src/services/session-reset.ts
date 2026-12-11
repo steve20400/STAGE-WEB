@@ -25,7 +25,7 @@ import { refermer as refermerSauvegarde } from "./e2ee-sauvegarde"
  * conversations traduites automatiquement et les traductions en cache
  * contiennent, elles, des fragments de messages : donnee de compte sans debat.
  */
-const ACCOUNT_CACHE_KEYS = [
+export const ACCOUNT_CACHE_KEYS = [
   "alanya-contacts-v1",
   // Les noms que le compte précédent avait donnés à SES contacts. Donnée de
   // compte s'il en est : laissée en place, le compte suivant verrait ses
@@ -62,7 +62,7 @@ const ACCOUNT_CACHE_KEYS = [
 ]
 
 /** Marque le compte a qui appartiennent les caches actuellement en place. */
-const CACHE_OWNER_KEY = "alanya-cache-owner-v1"
+export const CACHE_OWNER_KEY = "alanya-cache-owner-v1"
 
 export async function purgeLocalAccountData(): Promise<void> {
   try {
@@ -124,29 +124,5 @@ export async function purgeLocalAccountData(): Promise<void> {
   }
 }
 
-/**
- * Verrou de proprietaire, appele des qu'une session devient active.
- *
- * La purge a la deconnexion ne suffit pas : un onglet ferme sans se
- * deconnecter, un plantage, une session expiree laissent les caches en place.
- * On retient donc a qui ils appartiennent, et on les vide des qu'un autre
- * compte prend la main.
- */
-export async function claimLocalCaches(accountKey: string): Promise<void> {
-  let previous: string | null = null
-  try {
-    previous = localStorage.getItem(CACHE_OWNER_KEY)
-  } catch {
-    return
-  }
-
-  if (previous && previous !== accountKey) {
-    await purgeLocalAccountData()
-  }
-
-  try {
-    localStorage.setItem(CACHE_OWNER_KEY, accountKey)
-  } catch {
-    // stockage inaccessible : la purge a quand meme eu lieu
-  }
-}
+// Le verrou de propriétaire est devenu `prendreLaMain` (comptes-navigateur.ts,
+// 11/12/2026) : il RANGE les données d'un compte gardé au lieu de les effacer.

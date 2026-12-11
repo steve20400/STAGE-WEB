@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../../src/components/auth-provider"
-import { lireSerrures } from "../../src/services/e2ee-sauvegarde"
-import { conversationsChiffrees } from "../../src/services/e2ee-fil"
 import { ThemeToggle } from "../../src/components/theme-toggle"
 import { ActiveCallFloating } from "../../src/components/active-call-floating"
 import { RepondeurRetour } from "../../src/components/repondeur-retour"
@@ -244,6 +242,20 @@ const Icons = {
       <path d="M16 8l4-4m0 0h-3m3 0v3" />
     </svg>
   ),
+  ChangerCompte: () => (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M16 3l4 4-4 4M20 7H9M8 21l-4-4 4-4M4 17h11" />
+    </svg>
+  ),
   Logout: () => (
     <svg
       width="16"
@@ -375,32 +387,18 @@ function Sidebar({ onClose, collapsed = false, onToggleCollapse }: SidebarProps)
   }
 
   /**
-   * 🐛 SE DÉCONNECTER DÉTRUISAIT L'HISTORIQUE CHIFFRÉ, EN SILENCE.
+   * SE DÉCONNECTER GARDE LE COMPTE DANS CE NAVIGATEUR (11/12/2026).
    *
-   * Signalé le 23/09/2026 : « je me déconnecte, je me reconnecte, tous les
-   * messages sont vides ». Trois décisions correctes s'additionnaient — le
-   * coffre est effacé, le cache est purgé, les enveloppes sont acquittées —
-   * et personne ne prévenait.
+   * L'avertissement « vos messages chiffrés seront perdus » n'a plus lieu
+   * d'être ici : rien n'est perdu, tout est rangé avec le compte et revient à
+   * sa prochaine connexion. Il reste sur « Dissocier », qui, lui, efface.
    *
-   * ⚠️ ON AVERTIT, ON N'EMPÊCHE PAS. La déconnexion est un geste de sécurité :
-   * quelqu'un qui veut quitter un poste partagé doit pouvoir le faire tout de
-   * suite. On donne l'information et le choix, pas un refus.
-   *
-   * ⚠️ SEULEMENT S'IL Y A QUELQUE CHOSE À PERDRE : pas de conversation
-   * chiffrée, ou une sauvegarde déjà en place, et on ne dit rien. Un
-   * avertissement qui s'affiche à tout le monde à chaque fois cesse d'être lu.
+   * ⚠️ UN RECHARGEMENT COMPLET, et non une navigation : l'état en mémoire du
+   * chiffrement repart de zéro pour le compte suivant.
    */
   async function handleLogout() {
-    const chiffrees = conversationsChiffrees()
-    if (chiffrees > 0) {
-      const serrures = await lireSerrures().catch(() => [])
-      if (serrures.length === 0) {
-        const continuer = window.confirm(t("e2ee_sauv_avert_deconnexion"))
-        if (!continuer) return
-      }
-    }
     await logout()
-    navigate("/login", { replace: true })
+    window.location.assign(`${import.meta.env.BASE_URL}login`)
   }
 
   return (
@@ -577,6 +575,17 @@ function Sidebar({ onClose, collapsed = false, onToggleCollapse }: SidebarProps)
               <div className="sb-user-name">{user.name}</div>
               <div className="sb-user-status">{user.status}</div>
             </div>
+            <button
+              className="sb-logout"
+              onClick={(e) => {
+                e.stopPropagation()
+                navigate("/settings?section=comptes")
+              }}
+              aria-label={t("cn_changer")}
+              title={t("cn_changer")}
+            >
+              <Icons.ChangerCompte />
+            </button>
             <button
               className="sb-logout"
               onClick={(e) => {

@@ -12,6 +12,9 @@ import {
 import { consommeMessageDeconnexion } from "../../../src/data/session-message"
 import "./login-page.css"
 import { EnTetePublic, PiedPublic } from "../../../src/components/cadre-public"
+import { ExplicationComptes, initiales, ListeComptes, useComptes } from "../../../src/components/comptes-liste"
+import { AvatarCircle } from "../../../src/components/avatar-circle"
+import { comptesPlein, MAXIMUM_COMPTES, retirerCompte, type CompteGarde } from "../../../src/services/comptes-navigateur"
 
 function isNumberLikeIdentifier(value: string) {
   const compact = value.trim().replace(/\s+/g, "")
@@ -64,9 +67,50 @@ export default function LoginPage() {
    */
   const [messageDeconnexion] = useState(() => consommeMessageDeconnexion())
 
+  /*
+   * LES COMPTES GARDÉS DANS CE NAVIGATEUR (11/12/2026). S'il y en a, la page
+   * les propose d'abord ; en choisir un ne demande que son mot de passe.
+   * `?compte=<clé>` arrive des Paramètres (« changer de compte ») avec le compte
+   * déjà choisi ; `?autre=1`, avec le formulaire vide (« ajouter un compte »).
+   */
+  const comptes = useComptes()
+  const [choisi, setChoisi] = useState<CompteGarde | null>(() => {
+    const cle = new URLSearchParams(location.search).get("compte")
+    return comptes.find((c) => c.cle === cle) ?? null
+  })
+  const [autre, setAutre] = useState(() => new URLSearchParams(location.search).get("autre") === "1")
+  const montrerListe = !defiId && !choisi && !autre && comptes.length > 0
+
+  const choisir = (c: CompteGarde) => {
+    setChoisi(c)
+    setPwd("")
+    setError("")
+  }
+
+  const revenirALaListe = () => {
+    setChoisi(null)
+    setAutre(false)
+    setPwd("")
+    setError("")
+  }
+
+  const utiliserUnAutre = () => {
+    if (comptesPlein()) {
+      setError(t("cn_plein", { n: String(MAXIMUM_COMPTES) }))
+      return
+    }
+    setAutre(true)
+    setError("")
+  }
+
+  const dissocier = async (c: CompteGarde) => {
+    if (!window.confirm(`${t("cn_dissoc_q", { nom: c.nom })}\n\n${t("cn_dissoc_corps")}`)) return
+    await retirerCompte(c.cle)
+  }
+
   const canSubmit = useMemo(() => {
-    return isValidIdentifier(phone) && pwd.length >= 4
-  }, [phone, pwd])
+    return (choisi ? true : isValidIdentifier(phone)) && pwd.length >= 4
+  }, [choisi, phone, pwd])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -82,7 +126,7 @@ export default function LoginPage() {
       if (defiId) {
         await loginAvecCode(defiId, code, pwd)
       } else {
-        await login({ phone: normalizeIdentifier(phone), password: pwd })
+        await login({ phone: choisi ? choisi.numero : normalizeIdentifier(phone), password: pwd })
       }
       // L'historique chiffré revient d'abord, sur sa propre page, avec sa
       // progression ; elle mène ensuite là où l'on voulait aller.
@@ -137,8 +181,8 @@ export default function LoginPage() {
       <div className="right-panel">
         <form className="form-card" onSubmit={handleSubmit}>
           <div className="form-pretitle">{t("login_pretitle")}</div>
-          <h2 className="form-title">{t("login_back")}</h2>
-          <p className="form-subtitle">{t("login_subtitle")}</p>
+          <h2 className="form-title">{montrerListe ? t("cn_titre") : t("login_back")}</h2>
+          <p className="form-subtitle">{montrerListe ? t("cn_deconnecte") : t("login_subtitle")}</p>
 
           {/* Sans ce bandeau, quelqu'un ejecte parce que son compte vient
               d'etre ouvert ailleurs retrouve l'ecran de connexion sans la
@@ -215,8 +259,37 @@ export default function LoginPage() {
                 </button>
               </p>
             </>
+          ) : montrerListe ? (
+            <>
+              <ListeComptes comptes={comptes} onChoisir={choisir} onDissocier={dissocier} />
+              <button type="button" className="btn-submit" onClick={utiliserUnAutre}>
+                {t("cn_autre")}
+              </button>
+              <p className="signup-txt">
+                {t("no_account")}{" "}
+                <Link to="/signup" className="signup-link">
+                  {t("create_account")}
+                </Link>
+              </p>
+              <ExplicationComptes />
+            </>
           ) : (
           <>
+          {choisi ? (
+            <div className="comptes-entete">
+              <AvatarCircle
+                avatar={choisi.avatar}
+                initials={initiales(choisi.nom)}
+                className="comptes-avatar"
+              />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 600 }}>{choisi.nom}</div>
+                <div style={{ fontSize: "0.75rem", color: "var(--text-faint)" }}>
+                  {t("cn_mdp_de", { nom: choisi.nom })}
+                </div>
+              </div>
+            </div>
+          ) : (
           <div className="field">
             <input
               id="phone"
@@ -232,10 +305,12 @@ export default function LoginPage() {
             />
             <label htmlFor="phone">{t("email_or_id")}</label>
           </div>
+          )}
 
           <div className="field">
             <input
               id="password"
+              autoFocus={Boolean(choisi)}
               type={showPwd ? "text" : "password"}
               placeholder=" "
               value={pwd}
@@ -271,12 +346,21 @@ export default function LoginPage() {
             )}
           </button>
 
+          {comptes.length > 0 ? (
+            <p className="signup-txt">
+              <button type="button" className="forgot-link" onClick={revenirALaListe}
+                style={{ background: "none", border: 0, cursor: "pointer" }}>
+                {choisi ? t("cn_choisir") : t("cn_titre")}
+              </button>
+            </p>
+          ) : (
           <p className="signup-txt">
             {t("no_account")}{" "}
             <Link to="/signup" className="signup-link">
               {t("create_account")}
             </Link>
           </p>
+          )}
           </>
           )}
         </form>

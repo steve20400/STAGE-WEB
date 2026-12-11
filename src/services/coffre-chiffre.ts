@@ -468,3 +468,64 @@ export async function viderCoffre(): Promise<void> {
   ouverture = null
   generationConnue = null
 }
+
+/* ══════════════════ COMPTES GARDÉS DANS CE NAVIGATEUR ══════════════════ */
+
+/**
+ * Le contenu du coffre tel qu'il est sur le disque, pour le ranger avec son
+ * compte (comptes multiples, 11/12/2026 — voir `comptes-navigateur.ts`).
+ *
+ * 🔴 LA CLÉ DU COFFRE VOYAGE TELLE QUELLE, NON EXTRACTIBLE : un `CryptoKey` se
+ * recopie d'une base IndexedDB à l'autre par le clonage du navigateur, sans
+ * que sa matière passe jamais par le JavaScript. Les secrets restent chiffrés
+ * par elle. Rien de ce qui sort d'ici n'est en clair.
+ *
+ * ⚠️ REFERME D'ABORD : les écritures en file sont attendues, et la copie en
+ * mémoire est détachée — le compte qui part ne doit plus rien écrire.
+ */
+export async function exporterCoffre(): Promise<{
+  cle: [IDBValidKey, unknown][]
+  secrets: unknown[]
+}> {
+  await refermerCoffre()
+  const db = await ouvrirBase()
+  try {
+    const tx = db.transaction([MAGASIN_CLE, MAGASIN_SECRETS], "readonly")
+    const [cles, valeurs, secrets] = await Promise.all([
+      promesse(tx.objectStore(MAGASIN_CLE).getAllKeys()),
+      promesse(tx.objectStore(MAGASIN_CLE).getAll()),
+      promesse(tx.objectStore(MAGASIN_SECRETS).getAll()),
+    ])
+    return { cle: cles.map((k, i) => [k, valeurs[i]]), secrets }
+  } finally {
+    db.close()
+  }
+}
+
+/**
+ * Remet en place un coffre rangé par [exporterCoffre], à la place de l'actuel.
+ * Le prochain `ouvrirCoffre()` le recharge en mémoire.
+ */
+export async function importerCoffre(contenu: {
+  cle: [IDBValidKey, unknown][]
+  secrets: unknown[]
+}): Promise<void> {
+  await refermerCoffre()
+  const db = await ouvrirBase()
+  try {
+    const tx = db.transaction([MAGASIN_CLE, MAGASIN_SECRETS], "readwrite")
+    const magCle = tx.objectStore(MAGASIN_CLE)
+    const magSecrets = tx.objectStore(MAGASIN_SECRETS)
+    // ⚠️ SANS `await` ENTRE LES DEUX : les requêtes d'une transaction passent
+    // dans l'ordre où elles sont faites, et attendre pourrait la laisser se
+    // refermer avant les écritures.
+    await Promise.all([
+      promesse(magCle.clear()),
+      promesse(magSecrets.clear()),
+      ...contenu.cle.map(([k, v]) => promesse(magCle.put(v, k))),
+      ...contenu.secrets.map((v) => promesse(magSecrets.put(v))),
+    ])
+  } finally {
+    db.close()
+  }
+}

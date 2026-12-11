@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -39,7 +40,8 @@ import { chiffrerGroupesPrets } from "../services/e2ee-groupe-admin"
 import { releverEtRanger } from "../services/e2ee-releve"
 import { MESSAGE_EVICTION, poseMessageDeconnexion } from "../data/session-message"
 import { surSessionFermee } from "../lib/api-client"
-import { claimLocalCaches, purgeLocalAccountData } from "../services/session-reset"
+import { purgeLocalAccountData, CACHE_OWNER_KEY } from "../services/session-reset"
+import { prendreLaMain, rangerCompte, retirerCompte, estGarde } from "../services/comptes-navigateur"
 import { oublierCetAppareil, preparerCetAppareil } from "../services/e2ee-service"
 import {
   refermer as refermerSauvegarde,
@@ -88,7 +90,13 @@ interface AuthContextValue {
   registerWithoutEmail: (
     draft: Omit<RegistrationDraft, "email">,
   ) => Promise<{ user: SessionUser; idRecuperation: string }>
+  /** Se déconnecter : le compte RESTE dans ce navigateur (11/12/2026). */
   logout: () => Promise<void>
+  /**
+   * « Dissocier » le compte ouvert : il QUITTE ce navigateur — identité de
+   * chiffrement retirée du serveur, données effacées, retiré de la liste.
+   */
+  quitterCeNavigateur: () => Promise<void>
   logoutEverywhere: () => Promise<void>
   updateUser: (user: SessionUser) => void
   deleteAccount: (password: string) => Promise<void>
@@ -138,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Un onglet ferme sans se deconnecter, un plantage ou une session expiree
         // laissent les caches en place : le verrou de proprietaire rattrape ces
         // cas-la, que la purge de la deconnexion ne peut pas couvrir.
-        await claimLocalCaches(accountKey(restoredUser))
+        await prendreLaMain(accountKey(restoredUser), restoredUser)
         if (!isMounted) return
         saveSessionUser(restoredUser)
         setUser(restoredUser)
@@ -347,7 +355,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     messagerie = true,
   ) => {
     const nextUser = storeAuthenticatedSession(session)
-    await claimLocalCaches(accountKey(nextUser))
+    await prendreLaMain(accountKey(nextUser), nextUser)
     saveSessionUser(nextUser)
     setUser(nextUser)
     setIsReady(true)
@@ -408,7 +416,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (draft: RegistrationDraft, otp: string) => {
     const nextUser = storeAuthenticatedSession(await completeRegistration(draft, otp))
-    await claimLocalCaches(accountKey(nextUser))
+    await prendreLaMain(accountKey(nextUser), nextUser)
     saveSessionUser(nextUser)
     setUser(nextUser)
     setIsReady(true)
@@ -450,7 +458,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (draft: Omit<RegistrationDraft, "email">) => {
       const { session, idRecuperation } = await registerSansEmail(draft)
       const nextUser = storeAuthenticatedSession(session)
-      await claimLocalCaches(accountKey(nextUser))
+      await prendreLaMain(accountKey(nextUser), nextUser)
       saveSessionUser(nextUser)
       setUser(nextUser)
       setIsReady(true)
@@ -467,6 +475,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   /**
+   * Le rangement ou la purge lancés par la dernière sortie de session : la
+   * déconnexion l'attend avant de rendre la main (voir `logout`).
+   */
+  const sortieEnCours = useRef<Promise<void>>(Promise.resolve())
+
+  /**
    * Quitte la session localement, et immediatement : temps reel coupe, jetons et
    * profil effaces, caches du compte purges. Renvoie les jetons retires du
    * stockage, dont les appels d'adieu au serveur ont besoin.
@@ -476,7 +490,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * visuellement connecte pendant tout ce temps, la socket continuait de
    * recevoir, et rien ne bornait l'attente.
    */
-  const leaveSessionLocally = useCallback(() => {
+  const leaveSessionLocally = useCallback((garder = false) => {
+    // Le propriétaire des données en place, lu AVANT la purge qui l'efface.
+    let proprietaire: string | null = null
+    try {
+      proprietaire = localStorage.getItem(CACHE_OWNER_KEY)
+    } catch {
+      /* stockage inaccessible */
+    }
     const tokens = { accessToken: loadSessionToken(), refreshToken: loadRefreshToken() }
 
     disconnectRealtime()
@@ -488,7 +509,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Sans cette purge, le compte suivant qui se connecte dans ce navigateur voit
     // les conversations, messages et contacts du precedent, servis par le chemin
     // cache-first.
-    void purgeLocalAccountData()
+    /*
+     * 🔴 GARDÉ : LES DONNÉES DU COMPTE SONT RANGÉES, PAS EFFACÉES (11/12/2026).
+     * Elles reviennent à sa prochaine connexion ; le compte suivant n'en voit
+     * rien. Sinon — compte qui quitte ce navigateur, ou qui n'y était pas
+     * gardé — on efface comme avant, et il sort de la liste.
+     */
+    sortieEnCours.current =
+      garder && proprietaire && estGarde(proprietaire)
+        ? rangerCompte(proprietaire)
+        : (async () => {
+            await purgeLocalAccountData()
+            if (!garder && proprietaire) await retirerCompte(proprietaire)
+          })()
 
     return tokens
   }, [])
@@ -550,8 +583,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      */
     await viderSauvegarde().catch(() => undefined)
     refermerSauvegarde()
+    /*
+     * 🔴 L'IDENTITÉ DE CHIFFREMENT RESTE PUBLIÉE (11/12/2026) : le compte reste
+     * dans ce navigateur, et les messages reçus entre-temps se déchiffreront à
+     * son retour. La retirer, c'est « Dissocier » (`quitterCeNavigateur`).
+     */
+    notifyServerOfDeparture(leaveSessionLocally(true), revokeSession)
+    await sortieEnCours.current
+  }, [leaveSessionLocally, notifyServerOfDeparture])
+
+  const quitterCeNavigateur = useCallback(async () => {
+    await viderSauvegarde().catch(() => undefined)
+    refermerSauvegarde()
     await oublierCetAppareil()
-    notifyServerOfDeparture(leaveSessionLocally(), revokeSession)
+    notifyServerOfDeparture(leaveSessionLocally(false), revokeSession)
+    await sortieEnCours.current
   }, [leaveSessionLocally, notifyServerOfDeparture])
 
   // Deconnexion a distance : une autre session du compte a revoque un appareil.
@@ -601,7 +647,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await viderSauvegarde().catch(() => undefined)
     refermerSauvegarde()
     await oublierCetAppareil()
-    notifyServerOfDeparture(leaveSessionLocally(), logoutAllSessions)
+    // « Partout » : le compte quitte aussi ce navigateur.
+    notifyServerOfDeparture(leaveSessionLocally(false), logoutAllSessions)
+    await sortieEnCours.current
   }, [leaveSessionLocally, notifyServerOfDeparture])
 
   const updateUser = useCallback((nextUser: SessionUser) => {
@@ -627,7 +675,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         deletePrototypeAccount(currentUser.phone)
       }
       // Le compte n'existe plus : ses caches locaux ne doivent pas lui survivre.
-      leaveSessionLocally()
+      leaveSessionLocally(false)
+      await sortieEnCours.current
     },
     [leaveSessionLocally, user]
   )
@@ -644,6 +693,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       registerWithoutEmail,
       logout,
+      quitterCeNavigateur,
       logoutEverywhere,
       updateUser,
       deleteAccount,
@@ -657,6 +707,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginDeveloppeurAvecCode,
       logout,
       logoutEverywhere,
+      quitterCeNavigateur,
       register,
       registerWithoutEmail,
       updateUser,
