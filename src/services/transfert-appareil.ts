@@ -21,6 +21,7 @@ import { envoyerMediaChiffre } from "./e2ee-media-envoi"
 import { ouvrirMediaChiffre } from "./e2ee-media-ouverture"
 import { estChiffree, etatConnu, lireEtatE2ee } from "./e2ee-fil"
 import { resolveMediaUrl, uploadMedia } from "./media-service"
+import { apiRequest } from "../lib/api-client"
 import { sendChatMessage } from "./messages-service"
 
 /** Le transfert de ce message vers ce fil doit-il passer par l'appareil ? */
@@ -47,6 +48,16 @@ function aUnMedia(m: ChatMessageMock): boolean {
  * Renvoie `m` dans `cible`, depuis le contenu en clair de ce navigateur.
  * Lève en cas d'échec : l'appelant le dit.
  */
+/** Une nouvelle entrée pour le même fichier chiffré, ou `null` si le serveur refuse. */
+async function reprendreMedia(id: string): Promise<string | null> {
+  try {
+    const r = await apiRequest<{ id?: string }>(`/api/media/${encodeURIComponent(id)}/reprise`, { method: "POST" })
+    return typeof r.id === "string" ? r.id : null
+  } catch {
+    return null
+  }
+}
+
 export async function transfererDepuisLAppareil(m: ChatMessageMock, cible: string): Promise<void> {
   const texte = m.content ?? ""
 
@@ -69,6 +80,19 @@ export async function transfererDepuisLAppareil(m: ChatMessageMock, cible: strin
   const dureeMs = d?.dureeMs ?? m.durationMs ?? undefined
 
   if (await filChiffre(cible)) {
+    /*
+     * 🔁 PAR RÉFÉRENCE (11/12/2026, décision du user) : source ET cible
+     * chiffrées → le serveur crée une nouvelle entrée qui désigne LE MÊME
+     * fichier chiffré (`/api/media/:id/reprise`), et le message part avec la
+     * même clé. Aucun octet n'est renvoyé : une vidéo de 100 Mo transférée à
+     * trois discussions coûtait 300 Mo d'envoi, elle coûte quelques Ko.
+     * Refus (vue unique, accès, ancien serveur…) : le chemin habituel.
+     */
+    const reprise = d && !d.sensible ? await reprendreMedia(d.id) : null
+    if (d && reprise) {
+      await envoyerMediaChiffre(cible, fichier, { nom, mime, dureeMs, legende: texte, pret: { ...d, id: reprise } })
+      return
+    }
     await envoyerMediaChiffre(cible, fichier, { nom, mime, dureeMs, legende: texte })
     return
   }
