@@ -613,7 +613,15 @@ export async function envoyerDansGroupe(
       },
     )
   } catch (err) {
-    if (codeErreur(err) === "VERSION_PERIMEE") throw new CleGroupeAbsente()
+    if (codeErreur(err) === "VERSION_PERIMEE") {
+      /*
+       * Périmée parce qu'un membre est parti, ou qu'un arrivant attend sa clé
+       * (11/12/2026) : le rattrapage tire la nouvelle version si personne ne
+       * l'a encore fait. La tentative suivante de l'envoi la prendra.
+       */
+      void rattraper(convId, true)
+      throw new CleGroupeAbsente()
+    }
     throw err
   }
 }
@@ -646,7 +654,15 @@ export async function modifierDansGroupe(
     const date = r.editedAt ? new Date(r.editedAt) : null
     return date && !Number.isNaN(date.getTime()) ? date : null
   } catch (err) {
-    if (codeErreur(err) === "VERSION_PERIMEE") throw new CleGroupeAbsente()
+    if (codeErreur(err) === "VERSION_PERIMEE") {
+      /*
+       * Périmée parce qu'un membre est parti, ou qu'un arrivant attend sa clé
+       * (11/12/2026) : le rattrapage tire la nouvelle version si personne ne
+       * l'a encore fait. La tentative suivante de l'envoi la prendra.
+       */
+      void rattraper(convId, true)
+      throw new CleGroupeAbsente()
+    }
     throw err
   }
 }
