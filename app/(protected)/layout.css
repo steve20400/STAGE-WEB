@@ -1004,3 +1004,39 @@
     bottom: calc(var(--barre-nav-espace) + 4px + 56px + 12px) !important;
   }
 }
+
+/* « Cet appel est enregistre » : en haut au centre, au-dessus de tout. */
+.call-room-root .mention-enregistrement,
+.active-call-floating .mention-enregistrement {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.active-call-floating .mention-enregistrement {
+  top: 8px;
+  width: max-content;
+  padding: 4px 10px;
+  font-size: 0.6875rem;
+}
+
+.mention-enregistrement .point {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff5a52;
+}

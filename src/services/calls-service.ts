@@ -330,11 +330,12 @@ export interface AcceptCallResult {
   groupName: string | null
   activeParticipants: Array<{ userId: string; displayName: string }>
   /**
-   * L'agent est-il autorise a enregistrer cet appel ? Calcule par le serveur
-   * depuis `center.enregistrement` — le client ne fait qu'obeir. Absent chez un
-   * serveur anterieur : traite comme faux.
+   * Cet appel est-il a enregistrer, APRES l'annonce aux deux personnes
+   * (12/12/2026) ? Calcule par le serveur depuis `center.enregistrement` — le
+   * client ne fait qu'obeir. Absent chez un serveur anterieur : traite comme
+   * faux. Voir `annonce-enregistrement.ts`.
    */
-  enregistrer?: boolean
+  enregistrementAAnnoncer?: boolean
   /** Entreprise destinataire de l'enregistrement, ou null. */
   enregistrementCompanyId?: number | null
   /** Le moteur de l'appel, `mesh` ou `sfu` (07/11/2026). Absent : mesh. */

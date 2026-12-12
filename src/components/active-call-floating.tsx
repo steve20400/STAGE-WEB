@@ -125,6 +125,13 @@ export function ActiveCallFloating() {
         />
       ))}
 
+      {call.appelEnregistre && (
+        <div className="mention-enregistrement" role="status">
+          <span className="point" aria-hidden="true" />
+          {t("call_recorded_notice")}
+        </div>
+      )}
+
       <div className="active-call-content">
         {/* Au-dela du seuil, la grille prend la place : le rendu a un seul flux
             n'affichait que le premier et perdait tous les autres. */}

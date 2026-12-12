@@ -25,6 +25,13 @@ import {
   enregistrementEnCours,
 } from "./enregistrement-appel"
 import {
+  brancherAnnonce,
+  demanderAnnonce,
+  oublierAnnonce,
+  prevoirEnregistrement,
+  surAnnonceEnregistrement,
+} from "./annonce-enregistrement"
+import {
   acceptCallRest,
   callbackCallRest,
   endCallRest,
@@ -364,6 +371,8 @@ export interface CallManagerState {
    * participants designent la meme personne.
    */
   partageParPeerId: string | null
+  /** « Cet appel est enregistre » : montre aux deux personnes (12/12/2026). */
+  appelEnregistre: boolean
   /** Une liaison au moins est degradee : « Connexion faible » (31/10/2026). */
   connexionFaible: boolean
   /** Les pairs qui ont coupe leur camera : leur avatar a la place de l'image. */
@@ -1384,6 +1393,7 @@ function initialState(): CallManagerState {
     partageParMoi: false,
     peersMuted: {},
     partageParPeerId: null,
+    appelEnregistre: false,
     connexionFaible: false,
     camerasCoupees: [],
   }
@@ -2484,7 +2494,20 @@ function publishRemoteStreams() {
   // Le flux distant apparait ICI, apres le decrochage : seul moment fiable pour
   // brancher la voix du correspondant sur un enregistrement deja demarre.
   brancherVoixDistanteSiPossible()
+  // La conversation est etablie : le moment d'annoncer l'enregistrement.
+  if (Object.keys(streams).length > 0) demanderAnnonce()
 }
+
+brancherAnnonce({
+  afficher: (visible) => setState({ appelEnregistre: visible }),
+  appelActif: () => state.activeCallId,
+  sortie: () => state.sortieAudioId,
+  demarrer: (callId, companyId) => {
+    if (!state.localStream || !demarrerEnregistrement(callId, companyId, state.localStream)) return false
+    brancherVoixDistanteSiPossible()
+    return true
+  },
+})
 
 /**
  * Branche la voix du correspondant sur l'enregistrement en cours, si sa piste
@@ -2934,6 +2957,7 @@ function clearCall(markEnded: boolean) {
   // premier `await`, donc avant que `stopMesh` ne coupe les pistes juste apres.
   // Volontairement NON attendu : le depot se poursuit seul, l'appel est fini.
   void arreterEtDeposer()
+  oublierAnnonce()
   stopMesh()
   stopOutgoingRingtone()
   stopIncomingRingtone()
@@ -2998,6 +3022,7 @@ async function onPeerJoined(userId: string, displayName: string | null) {
   // En 1-a-1 cet evenement est le decrochage de l'appele, et c'est donc
   // l'appelant qui offre — le chemin direct, celui qui a toujours marche.
   await connectToPeer(userId, true)
+  demanderAnnonce(true)
   if (state.activeCallId) await flushBufferedSignals(state.activeCallId)
 }
 
@@ -3414,6 +3439,11 @@ async function handleServerEvent(event: CallServerEvent) {
     } else {
       bufferSignal(callId, from, signal)
     }
+    return
+  }
+
+  if (event.type === "call_recording") {
+    await surAnnonceEnregistrement(String(event.callId ?? ""), String(event.action ?? ""))
     return
   }
 
@@ -4272,14 +4302,12 @@ export async function acceptIncomingCall(): Promise<string | null> {
   // en est prevenu a la connexion (voir `envoyerEtatCamera` plus haut).
   if (cameraCoupee && state.camOn) toggleCamera()
 
-  // Enregistrement de l'appel si, et seulement si, le SERVEUR l'a autorise.
-  // Sans entreprise de destination, le depot ne pourrait aboutir : on ne
-  // demarre pas. La voix distante n'existe pas encore (negociation en cours) ;
-  // `publishRemoteStreams` la branchera des qu'elle apparait.
-  if (result.enregistrer && result.enregistrementCompanyId != null && localStream) {
-    if (demarrerEnregistrement(incoming.callId, result.enregistrementCompanyId, localStream)) {
-      brancherVoixDistanteSiPossible()
-    }
+  // Appel a enregistrer si, et seulement si, le SERVEUR l'a autorise — et pas
+  // avant d'avoir ete annonce aux deux personnes : `publishRemoteStreams`
+  // demandera l'annonce des que la conversation sera etablie. Sans entreprise
+  // de destination, le depot ne pourrait aboutir : on ne prevoit rien.
+  if (result.enregistrementAAnnoncer && result.enregistrementCompanyId != null) {
+    prevoirEnregistrement(incoming.callId, result.enregistrementCompanyId)
   }
 
   for (const participant of result.activeParticipants ?? []) {

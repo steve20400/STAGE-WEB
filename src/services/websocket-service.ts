@@ -823,6 +823,9 @@ const CALL_EVENT_TYPES = new Set([
    * part.
    */
   "repondeur_direct",
+  // L'annonce de l'enregistrement (12/12/2026) : sans cette ligne, personne ne
+  // confirme, et l'appel n'est pas enregistre.
+  "call_recording",
   "queue_rating_available",
 ])
 
@@ -1132,6 +1135,14 @@ export function sendMeetingMute(meetingId: number, toUserId: string, media: "aud
 }
 
 /** Diffuse un changement d'etat d'appel (joined / left / rejected / ended...). */
+/**
+ * L'annonce « Cet appel est enregistre » : `annonce` (l'agent la demande),
+ * `recu` (affichee et jouee ici), `fin`. Voir `annonce-enregistrement.ts`.
+ */
+export function sendCallRecording(callId: string, action: "annonce" | "recu" | "fin") {
+  sendRaw({ type: "call_recording", callId, action })
+}
+
 export function sendCallState(
   callId: string,
   state: string,

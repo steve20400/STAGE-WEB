@@ -455,6 +455,15 @@ export default function CallRoomPage() {
           )}
         </div>
 
+        {/* L'enregistrement se dit pendant tout l'appel, commandes visibles ou
+            non (12/12/2026). */}
+        {call.appelEnregistre && callState === "active" && (
+          <div className="mention-enregistrement" role="status">
+            <span className="point" aria-hidden="true" />
+            {t("call_recorded_notice")}
+          </div>
+        )}
+
         <div className="room-content">
           <div className="room-top">
             <div className="room-top-left">
@@ -485,7 +494,7 @@ export default function CallRoomPage() {
               </button>
 
               <div className="call-type-pill">
-                {callState === "active" && <div className="rec-dot" />}
+                {callState === "active" && <div className="status-dot-live" />}
                 {isVideo ? (
                   <svg
                     width="13"

@@ -15,8 +15,9 @@ import { deposerEnregistrementAppel } from "./calls-service"
  * decrochage ; la DISTANTE n'arrive qu'apres la negociation WebRTC (`ontrack`).
  * D'ou [attacherVoixDistante], appele quand le flux distant apparait.
  *
- * ⚠️ **AUCUNE ANNONCE AU CORRESPONDANT** — decision explicite du user
- * (20/08/2026). Rien n'est joue ni affiche de son cote.
+ * 🔴 **JAMAIS AVANT L'ANNONCE** (decision du user, 12/12/2026, qui remplace
+ * celle du 20/08/2026) : appele seulement quand l'autre personne a ete prevenue,
+ * par la mention et le message vocal — voir `annonce-enregistrement.ts`.
  *
  * ⚠️ **DURABILITÉ.** Le depot est retente en memoire (l'onglet reste vivant
  * pendant et apres l'appel), et `cleEnvoi` le rend idempotent. On ne replique
