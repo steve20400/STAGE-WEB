@@ -1,3 +1,4 @@
+import { publicAsset } from "../lib/asset-url"
 import { langueInitiale } from "../i18n"
 import { appliquerSortie } from "./audio-output"
 import { sendCallRecording } from "./websocket-service"
@@ -84,7 +85,11 @@ function arreterRelance() {
 /** Joue le message. Vrai s'il a ete entendu jusqu'au bout. */
 async function direAnnonce(): Promise<boolean> {
   const langue = langueInitiale() === "fr" ? "fr" : "en"
-  const audio = new Audio(`/sounds/annonce_enregistrement_${langue}.mp3`)
+  // Chemin passe par publicAsset() et jamais ecrit en dur : un chemin absolu
+  // pointe sur la racine du domaine, ce qui ne vaut que tant que
+  // l'application y est servie. C'est ce qui avait rendu TOUTES les sonneries
+  // muettes du temps de /webapp/ (voir src/lib/asset-url.ts).
+  const audio = new Audio(publicAsset(`sounds/annonce_enregistrement_${langue}.mp3`))
   appliquerSortie(audio, liens?.sortie() ?? null)
   try {
     await new Promise<void>((resolve, reject) => {
