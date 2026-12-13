@@ -6130,6 +6130,15 @@ export default function ChatRoomPage() {
   const [peerPresence, setPeerPresence] = useState<boolean | null>(null)
   const [lastPeerActivity, setLastPeerActivity] = useState<number | null>(null)
   /**
+   * DERNIERE ACTIVITE DU CORRESPONDANT, en millisecondes, ou `null`.
+   *
+   * Sert a ecrire « vu il y a 20 min » sous son nom quand il n'est pas la. Le
+   * web laissait cette ligne VIDE, alors que le mobile l'affiche depuis
+   * toujours (`_lastSeenLabel` de `chat_screen.dart`) et que l'API comme le
+   * serveur temps reel envoient la date. Ajoutee le 13/12/2026.
+   */
+  const [peerLastSeen, setPeerLastSeen] = useState<number | null>(null)
+  /**
    * JUSQU'OU CHAQUE MEMBRE A LU, en millisecondes.
    *
    * Sert au compteur « N lu » des groupes. Le choix du compteur plutot que des
@@ -6727,6 +6736,13 @@ export default function ChatRoomPage() {
     // un false peut aussi signifier "presence masquee", auquel cas le repli sur
     // l'activite reelle reste plus juste.
     if (!chat?.isGroup && chat?.online) setPeerPresence(true)
+    // Et sa derniere connexion, pour avoir quelque chose a ecrire tout de
+    // suite si elle est absente — sans attendre une trame temps reel.
+    if (!chat?.isGroup && peerUserId) {
+      const vuA = chat?.membersInfo?.find((membre) => membre.id === peerUserId)?.lastSeen
+      const quand = typeof vuA === "string" ? Date.parse(vuA) : NaN
+      if (Number.isFinite(quand)) setPeerLastSeen(quand)
+    }
 
     /*
      * LA SONNETTE DES FILS CHIFFRES.
@@ -7003,6 +7019,9 @@ export default function ChatRoomPage() {
       if (event.userId !== peerUserId) return
       setPeerPresence(event.isOnline)
       if (event.isOnline) setLastPeerActivity(Date.now())
+      // Le serveur ne joint `lastSeen` qu'aux absents : c'est exactement
+      // l'instant ou l'ecran doit passer de « en ligne » a « vu il y a… ».
+      else if (event.lastSeen !== null) setPeerLastSeen(event.lastSeen)
     })
 
     // Vue unique ouverte ou effacee : la pastille suit. « Ouverte » ne vaut que
@@ -7113,6 +7132,23 @@ export default function ChatRoomPage() {
     // plus récents que le dernier connu (au lieu de tout recharger).
     const unsubscribeConnected = subscribeToWsConnected(() => {
       if (cancelled) return
+      /*
+       * 🔴 ON OUBLIE LA PRESENCE QU'ON CROYAIT CONNAITRE (13/12/2026).
+       *
+       * `peerPresence` ne passait JAMAIS de vrai a faux tout seul : seule une
+       * trame `presence: 0` pouvait l'eteindre. Or si le correspondant est
+       * parti pendant que NOTRE socket etait tombee, cette trame est partie
+       * dans le vide — un evenement temps reel n'est jamais rejoue. « En
+       * ligne » restait donc affiche pour le reste de la session, et le repli
+       * sur l'activite recente, qui expire au bout de 2 minutes, n'etait meme
+       * plus consulte (`peerPresence ?? repli` court-circuite des que la
+       * valeur de gauche existe).
+       *
+       * `null` remet « je ne sais pas » : le repli redevient actif, et le
+       * serveur redit la verite dans la foulee — son instantane de reconnexion
+       * annonce desormais AUSSI les absents.
+       */
+      setPeerPresence(null)
       void refreshMessages().catch(() => undefined)
       void markChatAsRead(chatId)
     })
@@ -7439,18 +7475,36 @@ export default function ChatRoomPage() {
     if (body.scrollTop <= OLDER_LOAD_THRESHOLD_PX) void loadOlderMessages()
   }
 
-  // Reevalue la presence toutes les 30 s (pour faire expirer le "En ligne").
+  // Reevalue la presence toutes les 30 s : pour faire expirer le "En ligne",
+  // et pour que « vu il y a 5 min » devienne « vu il y a 6 min » sans qu'il
+  // faille rouvrir la conversation.
   useEffect(() => {
-    if (lastPeerActivity === null) return
+    if (lastPeerActivity === null && peerLastSeen === null) return
     const id = setInterval(() => setPresenceTick((t) => t + 1), 30_000)
     return () => clearInterval(id)
-  }, [lastPeerActivity])
+  }, [lastPeerActivity, peerLastSeen])
 
   // Presence du serveur si on l'a recue ; sinon "En ligne" sur activite reelle
   // (message, frappe, lecture) dans les 2 dernieres minutes.
   void presenceTick
   const peerOnline =
     peerPresence ?? (lastPeerActivity !== null && Date.now() - lastPeerActivity < 2 * 60 * 1000)
+  /*
+   * « vu il y a… » — MEMES SEUILS ET MEMES MOTS QUE LE MOBILE
+   * (`_lastSeenLabel` de `chat_screen.dart`) : les deux applications doivent
+   * dire exactement la meme chose de la meme personne, sinon c'est l'une des
+   * deux qu'on croit cassee.
+   */
+  const libellePresence = ((): string | null => {
+    if (peerOnline || peerLastSeen === null) return null
+    const minutes = Math.floor((Date.now() - peerLastSeen) / 60_000)
+    if (minutes < 0) return null
+    if (minutes < 1) return t("presence_just_now")
+    if (minutes < 60) return t("presence_min", { n: minutes })
+    const heures = Math.floor(minutes / 60)
+    if (heures < 24) return t("presence_hour", { n: heures })
+    return t("presence_day", { n: Math.floor(heures / 24) })
+  })()
 
   // Envoi automatique lors d'un clic sur un bouton interactif
   const sendQuickReplyText = useCallback(async (buttonTitle: string, replyToMsg?: Message) => {
@@ -9348,7 +9402,7 @@ export default function ChatRoomPage() {
               ? (libelleFrappe ?? sousTitreGroupe)
               : peerOnline
                 ? t("online")
-                : " "}
+                : (libellePresence ?? " ")}
           </div>
         </div>
 

@@ -74,6 +74,16 @@ export interface ConversationMock {
     role?: string
     /** Photo de profil. Absente = on retombe sur les initiales. */
     avatarUrl?: string | null
+    /** 0/1 — deja masque a 0 par le serveur si la personne cache sa presence. */
+    isOnline?: number
+    /**
+     * Derniere activite du membre, ISO-8601, ou null.
+     *
+     * L'API l'envoie par membre depuis longtemps ; le web ne la DECLARAIT pas,
+     * et ne pouvait donc pas ecrire « vu il y a 20 min » sous un nom. Ajoutee
+     * le 13/12/2026, en meme temps que l'affichage.
+     */
+    lastSeen?: string | null
   }>
   isPinned?: boolean
   /**
@@ -103,6 +113,16 @@ export interface ChatInfoMock {
     role?: string
     /** Photo de profil. Absente = on retombe sur les initiales. */
     avatarUrl?: string | null
+    /** 0/1 — deja masque a 0 par le serveur si la personne cache sa presence. */
+    isOnline?: number
+    /**
+     * Derniere activite du membre, ISO-8601, ou null.
+     *
+     * L'API l'envoie par membre depuis longtemps ; le web ne la DECLARAIT pas,
+     * et ne pouvait donc pas ecrire « vu il y a 20 min » sous un nom. Ajoutee
+     * le 13/12/2026, en meme temps que l'affichage.
+     */
+    lastSeen?: string | null
   }>
   typing?: boolean
   /** Verrou pose par un appareil de mon compte, ou null. Voir ConversationMock. */

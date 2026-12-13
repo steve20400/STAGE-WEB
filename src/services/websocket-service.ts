@@ -658,19 +658,38 @@ export function publishTyping(conversationId: string, isTyping: boolean) {
 export interface PresenceEvent {
   userId: string
   isOnline: boolean
+  /**
+   * Derniere activite connue, en millisecondes, ou `null`.
+   *
+   * Le serveur ne la joint qu'aux ABSENTS — elle n'a pas de sens pour quelqu'un
+   * qui est la. C'est elle qui permet d'ecrire « vu il y a 20 min » plutot que
+   * de laisser l'en-tete vide, comme le fait le mobile depuis toujours.
+   */
+  lastSeen: number | null
 }
 
 /**
  * S'abonne aux changements de presence. Le serveur temps reel diffuse
- * { type: "presence", userId, isOnline } a la connexion/deconnexion d'un
- * contact, et envoie un instantane des contacts en ligne a l'ouverture.
+ * { type: "presence", userId, isOnline, lastSeen } a la connexion/deconnexion
+ * d'un contact.
+ *
+ * A L'OUVERTURE DE LA SOCKET il envoie un instantane de TOUS les
+ * interlocuteurs visibles, les absents compris (13/12/2026). Avant cette date
+ * il n'annoncait que les presents, et une pastille verte periemee n'etait donc
+ * jamais contredite : la deconnexion du pair avait ete diffusee pendant que
+ * notre propre socket etait tombee, et un evenement n'est jamais rejoue.
  */
 export function subscribeToPresence(handler: (event: PresenceEvent) => void): () => void {
   return addListener((event) => {
     if (event.type !== "presence") return
     const userId = String(event.userId ?? "")
     if (!userId) return
-    handler({ userId, isOnline: Number(event.isOnline) === 1 || event.isOnline === true })
+    const brut = typeof event.lastSeen === "string" ? Date.parse(event.lastSeen) : NaN
+    handler({
+      userId,
+      isOnline: Number(event.isOnline) === 1 || event.isOnline === true,
+      lastSeen: Number.isFinite(brut) ? brut : null,
+    })
   })
 }
 

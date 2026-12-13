@@ -19,6 +19,10 @@ interface BackendContact {
     pseudo: string | null
     avatarUrl?: string | null
     statusMsg?: string | null
+    /** 0/1, deja masque a 0 par le serveur si la personne cache sa presence. */
+    isOnline?: number
+    /** Derniere activite, ISO-8601, ou null. Masquee de meme. */
+    lastSeen?: string | null
   }
 }
 
@@ -44,7 +48,20 @@ function toFrontContact(c: BackendContact): Contact {
     name,
     initials: toInitials(name),
     color: pickColor(c.id),
-    online: false, // pas d'info de presence via REST sur ce backend
+    /*
+     * 🔴 LA PASTILLE VERTE ETAIT DU CODE MORT (corrige le 13/12/2026).
+     *
+     * `false` etait ecrit EN DUR ici, au motif qu'il n'y avait « pas d'info de
+     * presence via REST ». C'etait vrai, et plus personne ne l'a reverifie :
+     * l'ecran Contacts et « Nouvelle discussion » affichent tous deux un point
+     * vert conditionne par ce champ, qui ne pouvait donc JAMAIS apparaitre —
+     * meme en face de quelqu'un de reellement connecte.
+     *
+     * `GET /api/contacts` porte la presence depuis le 13/12/2026, avec la meme
+     * regle de confidentialite que les conversations : le serveur renvoie deja
+     * 0 pour qui masque sa presence, ce n'est pas au client d'y veiller.
+     */
+    online: c.user.isOnline === 1,
     email: "",
     // Le champ "phone" du front porte le numero Alanya.
     phone: c.user.publicNumber,
