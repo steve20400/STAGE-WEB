@@ -247,7 +247,12 @@ export function CartesContact({
               <IconeTelephone />
             </span>
             <div className="cic-texte">
-              <span className="cic-label">{t("phone")}</span>
+              {/* Ce n'est PAS un numero de telephone : c'est l'Alanya ID,
+                  que l'application nomme ainsi partout ailleurs. L'etiquette
+                  « Telephone » promettait un numero composable sur un reseau
+                  classique. La cle a ete renommee le 13/12/2026 pour qu'on ne
+                  puisse plus la reutiliser par erreur. */}
+              <span className="cic-label">{t("ci_alanya_id")}</span>
               <span className="cic-valeur cic-numero">{formatAlanyaNumber(alanyaId)}</span>
             </div>
             <button type="button" className="cic-action" onClick={() => void copier()} aria-label={t("number_copied")}>
