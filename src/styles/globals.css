@@ -800,6 +800,41 @@ body {
   line-height: 1;
 }
 
+/* Les lignes d'un message : retours a la ligne, puces, numeros, citations
+   (14/12/2026). Decoupage dans `src/lib/lignes-message.ts`. */
+.msg-lignes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg-ligne {
+  display: block;
+}
+.msg-ligne-puce {
+  padding-left: 1.1em;
+}
+.msg-ligne-numero {
+  padding-left: 1.7em;
+}
+.msg-marque {
+  display: inline-block;
+}
+.msg-ligne-puce > .msg-marque {
+  width: 1.1em;
+  margin-left: -1.1em;
+}
+/* Un grand numero (« 100. ») pousse le texte au lieu de se faire couper. */
+.msg-ligne-numero > .msg-marque {
+  min-width: 1.7em;
+  margin-left: -1.7em;
+  padding-right: 0.3em;
+  box-sizing: border-box;
+}
+.msg-ligne-citation {
+  border-left: 3px solid color-mix(in srgb, currentColor 45%, transparent);
+  padding-left: 0.6em;
+  margin-block: 2px;
+}
+
 /*
  * ══════════════ LES THÈMES DU MOBILE : BLANC, NUIT, NOIR (05/12/2026) ══════════════
  *

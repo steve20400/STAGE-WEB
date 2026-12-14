@@ -145,6 +145,12 @@ import { langueInitiale, traduire, useTranslation } from "../../../../src/i18n"
 import { appareilCourantId } from "../../../../src/services/appareils-service"
 import { composerMessageSysteme } from "../../../../src/i18n/messages-systeme"
 import { TexteForme } from "../../../../src/components/texte-forme"
+import {
+  clavierTactile,
+  decouperLignes,
+  gererFrappeListe,
+  puceApresEspace,
+} from "../../../../src/lib/lignes-message"
 import { MediaChiffre, MediaChiffreIndisponible, TuileChiffree } from "./media-chiffre"
 import { ouvrirMediaChiffre } from "../../../../src/services/e2ee-media-ouverture"
 import { envoyerMediaChiffre } from "../../../../src/services/e2ee-media-envoi"
@@ -1342,12 +1348,46 @@ function libelleCollectifDansTexte(msg: Message): string | null {
   return null
 }
 
-function TexteAvecMentions({
+function TexteAvecMentions(props: Parameters<typeof LigneAvecMentions>[0]) {
+  /*
+   * 🐛 LES RETOURS A LA LIGNE DISPARAISSAIENT (signale le 14/12/2026) : ils
+   * etaient bien envoyes et gardes, mais une bulle HTML les affiche comme une
+   * simple espace. `.msg-lignes` les rend, et les listes ont leurs puces.
+   */
+  const blocs = decouperLignes(props.text)
+  if (blocs.length === 1 && blocs[0].genre === "texte") {
+    return (
+      <span className="msg-lignes">
+        <LigneAvecMentions {...props} />
+      </span>
+    )
+  }
+  // La carte du lien ne se montre qu'une fois, pour la premiere adresse.
+  const avecLien = blocs.findIndex((b) => b.texte.search(URL_REGEX) >= 0)
+  return (
+    <span className="msg-lignes">
+      {blocs.map((b, i) => {
+        // Une ligne vide en fin de bloc ne s'affiche que suivie d'une autre.
+        const texte = b.genre === "texte" && /(^|\n)$/.test(b.texte) ? `${b.texte}\n` : b.texte
+        return (
+          <span key={i} className={`msg-ligne msg-ligne-${b.genre}`}>
+            {b.genre === "puce" && <span className="msg-marque">•</span>}
+            {b.genre === "numero" && <span className="msg-marque">{b.numero}</span>}
+            <LigneAvecMentions {...props} text={texte} sansCarte={i !== avecLien} />
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+function LigneAvecMentions({
   text,
   mentions,
   isMe,
   onOuvrirMention,
   libelleTous,
+  sansCarte,
 }: {
   text: string
   mentions: Array<{ userId: string; libelle: string }>
@@ -1361,6 +1401,8 @@ function TexteAvecMentions({
    * groupe » d'une personne, sans ajouter un second mecanisme de decoupage.
    */
   libelleTous?: string | null
+  /** Ne pas montrer la carte du lien : un autre bloc du message la porte. */
+  sansCarte?: boolean
 }) {
   // La mention collective entre dans le MEME decoupage que les nominatives :
   // un second mecanisme finirait par diverger — l'un couperait ce que l'autre
@@ -1388,11 +1430,11 @@ function TexteAvecMentions({
       }
     }
     if (index < 0) {
-      parts.push(<RichText key={cle++} text={reste} isMe={isMe} />)
+      parts.push(<RichText key={cle++} text={reste} isMe={isMe} sansCarte={sansCarte} />)
       break
     }
     if (index > 0) {
-      parts.push(<RichText key={cle++} text={reste.slice(0, index)} isMe={isMe} />)
+      parts.push(<RichText key={cle++} text={reste.slice(0, index)} isMe={isMe} sansCarte={sansCarte} />)
     }
     /*
      * UNE MENTION EST UN RACCOURCI, pas une decoration.
@@ -1436,7 +1478,15 @@ function TexteAvecMentions({
   return <>{parts}</>
 }
 
-function RichText({ text, isMe }: { text: string; isMe: boolean }) {
+function RichText({
+  text,
+  isMe,
+  sansCarte,
+}: {
+  text: string
+  isMe: boolean
+  sansCarte?: boolean
+}) {
   const urls = text.match(URL_REGEX) || []
   // La mise en forme s'applique aux morceaux de TEXTE, jamais aux liens : un
   // `_` dans une adresse ne doit pas la couper en italique.
@@ -1477,7 +1527,7 @@ function RichText({ text, isMe }: { text: string; isMe: boolean }) {
   return (
     <>
       {parts}
-      {domain && (
+      {domain && !sansCarte && (
         <a
           href={urls[0]}
           target="_blank"
@@ -3407,7 +3457,13 @@ function MediaComposer({
           value={current.caption}
           onChange={(e) => onCaptionChange(index, e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.nativeEvent.isComposing) return
+            const aLaLigne = e.shiftKey || clavierTactile()
+            if (gererFrappeListe(e.currentTarget, e.key, aLaLigne)) {
+              e.preventDefault()
+              return
+            }
+            if (e.key === "Enter" && !aLaLigne) {
               e.preventDefault()
               onSend()
             }
@@ -3497,6 +3553,8 @@ function isVoiceNote(msg: Message): boolean {
  * la fenêtre ni de la taille du texte choisie par le lecteur.
  */
 const SEUIL_TEXTE_LONG = 420
+/** Et au-dela de ce nombre de lignes : peu de texte peut faire une bulle immense. */
+const SEUIL_LIGNES_LONG = 14
 
 /**
  * UN LONG MESSAGE SE REPLIE, AVEC « LIRE LA SUITE ».
@@ -5734,7 +5792,10 @@ function MessageBubble({
                     a l'affichage. */}
                   {msg.content && msg.type !== "contact" && msg.type !== "location" && msg.type !== "sticker" && !msg.boutons?.length && (
                     <TexteRepliable
-                      long={(msg.content?.length ?? 0) > SEUIL_TEXTE_LONG}
+                      long={
+                        (msg.content?.length ?? 0) > SEUIL_TEXTE_LONG ||
+                        (msg.content?.split("\n").length ?? 0) > SEUIL_LIGNES_LONG
+                      }
                       style={
                         msg.type === "image"
                           ? { display: "block", padding: "6px 8px 4px" }
@@ -7912,7 +7973,8 @@ export default function ChatRoomPage() {
     [chatId, error, replyTo, t]
   )
 
-  // Touche Entree = envoi (Shift+Entree = saut de ligne)
+  // Touche Entree = envoi ; Maj+Entree = saut de ligne, qui continue la liste en
+  // cours. Sur un clavier tactile, Entree va a la ligne : voir `clavierTactile`.
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Ctrl/Cmd + B, I, U : les raccourcis de tout traitement de texte, mappés
     // sur les marqueurs du mobile. Barré et manuscrit restent à la barre.
@@ -7924,7 +7986,14 @@ export default function ChatRoomPage() {
         return
       }
     }
-    if (e.key === "Enter" && !e.shiftKey) {
+    // Un clavier chinois valide son mot par Entree : ce n'est pas un envoi.
+    if (e.nativeEvent.isComposing) return
+    const aLaLigne = e.shiftKey || clavierTactile()
+    if (gererFrappeListe(e.currentTarget, e.key, aLaLigne)) {
+      e.preventDefault()
+      return
+    }
+    if (e.key === "Enter" && !aLaLigne) {
       e.preventDefault()
       sendMessage()
     }
@@ -8162,6 +8231,7 @@ export default function ChatRoomPage() {
     // autant que l'ecran montre des maintenant ce qui sera reellement envoye.
     const valeur = e.target.value.slice(0, LONGUEUR_MAX_CONTENU)
     setInput(valeur)
+    puceApresEspace(e.target, e.nativeEvent)
     majRequeteMention(valeur, e.target.selectionStart ?? valeur.length)
     e.target.style.height = "auto"
     e.target.style.height = e.target.scrollHeight + "px"
