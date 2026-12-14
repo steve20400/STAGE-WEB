@@ -9519,8 +9519,11 @@ export default function ChatRoomPage() {
               les boutons d'appel disparaissent aussi (voir plus haut), et le
               serveur ne fait meme pas sonner ce poste. Il suit le fil en
               lecture, et retrouve tous ses droits quand le detenteur rend la
-              main. */}
-          {!verrou.parUnAutre && (
+              main.
+
+              Réservé aux comptes d'entreprise (14/12/2026). Celui qui a la
+              main garde toujours le bouton, pour pouvoir la rendre. */}
+          {!verrou.parUnAutre && (verrou.parMoi || chat?.reservable === true) && (
             <button
               className={`action-btn${verrou.parMoi ? " action-btn-on" : ""}`}
               aria-label={verrou.parMoi ? t("release_hand") : t("reserve_conversation")}

@@ -126,6 +126,8 @@ interface BackendConversation {
   traductionAuto?: boolean | null
   /** Verrou pose par un appareil du compte courant, ou null. */
   lock?: { appareilId: number; detenteur: string | null; expiresAt: string } | null
+  /** Ce compte peut réserver (rattaché à une entreprise, 14/12/2026). */
+  reservable?: boolean
   updatedAt?: string
 }
 
@@ -263,6 +265,7 @@ function toFrontConversation(c: BackendConversation): ConversationListItem {
     membersInfo: c.members,
     avatar: c.avatarUrl ?? null,
     lock: c.lock ?? null,
+    reservable: c.reservable === true,
     isArchived: c.isArchived === true,
   }
 }
@@ -314,6 +317,7 @@ export async function fetchChatConversations(): Promise<ConversationListItem[]> 
         // est un attribut de la conversation. Un second magasin serait une
         // deuxieme source de verite a garder d'accord avec la premiere.
         lock: c.lock ?? null,
+        reservable: c.reservable === true,
         updatedAt: c.updatedAt ? new Date(c.updatedAt).getTime() : Date.now(),
       }))
     )

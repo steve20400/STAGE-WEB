@@ -94,6 +94,11 @@ export interface ConversationMock {
    * precisement ce qu'on veut voir avant de cliquer.
    */
   lock?: { appareilId: number; detenteur: string | null; expiresAt: string } | null
+  /**
+   * Ce compte peut-il réserver une conversation ? Seulement s'il est rattaché
+   * à une entreprise (14/12/2026). Absent chez un serveur plus ancien.
+   */
+  reservable?: boolean
   /** Photo de profil de l'interlocuteur (data-URL miniature ou URL). */
   avatar?: string | null
 }
@@ -127,6 +132,8 @@ export interface ChatInfoMock {
   typing?: boolean
   /** Verrou pose par un appareil de mon compte, ou null. Voir ConversationMock. */
   lock?: { appareilId: number; detenteur: string | null; expiresAt: string } | null
+  /** Voir ConversationMock. */
+  reservable?: boolean
 }
 
 /**
