@@ -1,6 +1,7 @@
 import { clearAllData } from "../indexedDB/messageRepository"
 import { viderCoffre } from "./coffre-chiffre"
 import { refermer as refermerSauvegarde } from "./e2ee-sauvegarde"
+import { oublierPublicites } from "./publicites-service"
 
 /**
  * Efface les traces locales d'un compte : caches de lecture rapide et donnees
@@ -85,6 +86,17 @@ export async function purgeLocalAccountData(): Promise<void> {
   } catch {
     // idem
   }
+
+  /*
+   * LES PUBLICITÉS PARTENT AVEC LE COMPTE (18/12/2026).
+   *
+   * Pas par propreté : la liste est CIBLÉE par compte — le serveur n'envoie
+   * que celles qui visent cette personne-là. Gardée en mémoire après une
+   * déconnexion, elle montrerait au compte suivant, dans le même onglet, une
+   * publicité choisie pour le précédent. Et ses « déjà vues » feraient sauter
+   * à ce nouveau venu la seule que l'annonceur a payée pour lui.
+   */
+  oublierPublicites()
 
   /*
    * 🔴 LE COFFRE DE CHIFFREMENT PART AVEC LE COMPTE.

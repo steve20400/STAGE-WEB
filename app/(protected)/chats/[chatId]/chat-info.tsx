@@ -43,6 +43,7 @@ import {
   useTranslation,
 } from "../../../../src/i18n"
 import { avatarDisplaySrc } from "../../../../src/lib/avatar"
+import EncartPublicite from "./encart-publicite"
 import {
   bloquer,
   debloquer,
@@ -774,6 +775,17 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
         </div>
 
         <div className="cip-body">
+          {/*
+            LA PUBLICITÉ, EN PREMIER (18/12/2026, demande du user). Elle prend
+            les deux tiers de la hauteur ; les informations restent dessous et
+            se rejoignent en faisant défiler. Au bout de la durée fixée par la
+            console, elle s'en va et elles reprennent toute la place.
+
+            ⚠️ ELLE NE DOIT RIEN POUVOIR CASSER ICI : sans publicité à montrer,
+            sans réseau, ou avec un média illisible, le composant ne rend rien
+            du tout et ce panneau est exactement celui d'avant.
+          */}
+          <EncartPublicite />
           <div className="cip-hero">
             <div className="cip-hero-fond">
             <AvatarCircle
