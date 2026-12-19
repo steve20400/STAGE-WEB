@@ -125,3 +125,24 @@ export const api = {
 
   journal: (enseigneId: string) => apiRequest<Journal>(`/api/developer/logs?${parametre(enseigneId)}`),
 }
+
+/** Le résultat d'un essai : la réponse exacte de l'API, et sa durée. */
+export interface ResultatEssai {
+  statut: number
+  corps: unknown
+  dureeMs: number
+}
+
+/** Le testeur de la console : une requête de l'API au nom d'une enseigne, sans clé. */
+export function essaiApi(enseigneId: string, route: string, corps: unknown) {
+  return apiRequest<ResultatEssai>("/api/developer/essai", { method: "POST", body: { enseigneId, route, corps } })
+}
+
+export function essaiFichier(enseigneId: string, fichier: File) {
+  const form = new FormData()
+  form.append("enseigneId", enseigneId)
+  form.append("route", "media")
+  form.append("messaging_product", "alanya")
+  form.append("file", fichier, fichier.name)
+  return apiRequest<ResultatEssai>("/api/developer/essai", { method: "POST", body: form })
+}

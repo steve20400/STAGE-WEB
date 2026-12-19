@@ -1,0 +1,153 @@
+/* Le testeur de l'API (19/12/2026). Couleurs : jetons de la console. */
+.dev-testeur {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dev-testeur-avertissement {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--dev-border);
+  border-left: 3px solid var(--dev-accent);
+  border-radius: 8px;
+  background: var(--dev-bg-card);
+  color: var(--dev-text-secondary);
+  font-size: 0.875rem;
+}
+.dev-testeur-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+@media (max-width: 1000px) {
+  .dev-testeur-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dev-testeur-requete,
+.dev-testeur-reponse {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--dev-border);
+  border-radius: 12px;
+  background: var(--dev-bg-card);
+}
+.dev-testeur-libelle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--dev-text-primary);
+}
+.dev-testeur-code-titre {
+  margin-top: 8px;
+}
+.dev-testeur select,
+.dev-testeur-corps {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--dev-border);
+  border-radius: 8px;
+  background: var(--dev-bg-page);
+  color: var(--dev-text-primary);
+  font: inherit;
+}
+.dev-testeur-corps {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.dev-testeur-corps.invalide {
+  border-color: var(--danger, #c0392b);
+}
+.dev-testeur-route {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dev-testeur-fichier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: var(--dev-text-secondary);
+}
+.dev-testeur-aide,
+.dev-testeur-erreur {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--danger, #c0392b);
+}
+.dev-testeur-vide,
+.dev-testeur-duree {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--dev-text-secondary);
+}
+.dev-testeur-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dev-testeur-envoyer,
+.dev-testeur-secondaire {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dev-testeur-envoyer {
+  border: 0;
+  background: var(--dev-accent);
+  color: #fff;
+}
+.dev-testeur-envoyer:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.dev-testeur-secondaire {
+  align-self: flex-start;
+  border: 1px solid var(--dev-border);
+  background: transparent;
+  color: var(--dev-text-primary);
+}
+.dev-testeur-statut {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Le statut se lit au mot, pas seulement à la couleur. */
+.dev-testeur-pastille {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+.dev-testeur-pastille.ok {
+  color: var(--success, #1e8449);
+}
+.dev-testeur-pastille.ko {
+  color: var(--danger, #c0392b);
+}
+.dev-testeur-json {
+  margin: 0;
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--dev-bg-page);
+  border: 1px solid var(--dev-border);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

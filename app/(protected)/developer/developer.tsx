@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react"
 import { useDeveloperTab } from "./developer-layout"
 import CreationEnseigne from "./creation-enseigne"
 import Documentation from "./documentation"
+import Testeur from "./testeur"
 import {
   api,
   messageErreur,
@@ -333,6 +334,7 @@ export default function DeveloperPage() {
             {activeTab === "dashboard" && "Tableau de bord"}
             {activeTab === "enseignes" && "Mes enseignes"}
             {activeTab === "keys" && "Clés d'API"}
+            {activeTab === "testeur" && "Tester l'API"}
             {activeTab === "logs" && "Journal des appels"}
             {activeTab === "webhooks" && "Webhook"}
             {activeTab === "docs" && "Documentation"}
@@ -750,6 +752,12 @@ export default function DeveloperPage() {
       )}
 
       {/* 6. DOCUMENTATION */}
+      {activeTab === "testeur" && enseigne && (
+        <div className="dev-panel-box">
+          <Testeur key={enseigne.id} enseigneId={enseigne.id} numeroEnseigne={enseigne.numero} />
+        </div>
+      )}
+
       {activeTab === "docs" && (
         <div className="dev-panel-box">
           <Documentation numeroEnseigne={enseigne?.numero} />
