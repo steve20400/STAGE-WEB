@@ -754,7 +754,14 @@ export default function DeveloperPage() {
       {/* 6. DOCUMENTATION */}
       {activeTab === "testeur" && enseigne && (
         <div className="dev-panel-box">
-          <Testeur key={enseigne.id} enseigneId={enseigne.id} numeroEnseigne={enseigne.numero} />
+          <Testeur
+            key={enseigne.id}
+            enseigneId={enseigne.id}
+            numeroEnseigne={enseigne.numero}
+            enseignes={etat?.enseignes ?? []}
+            onChoisirEnseigne={setEnseigneId}
+            onOnglet={setActiveTab}
+          />
         </div>
       )}
 

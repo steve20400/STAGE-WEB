@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { useAuth } from "../../../src/components/auth-provider"
 import { DeuxEtapesRequises } from "../../../src/services/auth-api"
 import { ThemeToggle } from "../../../src/components/theme-toggle"
+import { useThemeDeveloppeur } from "../../../src/components/theme-developpeur"
 import { isValidAlanyaNumber, normalizeAlanyaNumber } from "../../../src/lib/alanya-number"
 import "./auth.css"
 
@@ -40,6 +41,7 @@ function identifiantValide(valeur: string): boolean {
 export default function DeveloperAuthPage() {
   const navigate = useNavigate()
   const { user, isAuthenticated, logout, loginDeveloppeur, loginDeveloppeurAvecCode } = useAuth()
+  useThemeDeveloppeur()
 
   const [etape, setEtape] = useState<Etape>("choix")
   const [identifiant, setIdentifiant] = useState("")

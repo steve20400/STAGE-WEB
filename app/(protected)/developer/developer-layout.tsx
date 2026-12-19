@@ -1,6 +1,7 @@
 import React, { useState, createContext, useContext, useEffect } from "react"
 import { useAuth } from "../../../src/components/auth-provider"
 import { ThemeToggle } from "../../../src/components/theme-toggle"
+import { useThemeDeveloppeur } from "../../../src/components/theme-developpeur"
 import { useNavigate } from "react-router-dom"
 import "./developer-layout.css"
 
@@ -32,6 +33,7 @@ export default function DeveloperLayout({ children }: { children: React.ReactNod
   const [activeTab, setActiveTab] = useState<DeveloperTab>("dashboard")
   /** Le tiroir de navigation, sous 900 px de large (20/11/2026). */
   const [menuOuvert, setMenuOuvert] = useState(false)
+  useThemeDeveloppeur()
 
   // Échap referme le tiroir, comme celui de l'application.
   useEffect(() => {

@@ -1,301 +1,228 @@
 /*
- * Le testeur de l'API (19/12/2026), disposé comme l'explorateur de Meta.
- * Couleurs : jetons de la console ; le code est sur fond sombre, comme chez Meta.
+ * Le testeur de l'API (19/12/2026), sur le modèle de la page « Configuration
+ * de l'API » de WhatsApp : des étapes numérotées. Le code est sur fond
+ * sombre, comme chez Meta.
  */
-.explo {
+.config {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  max-width: 1280px;
 }
-.explo-barre {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-}
-.explo-methode {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--dev-accent);
-  color: #fff;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-.explo-adresse {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--dev-border);
-  border-radius: 8px;
-  background: var(--dev-bg-page);
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.875rem;
+.config .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-}
-.explo-base {
-  padding-left: 12px;
-  color: var(--dev-text-secondary);
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.explo-adresse select {
-  flex: 1;
-  min-width: 0;
-  padding: 9px 8px 9px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--dev-text-primary);
-  font: inherit;
-  font-weight: 600;
-}
-.explo-envoyer,
-.explo-code-bouton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--dev-accent);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.explo-envoyer:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-.explo-code-bouton {
-  padding: 7px 14px;
-  border: 1px solid var(--dev-border);
-  background: transparent;
-  color: var(--dev-text-primary);
-  font-weight: 600;
-}
-.explo-corps {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 250px;
-  gap: 14px;
-}
-.explo-colonnes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
-}
-@media (max-width: 1200px) {
-  .explo-corps {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 900px) {
-  .explo-colonnes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .explo-base {
-    display: none;
-  }
-  .explo-adresse select {
-    padding-left: 12px;
-  }
-}
-.explo-panneau {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border: 1px solid var(--dev-border);
-  border-radius: 10px;
-  background: var(--dev-bg-card);
-  overflow: hidden;
-}
-.explo-panneau-tete,
-.explo-panneau-pied {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  font-size: 0.8125rem;
-}
-.explo-panneau-tete {
-  border-bottom: 1px solid var(--dev-border);
-  font-weight: 700;
-  color: var(--dev-text-primary);
-  min-height: 38px;
-}
-.explo-panneau-pied {
-  border-top: 1px solid var(--dev-border);
-}
-.explo-panneau-tete select {
-  max-width: 60%;
-  padding: 4px 8px;
-  border: 1px solid var(--dev-border);
-  border-radius: 6px;
-  background: var(--dev-bg-page);
-  color: var(--dev-text-primary);
-  font: inherit;
-  font-weight: 500;
-}
-.explo-editeur,
-.explo-sortie pre {
+.config-intro,
+.config-texte {
   margin: 0;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.8125rem;
+  color: var(--dev-text-secondary);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
-.explo-editeur {
-  flex: 1;
-  min-height: 360px;
-  padding: 12px;
-  border: 0;
-  background: var(--dev-bg-page);
-  color: var(--dev-text-primary);
-  resize: vertical;
-  outline: none;
-}
-.explo-editeur.invalide {
-  box-shadow: inset 3px 0 0 var(--danger, #c0392b);
-}
-.explo-sortie {
-  flex: 1;
-  min-height: 360px;
-  max-height: 520px;
-  overflow: auto;
-  padding: 12px;
-  background: var(--dev-bg-page);
-}
-.explo-sortie pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--dev-text-primary);
-}
-.explo-fichier {
+.config-etapes {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 12px;
-  font-size: 0.8125rem;
-  color: var(--dev-text-secondary);
-  min-height: 120px;
-}
-.explo-vide,
-.explo-duree,
-.explo-aide {
+  gap: 0;
   margin: 0;
-  color: var(--dev-text-secondary);
-  font-size: 0.8125rem;
-}
-.explo-etat-ok {
-  color: var(--success, #1e8449);
-}
-.explo-etat-ko {
-  margin: 0;
-  color: var(--danger, #c0392b);
-}
-.explo-lien {
   padding: 0;
-  border: 0;
-  background: none;
-  color: var(--dev-accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  list-style: none;
 }
-.explo-statut {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.config-etape {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 26px;
 }
-/* Le statut se lit au mot, pas seulement à la couleur. */
-.explo-pastille {
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  font-weight: 700;
+/* Le fil qui relie les étapes, comme chez Meta. */
+.config-etape:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 34px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--dev-border);
 }
-.explo-pastille.ok {
-  color: var(--success, #1e8449);
-}
-.explo-pastille.ko {
-  color: var(--danger, #c0392b);
-}
-.explo-cote {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.explo-cote-bloc {
-  padding: 12px;
-  border: 1px solid var(--dev-border);
-  border-radius: 10px;
-  background: var(--dev-bg-card);
-}
-.explo-cote-bloc h4 {
-  margin: 0 0 6px;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--dev-text-secondary);
-}
-.explo-valeur {
-  margin: 0 0 4px;
-  font-family: ui-monospace, Consolas, monospace;
-  font-weight: 700;
-  color: var(--dev-text-primary);
-}
-.explo-alerte {
-  margin: 0;
-  padding: 10px 12px;
-  border-left: 3px solid var(--dev-accent);
-  border-radius: 6px;
-  background: var(--dev-bg-card);
-  color: var(--dev-text-secondary);
-  font-size: 0.8125rem;
-}
-/* La fenêtre « Obtenir le code ». */
-.explo-voile {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
+.config-num {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: rgb(0 0 0 / 0.45);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--dev-accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
 }
-.explo-fenetre {
-  width: min(820px, 100%);
-  max-height: 90vh;
+.config-etape-corps {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  background: var(--dev-bg-card);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
-  overflow: hidden;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 4px;
 }
-.explo-fenetre-tete {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--dev-border);
-}
-.explo-fenetre-tete h4 {
+.config-etape-corps h4 {
   margin: 0;
   font-size: 1rem;
   color: var(--dev-text-primary);
 }
-.explo-fermer {
+.config-numeros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+@media (max-width: 700px) {
+  .config-numeros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.config-champ {
   display: flex;
-  padding: 4px;
-  border: 0;
-  background: none;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.config-champ > span {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--dev-text-primary);
+}
+.config-champ select,
+.config-champ input:not([type="file"]) {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--dev-border);
+  border-radius: 8px;
+  background: var(--dev-bg-page);
+  color: var(--dev-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.config-champ small {
   color: var(--dev-text-secondary);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.config-code {
+  border: 1px solid var(--dev-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--dev-bg-card);
+}
+.config-code {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.config-code .explo-code {
+  flex: 1;
+  min-height: 260px;
+  max-height: 560px;
+}
+/* Étape 3 : les paramètres à gauche, le code à droite (19/12/2026). */
+.config-deux {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 14px;
+}
+@media (max-width: 1100px) {
+  .config-deux {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.config-gauche {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.config-params-tete {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dev-border);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--dev-text-primary);
+}
+.config-params {
+  border: 1px solid var(--dev-border);
+  border-radius: 10px;
+  background: var(--dev-bg-card);
+}
+.config-envoi {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.config-bouton,
+.config-bouton-second {
+  padding: 9px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
   cursor: pointer;
+}
+.config-bouton {
+  border: 0;
+  background: var(--dev-accent);
+  color: #fff;
+}
+.config-bouton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.config-bouton-second {
+  align-self: flex-start;
+  border: 1px solid var(--dev-border);
+  background: var(--dev-bg-card);
+  color: var(--dev-text-primary);
+}
+.config-liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.config-reponse {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--dev-border);
+  border-radius: 10px;
+  background: var(--dev-bg-page);
+}
+.config-reponse-titre {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--dev-text-primary);
+}
+.config-reponse pre {
+  width: 100%;
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--dev-text-primary);
+}
+.explo-params-pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .explo-langages {
   display: flex;
@@ -335,26 +262,135 @@
   line-height: 1.5;
 }
 .explo-copier {
-  position: sticky;
-  float: right;
-  top: 10px;
-  margin: 10px 10px 0 0;
+  flex-shrink: 0;
+  align-self: center;
+  margin-left: auto;
   padding: 5px 12px;
-  border: 1px solid #4b4f56;
+  border: 1px solid var(--dev-border);
   border-radius: 6px;
-  background: #2d3035;
-  color: #e4e6eb;
+  background: var(--dev-bg-page);
+  color: var(--dev-text-primary);
   font: inherit;
   font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.explo-param {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  align-items: start;
+  gap: 6px;
+}
+.explo-param > input[type="checkbox"] {
+  margin-top: 9px;
+  accent-color: var(--dev-accent);
+}
+.explo-param-cle,
+.explo-param-valeur {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--dev-border);
+  border-radius: 6px;
+  background: var(--dev-bg-card);
+  color: var(--dev-text-primary);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.explo-param-cle {
+  font-weight: 600;
+}
+.explo-param-valeur {
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.explo-param-valeur.invalide {
+  border-color: var(--danger, #c0392b);
+  box-shadow: inset 3px 0 0 var(--danger, #c0392b);
+}
+.explo-param.inactif .explo-param-cle,
+.explo-param.inactif .explo-param-valeur {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.explo-param-suppr {
+  display: flex;
+  margin-top: 4px;
+  padding: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--dev-text-secondary);
   cursor: pointer;
 }
-.explo-fenetre-note {
-  margin: 0;
-  padding: 10px 16px;
-  border-top: 1px solid var(--dev-border);
-  font-size: 0.8125rem;
-  color: var(--dev-text-secondary);
+.explo-param-suppr:hover {
+  color: var(--danger, #c0392b);
 }
-.explo-panneau-tete > span:first-child {
-  white-space: nowrap;
+.explo-ajouter {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border: 1px dashed var(--dev-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--dev-accent);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.explo-statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.explo-pastille.ok {
+  color: var(--success, #1e8449);
+}
+.explo-pastille.ko {
+  color: var(--danger, #c0392b);
+}
+.explo-lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dev-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.explo-etat-ok {
+  color: var(--success, #1e8449);
+}
+.explo-etat-ko {
+  margin: 0;
+  color: var(--danger, #c0392b);
+}
+.explo-vide,
+.explo-duree,
+.explo-aide {
+  margin: 0;
+  color: var(--dev-text-secondary);
+  font-size: 0.8125rem;
+}
+.explo-params {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+}
+/* Le statut se lit au mot, pas seulement à la couleur. */
+.explo-pastille {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.8125rem;
+  font-weight: 700;
 }

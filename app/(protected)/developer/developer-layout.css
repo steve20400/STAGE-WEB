@@ -1,5 +1,8 @@
-/* Layout Développeur Autonome — Sidebar Verticale & Arrière-plans Motif Africain Alanya (Optimisé) */
+/* Layout Développeur Autonome — barre latérale verticale, thème Blanc / Noir */
 /*
+ * 19/12/2026 : la console passe au thème Blanc (clair) ou Noir (sombre) du
+ * site, avec le motif de ces thèmes (useThemeDeveloppeur) ; les jetons suivent.
+ *
  * LES COULEURS DE LA CONSOLE SONT CELLES D'ALANYA (20/11/2026). Elle avait sa
  * propre palette (nuit bleu marine, accent bleu ciel) qui ne ressemblait pas au
  * reste de l'application. Chaque variable `--dev-*` renvoie désormais au jeton
@@ -9,6 +12,7 @@
  */
 :root {
   --dev-bg-page: var(--bg-base);
+  /* Le motif du thème Blanc ou Noir (sarcelle sous un voile), 19/12/2026. */
   --dev-bg-image: linear-gradient(var(--motif-overlay), var(--motif-overlay)), var(--motif-image);
   --dev-bg-sidebar: var(--bg-surface);
   --dev-bg-card: var(--bg-surface);
@@ -20,7 +24,7 @@
   --dev-accent-light: var(--accent-dim);
   --dev-menu-active-bg: var(--accent-dim);
   --dev-menu-active-text: var(--accent);
-  --dev-shadow: 0 4px 16px rgb(43 27 18 / 0.08);
+  --dev-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
 }
 
 .dev-layout-root {
@@ -37,7 +41,10 @@
   color: var(--dev-text-primary);
   font-family: "DM Sans", sans-serif;
   transition: background-color 0.25s ease, color 0.25s ease;
-  overflow-x: hidden;
+  /* « clip » et non « hidden » : « hidden » fait de ce bloc un conteneur de
+     défilement, ce qui annulait le « sticky » de la barre latérale ; elle
+     partait avec la page et laissait un grand vide (19/12/2026). */
+  overflow-x: clip;
 }
 
 /* SIDEBAR VERTICALE À GAUCHE */
@@ -260,11 +267,13 @@
     padding-top: calc(16px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-100%);
-    transition: transform 0.25s ease;
-    box-shadow: 16px 0 36px rgb(0 0 0 / 0.2);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
   }
+  /* L'ombre seulement tiroir ouvert : fermé, elle débordait sur le bord
+     gauche de l'écran (19/12/2026). */
   .dev-sidebar.ouvert {
     transform: translateX(0);
+    box-shadow: 16px 0 36px rgb(0 0 0 / 0.2);
   }
   .dev-voile.ouvert {
     display: block;
