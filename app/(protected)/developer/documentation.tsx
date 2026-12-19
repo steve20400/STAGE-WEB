@@ -73,16 +73,17 @@ const CLE_BASH = String.raw`export ALANYA_API_KEY="ak_live_votre_cle"`
 const PREMIER_MESSAGE = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"destinataire": "12345678", "texte": "Bonjour depuis Alanya"}'`
+  -d '{
+    "messaging_product": "alanya",
+    "to": "12345678",
+    "type": "text",
+    "text": { "body": "Bonjour depuis Alanya" }
+  }'`
 
 const REPONSE_MESSAGE = String.raw`{
-  "id": "3f9a1c2e-7b4d-4e8a-9c1f-2d5e6f7a8b9c",
-  "statut": "ENVOYE",
-  "destinataire": "12345678",
-  "conversationId": "8c21d4e0-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
-  "type": "TEXT",
-  "medias": [],
-  "envoyeA": "2026-11-07T14:02:11.482Z"
+  "messaging_product": "alanya",
+  "contacts": [{ "input": "12345678", "alanya_id": "12345678" }],
+  "messages": [{ "id": "3f9a1c2e-7b4d-4e8a-9c1f-2d5e6f7a8b9c", "message_status": "accepted" }]
 }`
 
 const MESSAGE_NODE = String.raw`const reponse = await fetch("https://api.alanya.cloud/api/v1/messages", {
@@ -91,7 +92,12 @@ const MESSAGE_NODE = String.raw`const reponse = await fetch("https://api.alanya.
     "X-Api-Key": process.env.ALANYA_API_KEY,
     "Content-Type": "application/json",
   },
-  body: JSON.stringify({ destinataire: "12345678", texte: "Bonjour depuis Alanya" }),
+  body: JSON.stringify({
+    messaging_product: "alanya",
+    to: "12345678",
+    type: "text",
+    text: { body: "Bonjour depuis Alanya" },
+  }),
 });
 
 if (!reponse.ok) {
@@ -99,7 +105,8 @@ if (!reponse.ok) {
   throw new Error(error.code + " : " + error.message);
 }
 
-const message = await reponse.json();`
+const { messages } = await reponse.json();
+const idMessage = messages[0].id;`
 
 const MESSAGE_PYTHON = String.raw`import os
 import requests
@@ -107,71 +114,123 @@ import requests
 reponse = requests.post(
     "https://api.alanya.cloud/api/v1/messages",
     headers={"X-Api-Key": os.environ["ALANYA_API_KEY"]},
-    json={"destinataire": "12345678", "texte": "Bonjour depuis Alanya"},
+    json={
+        "messaging_product": "alanya",
+        "to": "12345678",
+        "type": "text",
+        "text": {"body": "Bonjour depuis Alanya"},
+    },
     timeout=10,
 )
 reponse.raise_for_status()
-message = reponse.json()`
+id_message = reponse.json()["messages"][0]["id"]`
 
 const MESSAGE_FICHIER = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"destinataire": "12345678", "type": "FILE", "texte": "Votre facture", "mediaIds": ["b7d0a1c2-3e4f-4a5b-8c6d-7e8f9a0b1c2d"]}'`
+  -d '{
+    "to": "12345678",
+    "type": "document",
+    "document": {
+      "id": "b7d0a1c2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+      "caption": "Votre facture",
+      "filename": "facture-0042.pdf"
+    }
+  }'`
 
 const MESSAGE_BOUTONS = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"destinataire": "12345678", "texte": "Confirmez-vous le rendez-vous de demain ?", "options": ["OUI", "NON"]}'`
+  -d '{
+    "to": "12345678",
+    "type": "interactive",
+    "interactive": {
+      "type": "button",
+      "body": { "text": "Confirmez-vous le rendez-vous de demain ?" },
+      "action": {
+        "buttons": [
+          { "type": "reply", "reply": { "id": "oui", "title": "OUI" } },
+          { "type": "reply", "reply": { "id": "non", "title": "NON" } }
+        ]
+      }
+    }
+  }'`
 
 const MESSAGE_POSITION = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"destinataire": "12345678", "type": "LOCATION", "texte": "{\"v\":1,\"lat\":3.848,\"lon\":11.502,\"nom\":\"Agence de Yaoundé\"}"}'`
+  -d '{
+    "to": "12345678",
+    "type": "location",
+    "location": { "latitude": 3.848, "longitude": 11.502, "name": "Agence de Yaoundé", "address": "Avenue Kennedy" }
+  }'`
+
+const MESSAGE_CONTACT = String.raw`curl -X POST https://api.alanya.cloud/api/v1/messages \
+  -H "X-Api-Key: $ALANYA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "12345678",
+    "type": "contacts",
+    "contacts": [
+      { "name": { "formatted_name": "Service client" }, "phones": [{ "phone": "+237691234567", "wa_id": "87654321" }] }
+    ]
+  }'`
 
 const TELEVERSER = String.raw`curl -X POST https://api.alanya.cloud/api/v1/media \
   -H "X-Api-Key: $ALANYA_API_KEY" \
+  -F "messaging_product=alanya" \
   -F "file=@facture.pdf"`
 
-const REPONSE_TELEVERSER = String.raw`{
-  "id": "b7d0a1c2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
-  "url": "/api/media/b7d0a1c2-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
-  "nomFichier": "facture.pdf",
-  "typeMime": "application/pdf",
-  "octets": 48213,
-  "dureeMs": null
-}`
+const REPONSE_TELEVERSER = String.raw`{ "id": "b7d0a1c2-3e4f-4a5b-8c6d-7e8f9a0b1c2d" }`
 
 const ENVOYER_CODE = String.raw`curl -X POST https://api.alanya.cloud/api/v1/verifications \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"finalite": "AUTH_2FA", "destination": "client@exemple.com", "canal": "EMAIL", "langue": "fr"}'`
+  -d '{"purpose": "auth_2fa", "to": "client@exemple.com", "channel": "email", "language": "fr"}'`
 
 const REPONSE_ENVOYER_CODE = String.raw`{
+  "messaging_product": "alanya",
   "id": "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b",
-  "finalite": "AUTH_2FA",
-  "canal": "EMAIL",
-  "destination": "client@exemple.com",
-  "expireA": "2026-11-07T14:07:11.000Z",
-  "livraison": "REMIS"
+  "purpose": "auth_2fa",
+  "channel": "email",
+  "to": "client@exemple.com",
+  "expiration_timestamp": "1797682363",
+  "delivery_status": "delivered"
 }`
 
 const VERIFIER_CODE = String.raw`curl -X POST https://api.alanya.cloud/api/v1/verifications/check \
   -H "X-Api-Key: $ALANYA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"finalite": "AUTH_2FA", "destination": "client@exemple.com", "code": "042518"}'`
+  -d '{"purpose": "auth_2fa", "to": "client@exemple.com", "code": "042518"}'`
 
-const REPONSE_CODE_BON = String.raw`{ "verifie": true }`
+const REPONSE_CODE_BON = String.raw`{ "messaging_product": "alanya", "verified": true }`
 
-const REPONSE_CODE_REFUSE = String.raw`{ "verifie": false, "essaisRestants": 2 }`
+const REPONSE_CODE_REFUSE = String.raw`{ "messaging_product": "alanya", "verified": false, "attempts_remaining": 2 }`
 
 const CHARGE_WEBHOOK = String.raw`{
-  "evenement": "message.statut",
-  "emisA": "2026-11-07T14:02:11.482Z",
-  "donnees": {
-    "messageId": "3f9a1c2e-7b4d-4e8a-9c1f-2d5e6f7a8b9c",
-    "statut": "ENVOYE",
-    "destinataire": "12345678"
-  }
+  "object": "alanya_business_account",
+  "entry": [
+    {
+      "id": "<identifiant de votre enseigne>",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "alanya",
+            "metadata": { "display_phone_number": "20200001", "phone_number_id": "<identifiant du numéro>" },
+            "statuses": [
+              {
+                "id": "3f9a1c2e-7b4d-4e8a-9c1f-2d5e6f7a8b9c",
+                "status": "sent",
+                "timestamp": "1797681763",
+                "recipient_id": "12345678"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
 }`
 
 const SIGNATURE_NODE = String.raw`import crypto from "node:crypto";
@@ -200,7 +259,7 @@ def signature_valide(corps_brut: bytes, entete: str | None) -> bool:
 
 const ERREUR = String.raw`{
   "error": {
-    "message": "Trop de requêtes. Attendez avant de réessayer.",
+    "message": "Too many requests. Wait before retrying.",
     "code": "RATE_LIMITED"
   }
 }`
@@ -208,18 +267,24 @@ const ERREUR = String.raw`{
 /* ─── Les tableaux ─────────────────────────────────────────────────────── */
 
 const CHAMPS_MESSAGE: [string, string, string][] = [
-  ["destinataire", "oui", "Numéro Alanya ou numéro de mobile de la personne."],
-  ["texte", "selon le cas", "Le message, ou la légende d'un fichier. 500 caractères au plus, boutons compris."],
-  ["type", "non", "TEXT (par défaut), IMAGE, VIDEO, AUDIO, FILE, CONTACT ou LOCATION."],
-  ["mediaIds", "selon le cas", "Jusqu'à 10 identifiants rendus par l'envoi de fichiers."],
-  ["options", "non", "Boutons de réponse rapide : de 1 à 10 libellés."],
+  ["messaging_product", "non", "Toujours « alanya »."],
+  ["recipient_type", "non", "Toujours « individual »."],
+  ["to", "oui", "Numéro Alanya ou numéro de mobile de la personne."],
+  ["type", "non", "text (par défaut), image, video, audio, document, contacts, location ou interactive."],
+  ["text", "type text", "{ body } : le message, 500 caractères au plus."],
+  ["image, video", "selon le type", "{ id, caption } : le fichier téléversé et sa légende."],
+  ["audio", "type audio", "{ id } : le fichier téléversé."],
+  ["document", "type document", "{ id, caption, filename } : le fichier, sa légende et le nom affiché."],
+  ["contacts", "type contacts", "Liste de { name: { formatted_name }, phones: [{ phone, wa_id }] }. wa_id = Alanya ID."],
+  ["location", "type location", "{ latitude, longitude, name, address }."],
+  ["interactive", "type interactive", "Boutons de réponse rapide, voir plus bas."],
 ]
 
 const ERREURS: [string, string, string][] = [
   ["API_KEY_MISSING", "401", "Aucune clé dans la requête."],
   ["API_KEY_INVALID", "401", "Clé inconnue ou révoquée."],
-  ["INVALID_REQUEST", "400", "Corps illisible ou au mauvais format."],
-  ["VALIDATION", "422", "Un champ manque ou sort des limites. Le détail est dans error.details."],
+  ["INVALID_REQUEST", "400", "Mauvais format, par exemple du JSON envoyé à /media."],
+  ["VALIDATION", "422", "Corps illisible, ou un champ manque ou sort des limites. Le détail est dans error.details."],
   ["RECIPIENT_NOT_FOUND", "404", "Ce numéro n'a pas de compte Alanya."],
   ["RECIPIENT_BLOCKED", "403", "Blocage entre l'enseigne et la personne. Inutile de réessayer."],
   ["MESSAGE_REFUSED", "409", "Message refusé pour une autre raison, donnée dans error.message."],
@@ -332,8 +397,8 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             </p>
             <BlocCode titre="Requête" langage="curl" code={PREMIER_MESSAGE} />
             <p>
-              La réponse arrive avec le statut <code>201</code>. <code>id</code> identifie le message ; c'est la même
-              valeur que dans le webhook.
+              La réponse arrive avec le statut <code>200</code>, comme chez Meta. <code>messages[0].id</code> identifie
+              le message ; c'est la même valeur que dans le webhook. La réponse dit seulement que le message est accepté.
             </p>
             <BlocCode titre="Réponse" langage="json" code={REPONSE_MESSAGE} />
           </section>
@@ -353,15 +418,18 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             <Route methode="POST" chemin="/api/v1/messages" />
             <Tableau entetes={["Champ", "Obligatoire", "Description"]} lignes={CHAMPS_MESSAGE} premiereEnCode />
             <p>
-              Il faut au moins un <code>texte</code> ou un fichier. Un texte trop long est refusé, jamais coupé.
+              Les noms et la forme sont ceux de l'API WhatsApp de Meta : un champ <code>type</code>, et le sous-objet du
+              même nom qui porte le message. Un texte trop long est refusé, jamais coupé. Un fichier se donne par son{" "}
+              <code>id</code> (onglet <strong>Fichiers</strong>) : <code>link</code> n'est pas accepté.
             </p>
           </section>
 
           <section className="dev-doc-section">
             <h4>Un message avec un fichier</h4>
             <p>
-              Téléversez d'abord le fichier (onglet <strong>Fichiers</strong>), puis donnez son identifiant dans{" "}
-              <code>mediaIds</code>. Le <code>texte</code> sert alors de légende.
+              Téléversez d'abord le fichier (onglet <strong>Fichiers</strong>), puis donnez son <code>id</code> dans
+              l'objet <code>image</code>, <code>video</code>, <code>audio</code> ou <code>document</code>. Un message porte
+              un seul fichier.
             </p>
             <BlocCode titre="Requête" langage="curl" code={MESSAGE_FICHIER} />
           </section>
@@ -369,29 +437,35 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
           <section className="dev-doc-section">
             <h4>Des boutons de réponse rapide</h4>
             <p>
-              La personne voit votre question avec un bouton par option. Un appui envoie le libellé du bouton comme un
-              message ordinaire : la réponse vaut exactement <code>OUI</code> ou <code>NON</code>.
+              La personne voit votre question avec un bouton par <code>reply</code>. Un appui envoie le{" "}
+              <code>title</code> du bouton comme un message ordinaire : la réponse vaut exactement <code>OUI</code> ou{" "}
+              <code>NON</code>.
             </p>
             <BlocCode titre="Requête" langage="curl" code={MESSAGE_BOUTONS} />
             <ul>
-              <li>De 1 à 10 options ; 2 ou 3 se lisent mieux.</li>
-              <li>24 caractères au plus par libellé, sans crochet.</li>
-              <li>Pas de boutons sur une position ni sur un contact.</li>
+              <li>De 1 à 3 boutons, comme chez Meta.</li>
+              <li>20 caractères au plus par <code>title</code>, sans crochet.</li>
+              <li>L'<code>id</code> est accepté, mais n'est pas encore utilisé.</li>
               <li>La réponse de la personne ne vous parvient pas encore par webhook.</li>
             </ul>
             <p className="dev-doc-note">
-              Tout texte entre crochets devient un bouton, même sans <code>options</code> : « commande [12345] prête »
+              Tout texte entre crochets devient un bouton, même sans <code>interactive</code> : « commande [12345] prête »
               afficherait un bouton « 12345 ». N'utilisez pas de crochets dans vos textes.
             </p>
           </section>
 
           <section className="dev-doc-section">
             <h4>Une position</h4>
-            <p>
-              Le type <code>LOCATION</code> porte sa position en JSON dans <code>texte</code> : la latitude{" "}
-              <code>lat</code>, la longitude <code>lon</code> et, si vous voulez, un <code>nom</code>.
-            </p>
             <BlocCode titre="Requête" langage="curl" code={MESSAGE_POSITION} />
+          </section>
+
+          <section className="dev-doc-section">
+            <h4>Un contact</h4>
+            <p>
+              <code>wa_id</code> est l'Alanya ID du contact, s'il en a un : la personne pourra alors lui écrire d'un
+              appui.
+            </p>
+            <BlocCode titre="Requête" langage="curl" code={MESSAGE_CONTACT} />
           </section>
         </>
       )}
@@ -401,14 +475,14 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
           <h3>Téléverser un fichier</h3>
           <Route methode="POST" chemin="/api/v1/media" />
           <p>
-            Le corps est un formulaire <code>multipart/form-data</code> avec le fichier dans le champ <code>file</code>.
-            Pour un son ou une vidéo, vous pouvez ajouter sa durée en millisecondes dans le champ{" "}
-            <code>durationMs</code>.
+            Le corps est un formulaire <code>multipart/form-data</code> avec le fichier dans le champ <code>file</code>,
+            comme chez Meta. Pour un son ou une vidéo, vous pouvez ajouter sa durée en millisecondes dans le champ{" "}
+            <code>duration_ms</code>.
           </p>
           <BlocCode titre="Requête" langage="curl" code={TELEVERSER} />
           <BlocCode titre="Réponse" langage="json" code={REPONSE_TELEVERSER} />
           <p>
-            Donnez ensuite <code>id</code> dans <code>mediaIds</code> en envoyant le message. Une enseigne ne peut joindre
+            Donnez ensuite cet <code>id</code> dans le message. Une enseigne ne peut joindre
             que les fichiers qu'elle a téléversés elle-même.
           </p>
         </section>
@@ -422,22 +496,26 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             <p>Alanya tire un code à 6 chiffres et le livre lui-même. Il ne figure jamais dans la réponse.</p>
             <ul>
               <li>
-                <code>finalite</code> : <code>AUTH_2FA</code> (connexion), <code>CREATION_AGENT</code> ou{" "}
-                <code>VALIDATION_CONTACT</code>.
+                <code>purpose</code> : <code>auth_2fa</code> (connexion), <code>agent_creation</code> ou{" "}
+                <code>contact_validation</code>.
               </li>
               <li>
-                <code>canal</code> : <code>EMAIL</code> (par défaut pour <code>AUTH_2FA</code>) ou <code>ALANYA</code>{" "}
-                (un message dans l'application, au numéro donné en destination).
+                <code>to</code> : l'adresse e-mail, ou le numéro Alanya pour le canal <code>alanya</code>.
               </li>
               <li>
-                <code>langue</code> (facultatif) : <code>fr</code>, <code>en</code>, <code>es</code>, <code>de</code>,{" "}
+                <code>channel</code> : <code>email</code> (par défaut pour <code>auth_2fa</code>) ou <code>alanya</code>{" "}
+                (un message dans l'application).
+              </li>
+              <li>
+                <code>language</code> (facultatif) : <code>fr</code>, <code>en</code>, <code>es</code>, <code>de</code>,{" "}
                 <code>pt</code>, <code>ru</code>, <code>zh</code>, <code>sv</code> ou <code>no</code>.
               </li>
             </ul>
             <BlocCode titre="Requête" langage="curl" code={ENVOYER_CODE} />
             <BlocCode titre="Réponse" langage="json" code={REPONSE_ENVOYER_CODE} />
             <p>
-              <code>livraison: "REMIS"</code> veut dire que le code est réellement parti. S'il n'a pas pu l'être, vous
+              <code>delivery_status: "delivered"</code> veut dire que le code est réellement parti.{" "}
+              <code>expiration_timestamp</code> est l'heure d'expiration, en secondes Unix comme chez Meta. S'il n'a pas pu l'être, vous
               recevez une erreur <code>502 VERIFICATION_NOT_DELIVERED</code>. Demander un nouveau code remplace le
               précédent que votre enseigne avait envoyé à cette personne.
             </p>
@@ -453,7 +531,7 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             <BlocCode titre="Réponse" langage="json" code={REPONSE_CODE_REFUSE} />
             <p>
               Un refus ne dit pas pourquoi (code faux, expiré ou déjà utilisé) : c'est voulu. Affichez{" "}
-              <code>essaisRestants</code> à la personne. Un code vaut 5 minutes et 3 essais pour la connexion.
+              <code>attempts_remaining</code> à la personne. Un code vaut 5 minutes et 3 essais pour la connexion.
             </p>
           </section>
         </>
@@ -470,8 +548,10 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             </p>
             <BlocCode titre="Corps reçu" langage="json" code={CHARGE_WEBHOOK} />
             <p>
-              Aujourd'hui, seul l'événement <code>message.statut</code> existe. Vérifiez quand même{" "}
-              <code>evenement</code> : d'autres viendront.
+              C'est l'enveloppe de Meta : <code>entry</code>, puis <code>changes</code>, puis <code>value</code>. Aujourd'hui
+              seul <code>field: "messages"</code> arrive, avec <code>statuses[].status</code> valant <code>sent</code> ; les
+              statuts <code>delivered</code>, <code>read</code> et <code>failed</code> viendront. Vérifiez toujours{" "}
+              <code>field</code> et <code>status</code>. <code>timestamp</code> est en secondes Unix.
             </p>
           </section>
 
