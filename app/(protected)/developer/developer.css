@@ -219,3 +219,65 @@
   border: 1px solid var(--dev-border);
   line-height: 1.6;
 }
+
+/* L'état de validation d'une enseigne (19/12/2026). Le libellé et l'icône
+   disent l'état ; la couleur ne fait que le souligner. */
+.dev-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dev-border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--dev-text-primary);
+  background: var(--dev-bg-card);
+}
+.dev-etat-active {
+  color: var(--success);
+  border-color: var(--success-border);
+  background: var(--success-dim);
+}
+.dev-etat-en_attente {
+  color: var(--warning);
+  border-color: var(--warning);
+  background: var(--warning-dim);
+}
+.dev-etat-refusee,
+.dev-etat-suspendue {
+  color: var(--danger);
+  border-color: var(--danger-border);
+  background: var(--danger-dim);
+}
+
+.dev-bandeau-etat {
+  margin-bottom: 16px;
+  border-left-width: 4px;
+}
+.dev-bandeau-en_attente {
+  border-left-color: var(--warning);
+}
+.dev-bandeau-refusee,
+.dev-bandeau-suspendue {
+  border-left-color: var(--danger);
+}
+.dev-bandeau-tete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.dev-bandeau-etat p {
+  margin: 0 0 8px 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--dev-text-secondary);
+}
+.dev-bandeau-action {
+  background: var(--dev-accent);
+  color: #ffffff;
+  padding: 8px 16px;
+}

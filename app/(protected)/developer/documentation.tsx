@@ -257,6 +257,44 @@ def signature_valide(corps_brut: bytes, entete: str | None) -> bool:
     attendu = "sha256=" + hmac.new(secret, corps_brut, hashlib.sha256).hexdigest()
     return hmac.compare_digest(attendu, entete or "")`
 
+const CHARGE_RECUE = String.raw`{
+  "object": "alanya_business_account",
+  "entry": [{
+    "id": "<identifiant de l'enseigne>",
+    "changes": [{
+      "field": "messages",
+      "value": {
+        "messaging_product": "alanya",
+        "metadata": { "display_phone_number": "84213307", "phone_number_id": "<compte de l'enseigne>" },
+        "contacts": [{ "profile": { "name": "Awa" }, "alanya_id": "12345678" }],
+        "messages": [{
+          "from": "12345678",
+          "id": "9f1c2d7e-4b8a-4f3e-9a51-2c6d8e0b7a14",
+          "timestamp": "1766157731",
+          "type": "text",
+          "text": { "body": "Bonjour, ma commande est-elle prête ?" }
+        }]
+      }
+    }]
+  }]
+}`
+
+const REPONSE_BOUTON = String.raw`{
+  "from": "12345678",
+  "id": "4e0b…",
+  "timestamp": "1766157790",
+  "type": "interactive",
+  "context": { "from": "84213307", "id": "<le message aux boutons>" },
+  "interactive": {
+    "type": "button_reply",
+    "button_reply": { "id": "OUI", "title": "OUI" }
+  }
+}`
+
+const TELECHARGER = String.raw`curl -L "https://api.alanya.cloud/api/v1/media/<id reçu>" \
+  -H "X-Api-Key: $ALANYA_API_KEY" \
+  -o fichier-recu`
+
 const ERREUR = String.raw`{
   "error": {
     "message": "Too many requests. Wait before retrying.",
@@ -288,7 +326,11 @@ const ERREURS: [string, string, string][] = [
   ["RECIPIENT_NOT_FOUND", "404", "Ce numéro n'a pas de compte Alanya."],
   ["RECIPIENT_BLOCKED", "403", "Blocage entre l'enseigne et la personne. Inutile de réessayer."],
   ["MESSAGE_REFUSED", "409", "Message refusé pour une autre raison, donnée dans error.message."],
-  ["MEDIA_FORBIDDEN", "403", "Fichier inconnu ou téléversé par une autre enseigne."],
+  ["MEDIA_FORBIDDEN", "403", "Fichier inconnu ou téléversé par une autre enseigne ; au téléchargement, fichier chiffré ou à vue unique."],
+  ["MEDIA_NOT_FOUND", "404", "Au téléchargement : fichier inconnu, ou hors des conversations de l'enseigne."],
+  ["BUSINESS_PENDING_APPROVAL", "403", "Enseigne pas encore validée : elle n'écrit qu'au numéro de son propriétaire."],
+  ["BUSINESS_REJECTED", "403", "Enseigne refusée : le motif est dans error.message. Corrigez, puis redemandez la validation."],
+  ["BUSINESS_SUSPENDED", "403", "Enseigne suspendue : le motif est dans error.message. Contactez l'équipe Alanya."],
   ["MEDIA_TYPE_REJECTED", "415", "Type de fichier non accepté."],
   ["MEDIA_TOO_LARGE", "413", "Fichier trop gros."],
   ["RATE_LIMITED", "429", "Trop d'appels : attendez le nombre de secondes indiqué par Retry-After."],
@@ -301,6 +343,7 @@ const PLAFONDS: [string, string][] = [
   ["Envoyer un message", "60 par minute"],
   ["Téléverser un fichier", "30 par minute"],
   ["Vérifier un code", "30 par minute"],
+  ["Télécharger un fichier reçu", "120 par minute"],
   ["Envoyer un code", "20 par minute ; pour une même destination, 5 par heure (connexion) ou 3 (autres finalités)"],
 ]
 
@@ -364,6 +407,11 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
                 </>
               ) : null}
               , vers n'importe quel utilisateur d'Alanya.
+            </p>
+            <p className="dev-doc-note">
+              Une nouvelle enseigne doit être validée par l'équipe Alanya. En attendant, elle n'écrit qu'au numéro de
+              son propriétaire : vos essais marchent, les autres envois répondent{" "}
+              <code>403 BUSINESS_PENDING_APPROVAL</code>. Vous êtes prévenu par un message Alanya dès la décision.
             </p>
             <ul>
               <li>
@@ -445,8 +493,11 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             <ul>
               <li>De 1 à 3 boutons, comme chez Meta.</li>
               <li>20 caractères au plus par <code>title</code>, sans crochet.</li>
-              <li>L'<code>id</code> est accepté, mais n'est pas encore utilisé.</li>
-              <li>La réponse de la personne ne vous parvient pas encore par webhook.</li>
+              <li>
+                La réponse arrive sur votre webhook en <code>type: "interactive"</code> (onglet <strong>Webhook</strong>).
+                Son <code>button_reply.id</code> est le <code>title</code> du bouton : l'<code>id</code> que vous donnez
+                n'est pas encore conservé.
+              </li>
             </ul>
             <p className="dev-doc-note">
               Tout texte entre crochets devient un bouton, même sans <code>interactive</code> : « commande [12345] prête »
@@ -484,6 +535,18 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
           <p>
             Donnez ensuite cet <code>id</code> dans le message. Une enseigne ne peut joindre
             que les fichiers qu'elle a téléversés elle-même.
+          </p>
+          <h3>Télécharger un fichier reçu</h3>
+          <Route methode="GET" chemin="/api/v1/media/{id}" />
+          <p>
+            Quand une personne envoie une photo, une vidéo, un vocal ou un document à votre enseigne, le webhook
+            donne seulement son <code>id</code>. Téléchargez le fichier avec votre clé. L'option <code>-L</code> suit
+            la redirection vers le stockage.
+          </p>
+          <BlocCode titre="Requête" langage="curl" code={TELECHARGER} />
+          <p>
+            Seuls les fichiers des conversations de votre enseigne sont accessibles. Un fichier chiffré de bout en bout
+            ou envoyé « à vue unique » ne peut pas être téléchargé.
           </p>
         </section>
       )}
@@ -543,8 +606,8 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             <h3>Ce que reçoit votre serveur</h3>
             <p>
               Réglez l'adresse dans l'onglet <strong>Webhook</strong>. Elle doit commencer par <code>https://</code> et être
-              joignable sur Internet. Alanya l'appelle en <code>POST</code> quand un message de votre enseigne part, et
-              attend au plus 5 secondes.
+              joignable sur Internet. Alanya l'appelle en <code>POST</code> quand un message de votre enseigne part et
+              quand votre enseigne reçoit un message, et attend au plus 5 secondes.
             </p>
             <BlocCode titre="Corps reçu" langage="json" code={CHARGE_WEBHOOK} />
             <p>
@@ -552,6 +615,45 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
               seul <code>field: "messages"</code> arrive, avec <code>statuses[].status</code> valant <code>sent</code> ; les
               statuts <code>delivered</code>, <code>read</code> et <code>failed</code> viendront. Vérifiez toujours{" "}
               <code>field</code> et <code>status</code>. <code>timestamp</code> est en secondes Unix.
+            </p>
+          </section>
+
+          <section className="dev-doc-section">
+            <h3>Les messages reçus par votre enseigne</h3>
+            <p>
+              Quand une personne écrit à votre enseigne, depuis son téléphone ou le web, votre serveur reçoit le message
+              dans la même enveloppe, avec <code>messages</code> au lieu de <code>statuses</code>, et le nom de l'auteur
+              dans <code>contacts</code>.
+            </p>
+            <BlocCode titre="Corps reçu" langage="json" code={CHARGE_RECUE} />
+            <ul>
+              <li>
+                <code>text</code> : <code>{"{ body }"}</code>.
+              </li>
+              <li>
+                <code>image</code>, <code>video</code>, <code>audio</code>, <code>document</code> :{" "}
+                <code>{"{ id, mime_type, caption }"}</code> (et <code>filename</code> pour un document). Téléchargez le
+                fichier avec son <code>id</code> (onglet <strong>Fichiers</strong>).
+              </li>
+              <li>
+                <code>location</code> et <code>contacts</code> : la même forme qu'à l'envoi.
+              </li>
+              <li>
+                <code>interactive</code> : un appui sur un de vos boutons, voir ci-dessous.
+              </li>
+              <li>
+                <code>unsupported</code> : un message que le serveur ne peut pas lire (chiffré de bout en bout, sticker).
+                Le détail est dans <code>errors</code>.
+              </li>
+              <li>
+                <code>context</code> : présent quand la personne répond à un message précis ; <code>context.id</code>{" "}
+                est l'identifiant de ce message.
+              </li>
+            </ul>
+            <h4>Un appui sur un bouton</h4>
+            <BlocCode titre="messages[0]" langage="json" code={REPONSE_BOUTON} />
+            <p className="dev-doc-note">
+              Les messages de groupe ne sont pas transmis : seules les conversations directes avec l'enseigne le sont.
             </p>
           </section>
 

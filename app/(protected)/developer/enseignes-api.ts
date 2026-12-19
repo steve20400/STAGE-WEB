@@ -19,7 +19,17 @@ export interface Enseigne {
   numero: string
   clesActives: number
   creeLe: string
+  /**
+   * La validation (19/12/2026). En attente, l'enseigne n'écrit qu'au numéro de
+   * son propriétaire ; la console Alanya ou la plateforme partenaires la valide.
+   */
+  statut: StatutEnseigne
+  /** Le motif d'un refus ou d'une suspension. */
+  motif: string | null
+  decideLe: string | null
 }
+
+export type StatutEnseigne = "en_attente" | "active" | "refusee" | "suspendue"
 
 export interface EtatEnseignes {
   /** Faux pour un agent, un centre d'appels, un centre vocal. */
@@ -86,6 +96,14 @@ export const api = {
   creerEnseigne: async (nom: string) =>
     (await apiRequest<{ enseigne: Enseigne }>("/api/developer/enseignes", { method: "POST", body: { nom } }))
       .enseigne,
+
+  /** Une enseigne refusée repasse en attente de validation. */
+  redemanderValidation: async (id: string) =>
+    (
+      await apiRequest<{ enseigne: Enseigne }>(`/api/developer/enseignes/${encodeURIComponent(id)}/validation`, {
+        method: "POST",
+      })
+    ).enseigne,
 
   supprimerEnseigne: (id: string) =>
     apiRequest(`/api/developer/enseignes/${encodeURIComponent(id)}`, { method: "DELETE" }),

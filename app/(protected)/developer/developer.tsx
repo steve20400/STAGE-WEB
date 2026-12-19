@@ -8,6 +8,7 @@ import {
   messageErreur,
   type Cle,
   type Enseigne,
+  type StatutEnseigne,
   type EtatEnseignes,
   type Journal,
   type Webhook,
@@ -109,6 +110,109 @@ function CourbeLatence({ journal }: { journal: Journal | null }) {
   )
 }
 
+/* ─── L'état de validation d'une enseigne (19/12/2026) ─────────────────── */
+
+const LIBELLE_ETAT: Record<StatutEnseigne, string> = {
+  en_attente: "En attente",
+  active: "Active",
+  refusee: "Refusée",
+  suspendue: "Suspendue",
+}
+
+/** L'état en toutes lettres, avec une icône : la couleur n'est jamais seule à le dire. */
+function PastilleEtat({ statut }: { statut: StatutEnseigne }) {
+  return (
+    <span className={`dev-etat dev-etat-${statut}`}>
+      <IconeEtat statut={statut} />
+      {LIBELLE_ETAT[statut]}
+    </span>
+  )
+}
+
+function IconeEtat({ statut }: { statut: StatutEnseigne }) {
+  const commun = {
+    width: 14,
+    height: 14,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2.2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  }
+  switch (statut) {
+    case "active": // icône « coche »
+      return (
+        <svg {...commun}>
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      )
+    case "en_attente": // icône « horloge »
+      return (
+        <svg {...commun}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      )
+    case "refusee": // icône « croix dans un cercle »
+      return (
+        <svg {...commun}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m15 9-6 6M9 9l6 6" />
+        </svg>
+      )
+    case "suspendue": // icône « pause »
+      return (
+        <svg {...commun}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M10 9v6M14 9v6" />
+        </svg>
+      )
+  }
+}
+
+function BandeauEtat({
+  enseigne,
+  enCours,
+  onRedemander,
+}: {
+  enseigne: Enseigne
+  enCours: boolean
+  onRedemander: () => void
+}) {
+  return (
+    <div className={`dev-panel-box dev-bandeau-etat dev-bandeau-${enseigne.statut}`} role="status">
+      <div className="dev-bandeau-tete">
+        <PastilleEtat statut={enseigne.statut} />
+        <strong>
+          {enseigne.statut === "en_attente" && "Votre enseigne attend sa validation"}
+          {enseigne.statut === "refusee" && "Votre enseigne n'a pas été validée"}
+          {enseigne.statut === "suspendue" && "Votre enseigne est suspendue"}
+        </strong>
+      </div>
+      {enseigne.statut === "en_attente" && (
+        <p>
+          L'équipe Alanya vérifie votre demande. En attendant, vous pouvez créer vos clés, régler votre webhook et faire
+          des essais : les messages ne partent que vers votre propre numéro. Vous serez prévenu par un message Alanya
+          dès la décision.
+        </p>
+      )}
+      {enseigne.statut !== "en_attente" && (
+        <p>
+          <strong>Motif :</strong> {enseigne.motif || "non précisé"}. L'enseigne ne peut pas envoyer de messages.
+        </p>
+      )}
+      {enseigne.statut === "refusee" && (
+        <button className="dev-metric-btn dev-bandeau-action" disabled={enCours} onClick={onRedemander}>
+          Redemander la validation
+        </button>
+      )}
+      {enseigne.statut === "suspendue" && <p>Contactez l'équipe Alanya pour la faire réactiver.</p>}
+    </div>
+  )
+}
+
 export default function DeveloperPage() {
   const { activeTab, setActiveTab } = useDeveloperTab()
 
@@ -204,6 +308,14 @@ export default function DeveloperPage() {
       await chargerEtat()
       setMessage({ texte: `L'enseigne « ${e.nom} » a été supprimée.`, erreur: false })
     }, "La suppression a échoué.")
+  }
+
+  const redemander = (e: Enseigne) => {
+    void action(async () => {
+      await api.redemanderValidation(e.id)
+      await chargerEtat()
+      setMessage({ texte: `La demande de validation de « ${e.nom} » est renvoyée.`, erreur: false })
+    }, "La demande n'a pas pu être renvoyée.")
   }
 
   const creerCle = (ev: React.FormEvent) => {
@@ -379,12 +491,20 @@ export default function DeveloperPage() {
         </div>
       )}
 
+      {enseigne && enseigne.statut !== "active" && (
+        <BandeauEtat enseigne={enseigne} enCours={enCours} onRedemander={() => redemander(enseigne)} />
+      )}
+
       {enseigneCreee && (
         <div className="dev-panel-box" style={{ borderColor: "#10b981", borderWidth: "2px", marginBottom: "16px" }}>
           <h3 style={{ margin: "0 0 8px 0", fontSize: "1rem" }}>Enseigne « {enseigneCreee.nom} » créée</h3>
           <p style={{ margin: "0 0 12px 0", fontSize: "0.875rem", lineHeight: 1.6 }}>
             Son numéro Alanya : <strong style={{ fontFamily: "monospace", fontSize: "1rem" }}>{enseigneCreee.numero}</strong>.
             C'est l'expéditeur de vos messages API.
+          </p>
+          <p style={{ margin: "0 0 12px 0", fontSize: "0.875rem", lineHeight: 1.6 }}>
+            Elle doit maintenant être validée par l'équipe Alanya. En attendant, vous pouvez préparer vos clés et votre
+            webhook, et faire des essais vers votre propre numéro.
           </p>
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
             <button
@@ -504,6 +624,7 @@ export default function DeveloperPage() {
                   <tr>
                     <th>Nom</th>
                     <th>Numéro Alanya</th>
+                    <th>État</th>
                     <th>Clés actives</th>
                     <th>Création</th>
                     <th></th>
@@ -514,6 +635,9 @@ export default function DeveloperPage() {
                     <tr key={e.id}>
                       <td style={{ fontWeight: 600 }}>{e.nom}</td>
                       <td style={{ fontFamily: "monospace" }}>{e.numero}</td>
+                      <td>
+                        <PastilleEtat statut={e.statut} />
+                      </td>
                       <td>{e.clesActives}</td>
                       <td style={{ color: "var(--dev-text-secondary)", fontSize: "0.8125rem" }}>{dateCourte(e.creeLe)}</td>
                       <td>
@@ -692,7 +816,8 @@ export default function DeveloperPage() {
           <div className="dev-panel-box">
             <h3 className="dev-panel-title">Adresse de votre serveur</h3>
             <p style={{ color: "var(--dev-text-secondary)", fontSize: "0.875rem", margin: "0 0 16px 0", lineHeight: 1.6 }}>
-              Alanya prévient votre serveur quand un message de l'enseigne part. L'adresse doit commencer par{" "}
+              Alanya prévient votre serveur quand un message de l'enseigne part, et lui transmet les messages que
+              l'enseigne reçoit (texte, fichier, position, contact, clic sur un bouton). L'adresse doit commencer par{" "}
               <code>https://</code> et être joignable sur Internet.
             </p>
             <form onSubmit={enregistrerWebhook} style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
