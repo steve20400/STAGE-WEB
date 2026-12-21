@@ -120,10 +120,20 @@ export default function EncartPublicite() {
     <>
       <style>{`
         .pub-encart {
-          /* Les deux tiers du corps du panneau : la hauteur de la fenetre,
-             moins l'en-tete (16+16 de marge, une ligne, un filet). */
-          height: calc((100dvh - 49px) * 2 / 3);
-          min-height: 200px;
+          /*
+           * LES DEUX TIERS SONT UN PLAFOND, PAS UNE HAUTEUR (corrige le
+           * 21/12/2026). Fixee, elle obligeait le media a remplir une boite
+           * dont il n'avait pas le rapport : avec object-fit: cover, le logo
+           * d'un annonceur etait agrandi et rogne de part et d'autre. Une
+           * publicite deformee est pire que pas de publicite — c'est son image
+           * de marque qu'on abime.
+           *
+           * Desormais la hauteur suit le media jusqu'a ce plafond : un bandeau
+           * large et court reste court, une affiche haute s'arrete aux deux
+           * tiers. Dans les deux cas la conversation reste accessible dessous.
+           */
+          --pub-max: calc((100dvh - 49px) * 2 / 3);
+          max-height: var(--pub-max);
           position: relative;
           display: flex;
           flex-direction: column;
@@ -131,9 +141,25 @@ export default function EncartPublicite() {
           border-bottom: 1px solid var(--border-subtle);
           overflow: hidden;
         }
-        .pub-cadre { flex: 1; min-height: 0; display: block; position: relative; }
+        .pub-cadre { min-height: 0; display: block; position: relative; }
         .pub-cadre--lien { cursor: pointer; }
-        .pub-media { width: 100%; height: 100%; object-fit: cover; display: block; background: var(--bg-surface); }
+        .pub-media {
+          display: block;
+          /*
+           * height:auto garde le rapport du media : il occupe toute la
+           * largeur et prend la hauteur qu'il lui faut, jamais une de plus.
+           * Rien n'est etire, rien n'est rogne.
+           */
+          width: 100%;
+          height: auto;
+          /* 44 px laisses a la legende, sinon une affiche haute la pousserait
+             hors du plafond et c'est elle qui serait coupee. */
+          max-height: calc(var(--pub-max) - 44px);
+          /* Ne sert que lorsque le plafond s'applique : le media est alors
+             contenu dans la boite, jamais recadre. */
+          object-fit: contain;
+          background: var(--bg-surface);
+        }
         .pub-etiquette {
           position: absolute;
           top: 8px;
@@ -164,7 +190,7 @@ export default function EncartPublicite() {
         }
         /* Le panneau en pleine page (telephone) : on ne mange pas tout
            l'ecran, sinon la fiche du contact devient introuvable. */
-        .cip-standalone .pub-encart { height: 46dvh; }
+        .cip-standalone .pub-encart { --pub-max: 46dvh; }
       `}</style>
 
       <div className="pub-encart">
