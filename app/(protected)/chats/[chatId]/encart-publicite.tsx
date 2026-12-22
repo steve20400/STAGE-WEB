@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "../../../../src/i18n"
 import {
-  publiciteAMontrer,
+  publicitesAMontrer,
   signalerVue,
   type Publicite,
 } from "../../../../src/services/publicites-service"
@@ -11,26 +11,54 @@ import {
 /**
  * L'ENCART PUBLICITAIRE DU PANNEAU D'INFORMATIONS (18/12/2026, demande du user).
  *
- * Il se pose EN HAUT du corps du panneau et prend les deux tiers de sa
+ * Il se pose EN HAUT du corps du panneau et prend au plus les deux tiers de sa
  * hauteur. Les informations de la conversation ne disparaissent pas : elles
- * restent dessous, on y descend en faisant défiler. Au bout de la durée que la
- * console a fixée, l'encart s'en va et elles reprennent toute la place.
+ * restent dessous, on y descend en faisant défiler.
  *
- * Une durée de 0 veut dire « tant que la conversation est ouverte » : c'est ce
- * que paie l'annonceur qui veut rester à l'écran.
+ * 🔁 LES PUBLICITÉS SE SUCCÈDENT (22/12/2026) : voir `restantes` plus bas pour
+ * les règles de la file. Une durée de 0 ne veut plus dire « seule à l'écran
+ * pour toujours » mais « ne se consomme pas » — elle s'installe seulement
+ * lorsqu'il ne reste qu'elle dans son rang. Et quand toute la file est
+ * consommée, l'encart s'efface et les informations reprennent toute la place.
  *
  * 🔴 CE COMPOSANT NE DOIT JAMAIS EMPÊCHER DE VOIR LA CONVERSATION. Pas de
  * publicité, erreur réseau, média illisible, lecture refusée par le
- * navigateur : dans tous ces cas il ne rend RIEN, et le panneau est celui
- * d'avant. C'est pour ça que chaque échec mène à `partir()` et jamais à un
- * message d'erreur — personne n'a envie qu'on lui explique qu'une publicité
+ * navigateur : dans tous ces cas il passe à la suivante, et s'il n'y en a
+ * plus il ne rend RIEN — le panneau est alors celui d'avant. Jamais de
+ * message d'erreur : personne n'a envie qu'on lui explique qu'une publicité
  * n'a pas pu s'afficher.
  */
 export default function EncartPublicite() {
   const { t } = useTranslation()
+  /**
+   * LA FILE D'ATTENTE, ET CELLE QUI OCCUPE L'ENCART (22/12/2026).
+   *
+   * Les publicités se succèdent au lieu qu'une seule accapare la place. Les
+   * règles, telles que le user les a posées :
+   *
+   *   • le RANG commande — le rang le plus haut passe en entier, les rangs
+   *     inférieurs attendent leur tour ;
+   *   • dans un rang, la plus récente d'abord ;
+   *   • une durée FINIE se consomme : la publicité prend son temps, cède la
+   *     place et ne revient plus ;
+   *   • une durée INFINIE ne se consomme pas : elle reprend la queue de son
+   *     rang et revient à chaque tour.
+   *
+   * Ce qui en découle, sans avoir à l'écrire : deux durées infinies alternent
+   * sans fin ; quand il ne reste qu'une infinie, elle s'installe ; un rang qui
+   * contient une infinie ne s'épuise jamais, donc les rangs inférieurs
+   * n'apparaissent pas — c'est ce que son annonceur a payé ; et quand tout est
+   * consommé, l'encart s'efface comme avant.
+   *
+   * La file vit dans une référence et non dans un état : on la modifie en
+   * place à chaque tour, et seule la publicité affichée doit provoquer un
+   * nouveau rendu.
+   */
+  const restantes = useRef<Publicite[]>([])
   const [pub, setPub] = useState<Publicite | null>(null)
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const compte = useRef(false)
+  /** Les vues déjà comptées, pour n'en compter qu'une par publicité et par passage. */
+  const vuesComptees = useRef<Set<string>>(new Set())
   const lecteur = useRef<HTMLVideoElement | null>(null)
   /**
    * LE SON D'UNE VIDEO, COUPE TANT QUE PERSONNE NE L'A DEMANDE.
@@ -49,9 +77,10 @@ export default function EncartPublicite() {
 
   useEffect(() => {
     let annule = false
-    void publiciteAMontrer().then((p) => {
-      if (annule || !p) return
-      setPub(p)
+    void publicitesAMontrer().then((liste) => {
+      if (annule || liste.length === 0) return
+      restantes.current = [...liste]
+      setPub(liste[0])
     })
     return () => {
       annule = true
@@ -61,7 +90,52 @@ export default function EncartPublicite() {
 
   if (!pub) return null
 
-  const partir = () => setPub(null)
+  const arreterMinuteur = () => {
+    if (minuteur.current) clearTimeout(minuteur.current)
+    minuteur.current = null
+  }
+
+  /** Les publicités du rang le plus haut encore en file. */
+  const rangCourant = (): Publicite[] => {
+    const q = restantes.current
+    return q.length === 0 ? [] : q.filter((x) => x.priorite === q[0].priorite)
+  }
+
+  /** Au tour de la suivante. */
+  const avancer = () => {
+    arreterMinuteur()
+    const q = restantes.current
+    const partante = q.shift()
+    if (partante && partante.dureeSecondes === 0) {
+      /*
+       * Une durée infinie ne se consomme pas : elle reprend la QUEUE DE SON
+       * RANG — pas la fin de la file. La remettre tout au bout la ferait
+       * passer après des rangs inférieurs, et la priorité ne voudrait plus
+       * rien dire.
+       */
+      const apresSonRang = q.filter((x) => x.priorite === partante.priorite).length
+      q.splice(apresSonRang, 0, partante)
+    }
+    // Chaque publicité repart avec le son coupé : c'est un nouveau contenu,
+    // et personne n'a demandé à l'entendre.
+    setSonActif(false)
+    setPub(q[0] ?? null)
+  }
+
+  /**
+   * Un média illisible SORT DE LA FILE, quelle que soit sa durée.
+   *
+   * ⚠️ Sans cette sortie, une publicité infinie dont le fichier est cassé
+   * reviendrait à chaque tour et bloquerait tout le rang pour toujours — un
+   * cadre vide à la place de celles qui, elles, s'affichent très bien.
+   */
+  const echec = () => {
+    arreterMinuteur()
+    const q = restantes.current
+    q.shift()
+    setSonActif(false)
+    setPub(q[0] ?? null)
+  }
 
   /*
    * 🔴 TOUT PART DU MÉDIA PRÊT, ET RIEN AVANT.
@@ -78,12 +152,37 @@ export default function EncartPublicite() {
    * `compte` garde que ça n'arrive qu'une fois : une vidéo en boucle rappelle
    * `onLoadedData` à chaque tour.
    */
+  /** Le tour d'une publicité sans durée, quand elle doit céder la place. */
+  const TOUR_SANS_DUREE_MS = 30_000
+
+  /** En rotation : d'autres attendent dans le même rang. */
+  const enRotation = rangCourant().length > 1
+
   const pret = () => {
-    if (compte.current) return
-    compte.current = true
-    signalerVue(pub.id)
+    /*
+     * UNE VUE PAR PUBLICITÉ ET PAR PASSAGE, pas une par tour. La personne a vu
+     * cette publicité dans cette conversation : c'est ce que l'annonceur
+     * achète. La recompter à chacun de ses retours dans la rotation gonflerait
+     * sa facture d'un chiffre qu'aucune paire d'yeux de plus ne justifie.
+     */
+    if (!vuesComptees.current.has(pub.id)) {
+      vuesComptees.current.add(pub.id)
+      signalerVue(pub.id)
+    }
+    if (minuteur.current) return
+
     if (pub.dureeSecondes > 0) {
-      minuteur.current = setTimeout(() => setPub(null), pub.dureeSecondes * 1000)
+      minuteur.current = setTimeout(avancer, pub.dureeSecondes * 1000)
+      return
+    }
+    /*
+     * Durée infinie. Seule dans son rang, elle s'installe — rien ne la déloge,
+     * et l'encart ne s'effacera pas. En rotation, elle doit rendre la main :
+     * une vidéo après un passage complet (voir `onEnded`), une image au bout
+     * d'un tour de durée fixe, faute de fin naturelle.
+     */
+    if (enRotation && pub.type !== "video") {
+      minuteur.current = setTimeout(avancer, TOUR_SANS_DUREE_MS)
     }
   }
 
@@ -114,11 +213,18 @@ export default function EncartPublicite() {
          */
         autoPlay={!animationsReduites}
         muted
-        loop={!animationsReduites}
+        /*
+         * ⚠️ PAS DE BOUCLE pour une vidéo sans durée qui attend son tour de
+         * céder : c'est `onEnded` qui la fait passer, et une vidéo en boucle
+         * ne finit jamais. Partout ailleurs la boucle reste — une vidéo de
+         * dix secondes à qui l'on a donné une minute doit remplir la minute.
+         */
+        loop={!animationsReduites && !(pub.dureeSecondes === 0 && enRotation)}
         playsInline
         preload="metadata"
         onLoadedData={pret}
-        onError={partir}
+        onEnded={pub.dureeSecondes === 0 && enRotation ? avancer : undefined}
+        onError={echec}
       />
     ) : (
       <img
@@ -126,7 +232,7 @@ export default function EncartPublicite() {
         src={pub.mediaUrl}
         alt={pub.legende ?? ""}
         onLoad={pret}
-        onError={partir}
+        onError={echec}
       />
     )
 

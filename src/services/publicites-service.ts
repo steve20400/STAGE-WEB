@@ -29,6 +29,8 @@ export interface Publicite {
   /** 0 = l'encart reste tant que la conversation est ouverte. */
   dureeSecondes: number
   frequence: "par_session" | "chaque_ouverture"
+  /** Le rang. Les publicites d'un meme rang tournent entre elles. */
+  priorite: number
 }
 
 const CLE_SESSION = "alanya-publicites-montrees"
@@ -90,16 +92,29 @@ async function listeFraiche(): Promise<Publicite[]> {
   return enCours
 }
 
-/** La publicité à montrer maintenant, ou `null` s'il n'y en a aucune. */
-export async function publiciteAMontrer(): Promise<Publicite | null> {
+/**
+ * TOUTE LA FILE à montrer dans cette conversation, dans l'ordre : le rang le
+ * plus haut d'abord, et dans un rang la plus récente d'abord.
+ *
+ * 🔴 UNE LISTE ET NON UNE SEULE (22/12/2026, demande du user). L'encart les
+ * fait passer CHACUNE SON TOUR : une durée finie consomme son temps puis cède
+ * la place, une durée infinie revient à chaque tour. N'en rendre qu'une
+ * revenait à décider ici laquelle ne serait jamais vue — alors que toutes ont
+ * été payées.
+ *
+ * Les « une fois par session » sont marquées vues dès maintenant, toutes
+ * ensemble : elles font partie de ce passage-ci, et ne reviendront pas au
+ * prochain.
+ */
+export async function publicitesAMontrer(): Promise<Publicite[]> {
   const liste = await listeFraiche()
-  if (liste.length === 0) return null
+  if (liste.length === 0) return []
   const vues = dejaMontrees()
-  // La liste arrive déjà triée par priorité : la première qui convient gagne.
-  const choisie = liste.find((p) => p.frequence === "chaque_ouverture" || !vues.has(p.id))
-  if (!choisie) return null
-  if (choisie.frequence === "par_session") retenirMontree(choisie.id)
-  return choisie
+  const retenues = liste.filter((p) => p.frequence === "chaque_ouverture" || !vues.has(p.id))
+  for (const p of retenues) {
+    if (p.frequence === "par_session") retenirMontree(p.id)
+  }
+  return retenues
 }
 
 /**
