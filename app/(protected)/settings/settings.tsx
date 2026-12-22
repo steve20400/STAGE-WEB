@@ -17,6 +17,8 @@ import {
   oublierResultatPaquets,
 } from "../../../src/services/paquets-traduction"
 import { useToast } from "../../../src/components/toast"
+import { listerPays, drapeau, type Pays } from "../../../src/services/pays-service"
+import { apiRequest } from "../../../src/lib/api-client"
 import { ThemeSelector } from "../../../src/components/theme-toggle"
 import { type SessionUser } from "../../../src/data/session-user"
 import { isTurnConfigured } from "../../../src/services/calls-service"
@@ -2111,6 +2113,54 @@ export default function SettingsPage() {
   const [draft, setDraft] = useState<Profile>(() => getInitialProfile(user))
   // Fenêtre « ajouter / changer l'adresse e-mail » (05/12/2026).
   const [fenetreEmail, setFenetreEmail] = useState(false)
+  /**
+   * LE PAYS DU COMPTE (22/12/2026, demande du user : « comme côté mobile »).
+   *
+   * Même geste que l'écran « Pays et téléphone » du téléphone : on choisit
+   * dans la liste, c'est enregistré aussitôt, et un message le confirme. Pas
+   * de bouton « Enregistrer » : un seul champ n'en vaut pas la peine, et le
+   * mobile n'en a pas non plus.
+   *
+   * ⚠️ `idPays` N'EST PAS DANS `draft`. Le brouillon du profil ne porte que ce
+   * que le bouton « Enregistrer » du bas envoie ; y glisser le pays le ferait
+   * repartir à chaque enregistrement du nom ou de la photo, et annulerait un
+   * changement de pays fait entre-temps depuis le téléphone.
+   */
+  const [listePays, setListePays] = useState<Pays[]>([])
+  const [idPays, setIdPays] = useState<number | null>(null)
+  const [paysEnvoi, setPaysEnvoi] = useState(false)
+  useEffect(() => {
+    let annule = false
+    void Promise.all([
+      listerPays().catch(() => [] as Pays[]),
+      apiRequest<{ idPays: number | null }>("/api/me").catch(() => null),
+    ]).then(([liste, moi]) => {
+      if (annule) return
+      setListePays(liste)
+      setIdPays(moi?.idPays ?? null)
+    })
+    return () => {
+      annule = true
+    }
+  }, [])
+
+  const changerPays = async (id: number) => {
+    const avant = idPays
+    setPaysEnvoi(true)
+    // On montre le nouveau pays tout de suite : l'attente du serveur ne doit
+    // pas donner l'impression que le clic n'a rien fait.
+    setIdPays(id)
+    try {
+      await apiRequest("/api/account/profile", { method: "PATCH", body: { idPays: id } })
+      success(t("country_saved"), "")
+    } catch {
+      // Le pays n'a pas changé en base : le sélecteur doit revenir dessus.
+      setIdPays(avant)
+      toastError(t("core_server_unreachable"))
+    } finally {
+      setPaysEnvoi(false)
+    }
+  }
   const [security, setSecurity] = useState<SecurityForm>({
     currentPwd: "",
     newPwd: "",
@@ -3113,6 +3163,26 @@ export default function SettingsPage() {
         }
         .pf-stylo:hover { background: var(--bg-hover); color: var(--accent); }
         .pf-stylo:focus-visible, .pf-completer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        /* LE PAYS DU COMPTE, dans la carte d'identite — meme allure que la
+           ligne de l'adresse e-mail juste au-dessus. */
+        .pf-pays-ligne {
+          margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+          color: var(--text-muted);
+        }
+        .pf-pays-icone { display: inline-flex; flex-shrink: 0; }
+        .pf-pays-choix {
+          font-family: 'DM Sans', sans-serif; font-size: 0.9375rem;
+          color: var(--text-primary); background: var(--bg-elevated);
+          border: 1px solid var(--border-subtle); border-radius: 9px;
+          padding: 7px 10px; max-width: 100%; cursor: pointer;
+        }
+        .pf-pays-choix:hover:not(:disabled) { border-color: var(--accent); }
+        .pf-pays-choix:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .pf-pays-choix:disabled { opacity: .6; cursor: default; }
+        .pf-pays-aide {
+          margin-top: 5px; font-size: 0.8125rem; color: var(--text-muted); text-align: center;
+        }
+
         .pf-recup {
           width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
           cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--text-primary);
@@ -3599,6 +3669,40 @@ export default function SettingsPage() {
                     </svg>
                   </button>
                 </div>
+                {/* LE PAYS DU COMPTE, comme l'ecran « Pays et telephone » du
+                    telephone : on choisit, c'est enregistre aussitot. */}
+                <div className="pf-pays-ligne">
+                  <span className="pf-pays-icone" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M2 12h20" />
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                    </svg>
+                  </span>
+                  <select
+                    className="pf-pays-choix"
+                    aria-label={t("set_country")}
+                    value={idPays ?? ""}
+                    disabled={paysEnvoi || listePays.length === 0}
+                    onChange={(e) => {
+                      const id = e.target.value ? Number(e.target.value) : null
+                      if (id != null && id !== idPays) void changerPays(id)
+                    }}
+                  >
+                    <option value="">
+                      {listePays.length === 0 ? t("loading") : t("set_country")}
+                    </option>
+                    {listePays.map((unPays) => (
+                      <option key={unPays.idPays} value={unPays.idPays}>
+                        {drapeau(unPays.iso2)} {unPays.libelle}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {/* Le dire ici evite la question : sur le telephone aussi,
+                    changer de pays ne touche pas au numero. */}
+                <p className="pf-pays-aide">{t("country_no_phone_change")}</p>
+
                 {fenetreEmail && (
                   <FenetreEmail
                     emailActuel={draft.email || null}
