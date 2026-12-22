@@ -320,23 +320,36 @@ export default function EncartPublicite() {
           border-bottom: 1px solid var(--border-subtle);
           overflow: hidden;
         }
-        .pub-cadre { min-height: 0; display: block; position: relative; }
+        .pub-cadre {
+          min-height: 0;
+          position: relative;
+          /* Centre le media dans sa boite : voir la note sur .pub-media. */
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
         .pub-cadre--lien { cursor: pointer; }
         .pub-media {
           display: block;
           /*
-           * height:auto garde le rapport du media : il occupe toute la
-           * largeur et prend la hauteur qu'il lui faut, jamais une de plus.
-           * Rien n'est etire, rien n'est rogne.
+           * 🔴 LA BOITE EPOUSE LE MEDIA, elle ne l'enferme pas (22/12/2026).
+           *
+           * Avant : largeur imposee a 100 %, hauteur libre, et object-fit pour
+           * rattraper le debordement. Une affiche haute voyait donc sa boite
+           * plafonnee et son image centree dedans — avec des bandes vides
+           * au-dessus et en dessous. La legende, repoussee sous la bande du
+           * bas, paraissait decrochee ; c'est ce que le user a signale.
+           *
+           * Avec width:auto et deux plafonds, la boite vaut exactement la
+           * taille affichee du media : plus aucune bande, la legende se colle
+           * dessous. Le centrage est fait par le parent.
            */
-          width: 100%;
+          width: auto;
           height: auto;
+          max-width: 100%;
           /* 44 px laisses a la legende, sinon une affiche haute la pousserait
              hors du plafond et c'est elle qui serait coupee. */
           max-height: calc(var(--pub-max) - 44px);
-          /* Ne sert que lorsque le plafond s'applique : le media est alors
-             contenu dans la boite, jamais recadre. */
-          object-fit: contain;
           background: var(--bg-surface);
         }
         .pub-etiquette {
@@ -388,6 +401,9 @@ export default function EncartPublicite() {
         .pub-son:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
         .pub-legende {
           flex-shrink: 0;
+          /* Centree : elle legende une image elle-meme centree, et alignee a
+             gauche sous un media plus etroit elle paraissait decalee. */
+          text-align: center;
           padding: 9px 14px;
           font-family: 'DM Sans', sans-serif;
           font-size: 0.75rem;
