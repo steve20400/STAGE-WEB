@@ -1204,7 +1204,13 @@ function ConvItem({
       </div>
       <div className="conv-meta">
         <div className="conv-name">
-          {nom}
+          {/* Sa propre balise, et non un texte nu : `text-overflow` ne
+              s'applique pas a un element anonyme de conteneur flex, et le nom
+              etait donc rogne net, sans les points qui disent qu'il manque
+              quelque chose. Le titre donne le nom entier au survol. */}
+          <span className="conv-name-texte" title={nom}>
+            {nom}
+          </span>
           {conv.isPinned && <span className="pin-icon">{t("l2_pinned_badge")}</span>}
           {conv.isGroup && (
             <span

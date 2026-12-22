@@ -14,12 +14,20 @@
 
 /* Colonne de gauche : liste des discussions (largeur fixe) */
 .chats-split-list {
-  /* Largeur par défaut, qui est aussi le MINIMUM : elle suit l'écran, entre
-     320 et 440 px. L'utilisateur l'élargit en tirant la poignée
-     (`--largeur-liste`), jusqu'à 720 px et jamais plus de 55 % de la place. */
+  /* Largeur par défaut : elle suit l'écran, entre 320 et 440 px. On l'élargit
+     en tirant la poignée (`--largeur-liste`), jusqu'à 720 px et jamais plus de
+     55 % de la place.
+     🔴 ON PEUT AUSSI LA RÉDUIRE (22/12/2026, demande du user). Le minimum
+     valait la largeur par défaut : la poignée ne servait donc que dans un
+     sens, ce qui ne se devine pas et passe pour une panne. On descend
+     désormais de 76 px sous la valeur par défaut — deux centimètres sur un
+     écran ordinaire, ce que le user a demandé.
+     Le plancher de 248 px n'est pas décoratif : en dessous, l'avatar, le nom
+     et l'heure ne tiennent plus sur une ligne et la liste devient illisible. */
+  --largeur-defaut: clamp(320px, 26vw, 440px);
   position: relative;
-  width: var(--largeur-liste, clamp(320px, 26vw, 440px));
-  min-width: clamp(320px, 26vw, 440px);
+  width: var(--largeur-liste, var(--largeur-defaut));
+  min-width: max(248px, calc(var(--largeur-defaut) - 76px));
   max-width: min(720px, 55cqw);
   flex-shrink: 0;
   min-height: 0;

@@ -299,6 +299,28 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  /* Sans cela, un conteneur flex refuse de passer sous la largeur de son
+     contenu : le nom débordait au lieu d'être coupé. */
+  min-width: 0;
+}
+/*
+ * LE NOM SE COUPE AVEC DES POINTS DE SUSPENSION (22/12/2026, demande du user).
+ *
+ * 🔴 IL LUI FALLAIT SA PROPRE BALISE. Le nom était un texte nu dans un
+ * conteneur flex : il y devenait un élément anonyme, et `text-overflow` ne
+ * s'applique pas à ceux-là. Le nom était donc rogné net, sans les points qui
+ * disent qu'il manque quelque chose.
+ */
+.conv-name-texte {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Les pastilles qui suivent le nom (épinglé, groupe, cadenas) gardent leur
+   taille : c'est le nom qui cède la place, jamais elles. */
+.conv-name > :not(.conv-name-texte) {
+  flex-shrink: 0;
 }
 .conv-preview {
   font-size: 0.6875rem;
