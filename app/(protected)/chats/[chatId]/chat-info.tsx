@@ -442,12 +442,23 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
    * (`GET /api/users/:id/fiche`).
    */
   const [statutPair, setStatutPair] = useState<string | null>(null)
+  /**
+   * SON PAYS (22/12/2026, demande du user : « dans le profil d'une personne on
+   * ne voit pas son pays »). Il arrive par la même fiche que le statut — une
+   * requête de plus pour un champ de plus n'aurait rien apporté.
+   */
+  const [paysPair, setPaysPair] = useState<{ libelle: string; iso2: string | null } | null>(null)
   useEffect(() => {
     if (!pairId) return
     let annule = false
-    void apiRequest<{ statusMsg: string | null }>(`/api/users/${encodeURIComponent(pairId)}/fiche`)
+    void apiRequest<{
+      statusMsg: string | null
+      pays: { libelle: string; iso2: string | null } | null
+    }>(`/api/users/${encodeURIComponent(pairId)}/fiche`)
       .then((f) => {
-        if (!annule) setStatutPair(f?.statusMsg?.trim() || null)
+        if (annule) return
+        setStatutPair(f?.statusMsg?.trim() || null)
+        setPaysPair(f?.pays ?? null)
       })
       .catch(() => undefined)
     return () => {
@@ -1009,6 +1020,7 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
               alanyaId={conv.alanyaId ?? null}
               nomProfil={conv.pseudoPair ?? conv.name}
               aPropos={conv.statusMsg ?? null}
+              pays={paysPair}
               estContact={estContact}
             />
           )}

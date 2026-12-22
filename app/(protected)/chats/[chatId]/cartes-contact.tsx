@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { apiRequest, codeErreurApi } from "../../../../src/lib/api-client"
 import { formatAlanyaNumber } from "../../../../src/lib/alanya-number"
 import { useTranslation } from "../../../../src/i18n"
+import { nomDuPays } from "../../../../src/i18n/pays"
 import { useToast } from "../../../../src/components/toast"
 import { addContactByPhone } from "../../../../src/services/contacts-service"
 import { poser } from "../../../../src/services/noms-donnes"
@@ -79,6 +80,16 @@ function IconeInfo() {
   )
 }
 
+function IconeGlobe() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </svg>
+  )
+}
+
 function IconeCopier() {
   return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -93,6 +104,7 @@ export function CartesContact({
   alanyaId,
   nomProfil,
   aPropos,
+  pays,
   estContact,
 }: {
   pairUserId: string
@@ -100,10 +112,18 @@ export function CartesContact({
   /** Le nom que la personne s'est donne. */
   nomProfil: string
   aPropos: string | null
+  /**
+   * Son pays, ou `null` s'il n'en a pas renseigne.
+   *
+   * Le code ISO accompagne le libelle : c'est lui qui permet d'ecrire le nom
+   * du pays dans la langue de celui qui regarde, sans stocker neuf
+   * traductions (`nomDuPays`). Le libelle sert de repli.
+   */
+  pays: { libelle: string; iso2: string | null } | null
   /** Dans mon repertoire ? `null` tant qu'on ne sait pas. */
   estContact: boolean | null
 }) {
-  const { t } = useTranslation()
+  const { t, language: langue } = useTranslation()
   const { success, error } = useToast()
   const [fiche, setFiche] = useState<FicheNom | null>(null)
   const [edition, setEdition] = useState<string | null>(null)
@@ -269,6 +289,18 @@ export function CartesContact({
             <div className="cic-texte">
               <span className="cic-label">{t("about")}</span>
               <span className="cic-valeur">{aPropos}</span>
+            </div>
+          </div>
+        )}
+        {(alanyaId || aPropos) && pays && <div className="cic-separateur" />}
+        {pays && (
+          <div className="cic-ligne">
+            <span className="cic-icone">
+              <IconeGlobe />
+            </span>
+            <div className="cic-texte">
+              <span className="cic-label">{t("ci_pays")}</span>
+              <span className="cic-valeur">{nomDuPays(pays.iso2, pays.libelle, langue)}</span>
             </div>
           </div>
         )}
