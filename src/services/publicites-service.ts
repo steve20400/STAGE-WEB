@@ -36,12 +36,24 @@ export interface Publicite {
 const CLE_SESSION = "alanya-publicites-montrees"
 
 /**
- * La liste tient en mémoire le temps d'une page : ouvrir dix conversations ne
- * doit pas faire dix appels pour un contenu qui change une fois par semaine.
- * Cinq minutes suffisent à voir arriver une publicité nouvellement activée.
+ * 🔴 PLUS DE CACHE SUR UN SUCCÈS (22/12/2026).
+ *
+ * La liste tenait cinq minutes en mémoire, au motif qu'elle « change une fois
+ * par semaine ». C'est faux le jour où quelqu'un la règle : le user a constaté
+ * qu'une publicité ajoutée ou repriorisée depuis la console n'apparaissait
+ * qu'après avoir rechargé toute l'application. Un réglage qui ne se voit pas
+ * passe pour un réglage qui ne marche pas, et on le refait trois fois.
+ *
+ * Le coût de s'en passer est faible : une requête quand le panneau s'ouvre,
+ * sur une table indexée, pour quelques lignes. C'est moins que le chargement
+ * de la conversation elle-même.
+ *
+ * UN ÉCHEC, LUI, SE RETIENT quelques secondes. Sans cela une API en panne
+ * recevrait une requête à chaque conversation ouverte — précisément quand elle
+ * va mal, et sur une connexion qui est déjà en peine.
  */
-const DUREE_CACHE_MS = 5 * 60 * 1000
-let cache: { quand: number; liste: Publicite[] } | null = null
+const DUREE_ECHEC_MS = 15_000
+let echecJusqua = 0
 let enCours: Promise<Publicite[]> | null = null
 
 function dejaMontrees(): Set<string> {
@@ -67,23 +79,15 @@ function retenirMontree(id: string) {
 }
 
 async function listeFraiche(): Promise<Publicite[]> {
-  if (cache && Date.now() - cache.quand < DUREE_CACHE_MS) return cache.liste
+  if (Date.now() < echecJusqua) return []
   // Un seul appel même si deux conversations s'ouvrent en même temps.
   if (enCours) return enCours
   enCours = apiRequest<{ publicites: Publicite[] }>("/api/app/publicites")
-    .then((r) => {
-      const liste = Array.isArray(r?.publicites) ? r.publicites : []
-      cache = { quand: Date.now(), liste }
-      return liste
-    })
+    .then((r) => (Array.isArray(r?.publicites) ? r.publicites : []))
     .catch(() => {
-      /*
-       * Une publicité absente ne doit JAMAIS empêcher de voir les
-       * informations d'une conversation. On retient l'échec aussi longtemps
-       * qu'un succès : sans ça, chaque ouverture relancerait un appel qui
-       * échoue, sur une connexion qui est déjà en peine.
-       */
-      cache = { quand: Date.now(), liste: [] }
+      // Une publicité absente ne doit JAMAIS empêcher de voir les
+      // informations d'une conversation : on rend une liste vide, sans bruit.
+      echecJusqua = Date.now() + DUREE_ECHEC_MS
       return []
     })
     .finally(() => {
@@ -133,7 +137,7 @@ export function signalerVue(id: string, clic = false): void {
 
 /** Vidé à la déconnexion : la session suivante n'hérite pas de la précédente. */
 export function oublierPublicites(): void {
-  cache = null
+  echecJusqua = 0
   try {
     window.sessionStorage.removeItem(CLE_SESSION)
   } catch {

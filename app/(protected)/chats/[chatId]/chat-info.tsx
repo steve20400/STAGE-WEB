@@ -785,7 +785,20 @@ export function ConvInfoPanel({ convId, onClose, info: propInfo }: ConvInfoPanel
             sans réseau, ou avec un média illisible, le composant ne rend rien
             du tout et ce panneau est exactement celui d'avant.
           */}
-          <EncartPublicite />
+          {/*
+            ⚠️ LA CLÉ N'EST PAS DÉCORATIVE. Passer d'une conversation à l'autre
+            ne démonte pas ce panneau : React garde le même composant et ne
+            fait que changer ses données. L'encart, lui, lit sa file UNE FOIS
+            au montage — sans cette clé il gardait donc la file de la première
+            conversation ouverte, pour toute la session.
+
+            Deux conséquences, toutes deux constatées par le user le
+            22/12/2026 : une publicité ajoutée ou repriorisée depuis la console
+            n'apparaissait qu'après avoir rechargé l'application, et la
+            fréquence « à chaque conversation » ne valait en réalité que pour
+            la première.
+          */}
+          <EncartPublicite key={conv.id} />
           <div className="cip-hero">
             <div className="cip-hero-fond">
             <AvatarCircle
