@@ -31,6 +31,21 @@ export default function EncartPublicite() {
   const [pub, setPub] = useState<Publicite | null>(null)
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null)
   const compte = useRef(false)
+  const lecteur = useRef<HTMLVideoElement | null>(null)
+  /**
+   * LE SON D'UNE VIDEO, COUPE TANT QUE PERSONNE NE L'A DEMANDE.
+   *
+   * Demande du user du 22/12/2026 : une vidéo passait toujours muette, sans
+   * qu'on puisse l'entendre. Un bouton le permet maintenant — mais il part
+   * COUPE, et rien ne le rallume tout seul.
+   *
+   * Deux raisons, et la seconde compte plus que la première. Les navigateurs
+   * refusent de lancer une vidéo sonore sans geste de l'utilisateur : elle ne
+   * démarrerait pas du tout. Et du son qui part seul pendant qu'on lit une
+   * conversation, c'est la publicité qu'on ferme, puis le panneau, puis pour
+   * de bon — l'annonceur y perdrait plus qu'il n'y gagne.
+   */
+  const [sonActif, setSonActif] = useState(false)
 
   useEffect(() => {
     let annule = false
@@ -86,6 +101,7 @@ export default function EncartPublicite() {
   const contenu =
     pub.type === "video" ? (
       <video
+        ref={lecteur}
         className="pub-media"
         src={pub.mediaUrl}
         poster={pub.afficheUrl ?? undefined}
@@ -112,6 +128,63 @@ export default function EncartPublicite() {
         onLoad={pret}
         onError={partir}
       />
+    )
+
+  /*
+   * ⚠️ `muted` SE POSE SUR L'ELEMENT, PAS PAR L'ATTRIBUT. React écrit bien
+   * l'attribut, mais c'est la PROPRIETE que le navigateur lit pour décider de
+   * couper le son — les deux ne sont pas liées après le premier rendu. Passer
+   * par la référence est la seule façon fiable.
+   */
+  const basculerSon = (e: React.MouseEvent) => {
+    /*
+     * ⚠️ ON ARRETE LE CLIC ICI. L'encart est peut-être enveloppé dans un lien
+     * vers le site de l'annonceur : sans cela, vouloir entendre la vidéo
+     * ouvrirait un onglet, et compterait un clic que personne n'a voulu — un
+     * chiffre faux sur une facture.
+     */
+    e.preventDefault()
+    e.stopPropagation()
+    const v = lecteur.current
+    if (!v) return
+    const actif = !sonActif
+    v.muted = !actif
+    setSonActif(actif)
+    // « Animations réduites » laisse la vidéo à l'arrêt sur son affiche.
+    // Demander le son EST un geste : on démarre alors la lecture.
+    if (actif && v.paused) void v.play().catch(() => undefined)
+  }
+
+  /*
+   * Le haut-parleur, en haut a droite, en miroir de l'etiquette qui est a
+   * gauche. Un vrai `<button>` et non une icone cliquable : la tabulation doit
+   * l'atteindre, et un lecteur d'ecran doit l'annoncer.
+   */
+  const boutonSon =
+    pub.type !== "video" ? null : (
+      <button
+        type="button"
+        className="pub-son"
+        onClick={basculerSon}
+        aria-pressed={sonActif}
+        aria-label={sonActif ? t("pub_couper_son") : t("pub_activer_son")}
+        title={sonActif ? t("pub_couper_son") : t("pub_activer_son")}
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none" />
+          {sonActif ? (
+            <>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+              <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+            </>
+          ) : (
+            <>
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </>
+          )}
+        </svg>
+      </button>
     )
 
   const cliquable = Boolean(pub.lien)
@@ -178,6 +251,35 @@ export default function EncartPublicite() {
           color: #FFFFFF;
           pointer-events: none;
         }
+        /*
+         * LE HAUT-PARLEUR, en miroir de l'etiquette. Memes fond et couleur
+         * fixes, pour la meme raison : il se pose sur l'image de l'annonceur,
+         * dont on ne connait ni les teintes ni la clarte.
+         *
+         * ⚠️ pointer-events:auto EST INDISPENSABLE. Le cadre peut etre un
+         * lien ; sans cette ligne le clic traverserait le bouton et ouvrirait
+         * le site de l'annonceur au lieu d'allumer le son.
+         */
+        .pub-son {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+          width: 30px;
+          height: 30px;
+          padding: 0;
+          border: none;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(12, 12, 20, .72);
+          color: #FFFFFF;
+          cursor: pointer;
+          pointer-events: auto;
+          transition: background .15s;
+        }
+        .pub-son:hover { background: rgba(12, 12, 20, .9); }
+        .pub-son:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
         .pub-legende {
           flex-shrink: 0;
           padding: 9px 14px;
@@ -204,11 +306,13 @@ export default function EncartPublicite() {
           >
             {contenu}
             <span className="pub-etiquette">{t("pub_etiquette")}</span>
+            {boutonSon}
           </a>
         ) : (
           <div className="pub-cadre">
             {contenu}
             <span className="pub-etiquette">{t("pub_etiquette")}</span>
+            {boutonSon}
           </div>
         )}
         {pub.legende && <div className="pub-legende">{pub.legende}</div>}
