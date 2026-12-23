@@ -21,6 +21,7 @@ import {
   type PlafondsReunion,
 } from "../../../../src/services/meetings-service"
 import {
+  ID_MOI,
   arreterPartageEcran,
   demarrerPartageEcran,
   getCallState,
@@ -50,7 +51,7 @@ import {
   subscribeToMeetingEvents,
   subscribeToMeetingRoster,
 } from "../../../../src/services/websocket-service"
-import { useTranslation, type Cle } from "../../../../src/i18n"
+import { useTranslation } from "../../../../src/i18n"
 import { ApiError } from "../../../../src/lib/api-client"
 import { MeetingChat } from "../../../../src/components/meeting-chat"
 import { MenuContact } from "../../../../src/components/menu-contact"
@@ -65,27 +66,6 @@ import {
 import type { ParticipantReunion, Reunion } from "../../../../src/services/meetings-service"
 import "./meeting-room.css"
 import { MEDIA_ETROIT } from "../../../../src/styles/points-de-rupture"
-
-/**
- * INTITULES QUE LE CATALOGUE NE PORTE PAS ENCORE. Voir le compte-rendu du lot :
- * `meet_share_screen` (« Partager l'ecran ») et `meet_screen_shared`
- * (« Ecran partage », le bandeau du grand cadre) n'existent dans aucune des
- * neuf langues.
- *
- * S'y ajoutent les deux phrases qui disent a quelqu'un POURQUOI son micro vient
- * de s'eteindre : `meet_muted_by` (« {name} a coupe votre micro ») et
- * `meet_camera_off_by` (« {name} a coupe votre camera »). Les intitules des
- * BOUTONS, eux, existent deja — `mute_mic` et `turn_off_camera` — et sont
- * repris tels quels.
- *
- * Rien n'est ecrit en francais dans le JSX pour autant : la cle est passee
- * telle quelle a `t`, dont le repli DOCUMENTE est « la cle elle-meme ». L'ecran
- * degrade donc en un intitule technique, visible et signalable, au lieu de
- * figer le francais pour les huit autres langues. Le jour ou les cles entrent
- * au catalogue, ce type disparait et les appels redeviennent des `t` ordinaires
- * sans autre changement.
- */
-type CleAVenir = "meet_share_screen" | "meet_screen_shared" | "meet_muted_by" | "meet_camera_off_by"
 
 /**
  * Combien de temps la pastille « vient d'etre coupe » reste sur une vignette.
@@ -129,6 +109,7 @@ function MeetingControlIcon({
     | "points"
     | "sortir"
     | "raccrocher"
+    | "grille"
   /** La fenetre reduite est etroite : ses boutons portent des icones plus
       petites, sans qu'il faille un second jeu de dessins. */
   taille?: number
@@ -158,6 +139,12 @@ function MeetingControlIcon({
     return (
       <svg {...common}>
         <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
+      </svg>
+    )
+  if (kind === "grille")
+    return (
+      <svg {...common}>
+        <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
       </svg>
     )
   if (kind === "agrandir")
@@ -597,14 +584,36 @@ export default function MeetingRoomPage() {
    * DISTANTS. `partageParMoi` prend alors le relais et le grand cadre montre le
    * flux local.
    */
-  const vedette = useMemo(
+  const presentateur = useMemo(
     () =>
       callState.partageParPeerId
         ? (participantsDistants.find((p) => p.id === callState.partageParPeerId) ?? null)
         : null,
     [callState.partageParPeerId, participantsDistants]
   )
-  const jePresente = callState.partageParMoi && vedette === null
+  const jePresente = callState.partageParMoi && presentateur === null
+
+  /**
+   * LE CADRE QU'ON A TOUCHE, mis en grand (23/12/2026, demande du user : comme
+   * sur le mobile). `ID_MOI` designe ma propre image. Il s'efface si son auteur
+   * s'en va, si je sors, et quand une NOUVELLE presentation commence : elle
+   * passe en grand d'elle-meme.
+   */
+  const [choisi, setChoisi] = useState<string | null>(null)
+  const idPresentateur = presentateur?.id ?? (jePresente ? ID_MOI : null)
+  useEffect(() => {
+    if (idPresentateur) setChoisi(null)
+  }, [idPresentateur])
+  useEffect(() => {
+    if (!enSalle) setChoisi(null)
+  }, [enSalle])
+  const choix =
+    estVideo &&
+    participantsDistants.length > 0 &&
+    choisi !== null &&
+    (choisi === ID_MOI || participantsDistants.some((p) => p.id === choisi))
+      ? choisi
+      : null
 
   const sortiesAudio = useRef<Map<string, HTMLAudioElement>>(new Map())
 
@@ -636,6 +645,23 @@ export default function MeetingRoomPage() {
    */
   const idPisteLocale = callState.localStream?.getVideoTracks()[0]?.id ?? null
   const apercuLocalRef = useRef<HTMLVideoElement | null>(null)
+
+  /** Ma propre tuile, dans la bande ou en grand. Un flux neuf quand la piste change. */
+  const fluxDeMoi = useMemo(
+    () => new MediaStream(callState.localStream?.getVideoTracks() ?? []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [callState.localStream, idPisteLocale]
+  )
+  const maTuile = {
+    id: ID_MOI,
+    stream: fluxDeMoi,
+    name: t("l2_me"),
+    avatarUrl: loadSessionUser()?.avatar ?? null,
+    muted: !callState.micOn,
+    parle: callState.micOn && callState.parlent.includes(ID_MOI),
+    cameraCoupee: !callState.camOn && !callState.partageParMoi,
+    miroir: !callState.partageParMoi,
+  }
   // Miroir du flux, lisible depuis la ref de rappel sans la faire dependre de
   // l'etat : une ref de rappel qui change d'identite a chaque rendu serait
   // rappelee avec null puis avec l'element a CHAQUE rendu, ce qui rebrancherait
@@ -692,6 +718,31 @@ export default function MeetingRoomPage() {
    * interdite : le bouton disparait alors au lieu de promettre un refus.
    */
   const pleinEcran = usePleinEcran()
+  /**
+   * Le grand cadre SEUL en plein ecran, quand on le touche. Distinct du bouton
+   * d'a cote, qui agrandit toute la salle, bande comprise.
+   */
+  const grandEcran = usePleinEcran()
+  /** Repli la ou l'API manque (iPhone) : le cadre couvre la page. */
+  const [grandDansLaPage, setGrandDansLaPage] = useState(false)
+  const grandAgrandi = grandEcran.actif || grandDansLaPage
+  const basculerGrand = () => {
+    if (grandDansLaPage) setGrandDansLaPage(false)
+    else if (grandEcran.supporte) grandEcran.basculer()
+    else setGrandDansLaPage(true)
+  }
+  const enScene = choix !== null || idPresentateur !== null
+  useEffect(() => {
+    if (!enScene) setGrandDansLaPage(false)
+  }, [enScene])
+  useEffect(() => {
+    if (!grandDansLaPage) return
+    const surTouche = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setGrandDansLaPage(false)
+    }
+    document.addEventListener("keydown", surTouche)
+    return () => document.removeEventListener("keydown", surTouche)
+  }, [grandDansLaPage])
 
   /**
    * Ce navigateur sait-il capturer un ecran ? Lu UNE FOIS : c'est une capacite
@@ -1390,17 +1441,6 @@ export default function MeetingRoomPage() {
   const monIdentifiant = getMyUserId()
 
   /**
-   * Traduction d'une cle QUI N'EST PAS ENCORE AU CATALOGUE (voir `CleAVenir`).
-   * Le detour par `unknown` est volontairement voyant : c'est lui qui signale
-   * qu'il reste ici une dette, et il disparaitra avec elle.
-   */
-  const tAVenir = useCallback(
-    (cle: CleAVenir, variables?: Record<string, string | number>) =>
-      t(cle as unknown as Cle, variables),
-    [t]
-  )
-
-  /**
    * QUELQU'UN A ETE COUPE PAR L'ORGANISATEUR.
    *
    * Deux choses ici, et une SEULE des deux touche au media : rien. La piste est
@@ -1465,8 +1505,8 @@ export default function MeetingRoomPage() {
         ""
       if (nomAuteur) {
         info(
-          tAVenir(media === "audio" ? "meet_muted_by" : "meet_camera_off_by", {
-            name: nomAuteur,
+          t(media === "audio" ? "meet_muted_by" : "meet_camera_off_by", {
+            nom: nomAuteur,
           })
         )
       } else {
@@ -1476,7 +1516,7 @@ export default function MeetingRoomPage() {
         info(t(media === "audio" ? "a2_mic_muted" : "camera_off"))
       }
     })
-  }, [meetingId, meeting, info, t, tAVenir])
+  }, [meetingId, meeting, info, t])
 
   /** Efface les minuteurs de pastille quand on quitte l'ecran. */
   useEffect(() => {
@@ -1839,8 +1879,11 @@ export default function MeetingRoomPage() {
    * emplacements ne veulent pas exactement la meme chose (voir `dansLaFenetre`),
    * et un seul est monte a la fois.
    *
-   * Trois dispositions, dans cet ordre de priorite :
+   * Quatre dispositions, dans cet ordre de priorite :
    *
+   *  0. J'AI TOUCHE UN CADRE — il passe en grand, les autres dans la bande.
+   *     Toucher le grand cadre l'ouvre en plein ecran (23/12/2026, le geste du
+   *     mobile). En video seulement.
    *  1. QUELQU'UN PRESENTE — c'est ce qu'on attend d'une reunion : son ecran
    *     passe en grand TOUT SEUL, sans que personne ait a le demander, et les
    *     autres se rangent dans une bande dessous. Le presentateur est designe
@@ -1855,15 +1898,32 @@ export default function MeetingRoomPage() {
    *     avance est ordinaire, cela ne doit pas ressembler a une panne.
    */
   const rendreScene = (dansLaFenetre: boolean) => {
+    // Ma tuile n'entre dans la bande que sur la page : la fenetre reduite, trop
+    // etroite, ne montre que les autres.
+    const tous =
+      estVideo && !dansLaFenetre && participantsDistants.length > 0
+        ? [maTuile, ...participantsDistants]
+        : participantsDistants
+    const idGrand =
+      choix ?? idPresentateur ?? (dansLaFenetre ? (participantsDistants[0]?.id ?? null) : null)
     const grand =
-      vedette ?? (dansLaFenetre && !jePresente ? (participantsDistants[0] ?? null) : null)
-    const flux = grand ? grand.stream : jePresente ? callState.localStream : null
+      idGrand === ID_MOI ? maTuile : (participantsDistants.find((p) => p.id === idGrand) ?? null)
     /** Un ECRAN, et pas un visage : c'est ce que l'etiquette doit annoncer. */
-    const estUnEcran = vedette !== null || jePresente
+    const estUnEcran =
+      grand !== null &&
+      (grand.id === ID_MOI ? callState.partageParMoi : grand.id === callState.partageParPeerId)
+    const choisir = estVideo ? (id: string) => setChoisi(id) : undefined
+    const libelleChoix = (nom: string) => t("meet_enlarge", { name: nom })
 
-    if (!flux) {
+    if (!grand) {
       return participantsDistants.length > 0 ? (
-        <ParticipantGrid participants={participantsDistants} isVideo={estVideo} size="room" />
+        <ParticipantGrid
+          participants={participantsDistants}
+          isVideo={estVideo}
+          size="room"
+          onChoisir={choisir}
+          libelleChoix={libelleChoix}
+        />
       ) : (
         <div className="meeting-seul">
           {estVideo && callState.localStream && callState.camOn ? (
@@ -1879,28 +1939,70 @@ export default function MeetingRoomPage() {
       )
     }
 
-    const autres = grand
-      ? participantsDistants.filter((p) => p.id !== grand.id)
-      : participantsDistants
+    const autres = tous.filter((p) => p.id !== grand.id)
+    const libelleGrand = grandAgrandi ? t("meet_exit_full_screen") : t("f2_fullscreen")
 
     return (
       <div className="salle-scene">
-        <div className="salle-grand">
-          {/* Jamais de miroir ici : le grand cadre montre soit l'image d'un
-              autre, soit un ecran — et l'on y lit du texte. */}
-          <VideoGrande stream={flux} />
-          {/* CE QUI DIT « ECRAN » ET NON « CAMERA ». Sans cette etiquette, un
-              ecran partage n'est qu'une image de plus, en plus grand : rien ne
-              distinguerait une presentation d'un gros plan sur un visage. */}
-          <span className={`salle-grand-etiquette${estUnEcran ? "" : " neutre"}`}>
-            {estUnEcran && <MeetingControlIcon kind="ecran" taille={13} />}
-            <b>{grand ? grand.name : t("l2_me")}</b>
-            {estUnEcran && <span>{tAVenir("meet_screen_shared")}</span>}
-          </span>
+        <div
+          ref={dansLaFenetre ? undefined : grandEcran.cible}
+          className={[
+            "salle-grand",
+            dansLaFenetre ? "" : "touchable",
+            !dansLaFenetre && grandAgrandi ? "agrandi" : "",
+            !dansLaFenetre && grandDansLaPage ? "couvre-page" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          {...(dansLaFenetre
+            ? {}
+            : {
+                role: "button",
+                tabIndex: 0,
+                title: libelleGrand,
+                "aria-label": `${grand.name} — ${libelleGrand}`,
+                onClick: basculerGrand,
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  if (e.key !== "Enter" && e.key !== " ") return
+                  e.preventDefault()
+                  basculerGrand()
+                },
+              })}
+        >
+          {estUnEcran ? (
+            <>
+              {/* Jamais de miroir ni de recadrage : on y lit du texte. */}
+              <VideoGrande stream={grand.stream} />
+              {/* CE QUI DIT « ECRAN » ET NON « CAMERA ». Sans cette etiquette, un
+                  ecran partage n'est qu'une image de plus, en plus grand : rien ne
+                  distinguerait une presentation d'un gros plan sur un visage. */}
+              <span className="salle-grand-etiquette">
+                <MeetingControlIcon kind="ecran" taille={13} />
+                <b>{grand.name}</b>
+                <span>{t("meet_screen_shared")}</span>
+              </span>
+            </>
+          ) : (
+            /* Un visage : la meme tuile que dans la grille, avec la photo quand
+               la camera est fermee, le nom et l'etat du micro. */
+            <ParticipantGrid participants={[grand]} isVideo={estVideo} size="room" />
+          )}
+          {/* Le cadre seul a l'ecran n'a plus aucun bouton autour de lui. */}
+          {!dansLaFenetre && grandAgrandi && (
+            <span className="salle-grand-sortir" aria-hidden="true">
+              <MeetingControlIcon kind="reduire" taille={18} />
+            </span>
+          )}
         </div>
         {autres.length > 0 && (
           <div className="salle-bande">
-            <ParticipantGrid participants={autres} isVideo={estVideo} size="room" />
+            <ParticipantGrid
+              participants={autres}
+              isVideo={estVideo}
+              size="room"
+              onChoisir={choisir}
+              libelleChoix={libelleChoix}
+            />
           </div>
         )}
       </div>
@@ -2066,19 +2168,18 @@ export default function MeetingRoomPage() {
                   Pas pendant qu'on presente : le grand cadre montre deja notre
                   emission, et ce n'est plus un visage a se voir mais un ecran a
                   lire. */}
-              {estVideo &&
-                callState.localStream &&
-                !jePresente &&
-                participantsDistants.length > 0 && (
-                  <div className="meeting-apercu">
-                    {callState.camOn ? (
-                      <video ref={brancherApercuLocal} autoPlay playsInline muted />
-                    ) : (
-                      <div className="meeting-apercu-coupee">{t("camera_off")}</div>
-                    )}
-                    <span className="meeting-apercu-nom">{t("l2_me")}</span>
-                  </div>
-                )}
+              {/* Dans la scene (un grand cadre et la bande), ma tuile est dans la
+                  bande : flottante, elle couvrirait les vignettes a toucher. */}
+              {estVideo && callState.localStream && !enScene && participantsDistants.length > 0 && (
+                <div className="meeting-apercu">
+                  {callState.camOn ? (
+                    <video ref={brancherApercuLocal} autoPlay playsInline muted />
+                  ) : (
+                    <div className="meeting-apercu-coupee">{t("camera_off")}</div>
+                  )}
+                  <span className="meeting-apercu-nom">{t("l2_me")}</span>
+                </div>
+              )}
 
               {/* LES DEUX TAILLES DU RENDU, posees SUR le rendu lui-meme et non
                   dans la barre du bas : elles ne commandent pas la reunion, elles
@@ -2086,6 +2187,17 @@ export default function MeetingRoomPage() {
                   elles suivent le cadre en plein ecran — dans la barre du bas,
                   elles auraient disparu au moment precis ou l'on veut en sortir. */}
               <div className="meeting-media-outils">
+                {choix !== null && (
+                  <button
+                    type="button"
+                    className="meeting-media-bouton"
+                    onClick={() => setChoisi(null)}
+                    title={t(idPresentateur ? "meet_back_presentation" : "meet_back_grid")}
+                    aria-label={t(idPresentateur ? "meet_back_presentation" : "meet_back_grid")}
+                  >
+                    <MeetingControlIcon kind={idPresentateur ? "ecran" : "grille"} taille={16} />
+                  </button>
+                )}
                 {/* Le bouton n'apparait PAS la ou l'API manque ou est interdite :
                     `supporte` lit `fullscreenEnabled`, qui vaut faux dans un
                     cadre sans permission comme dans la fenetre reduite. */}
@@ -2556,8 +2668,8 @@ export default function MeetingRoomPage() {
                       className={`meeting-controle${callState.partageParMoi ? " actif" : ""}`}
                       onClick={basculerPartageEcran}
                       aria-pressed={callState.partageParMoi}
-                      title={tAVenir("meet_share_screen")}
-                      aria-label={tAVenir("meet_share_screen")}
+                      title={t("meet_share_screen")}
+                      aria-label={t("meet_share_screen")}
                     >
                       <MeetingControlIcon kind="ecran" />
                     </button>
@@ -2955,7 +3067,7 @@ export default function MeetingRoomPage() {
                       }}
                     >
                       <MeetingControlIcon kind="ecran" taille={15} />
-                      {tAVenir("meet_share_screen")}
+                      {t("meet_share_screen")}
                     </button>
                   )}
 

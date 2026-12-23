@@ -60,6 +60,8 @@ export interface Participant {
    * piste, comme avant.
    */
   cameraCoupee?: boolean
+  /** Ma propre camera : retournee, c'est ainsi qu'on se voit. */
+  miroir?: boolean
 }
 
 /**
@@ -149,7 +151,13 @@ function TuileParticipant({
     <div className={participant.parle ? "pg-tile parle" : "pg-tile"}>
       {montrerVideo ? (
         // Muet volontairement : le son passe par les <audio> de l'ecran d'appel.
-        <video ref={videoRef} autoPlay playsInline muted className="pg-video" />
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className={participant.miroir ? "pg-video miroir" : "pg-video"}
+        />
       ) : (
         // `AvatarCircle` teste la photo, resout son URL — les avatars sont
         // stockes en URL relative et exigent le jeton de session — et retombe
@@ -212,10 +220,16 @@ export function ParticipantGrid({
   participants,
   isVideo,
   size,
+  onChoisir,
+  libelleChoix,
 }: {
   participants: Participant[]
   isVideo: boolean
   size: TailleGrille
+  /** Toucher une tuile (salle de reunion : la mettre en grand). Absent : inerte. */
+  onChoisir?: (id: string) => void
+  /** Ce que ce geste fera, pour le lecteur d'ecran et l'infobulle. */
+  libelleChoix?: (nom: string) => string
 }) {
   if (participants.length === 0) return null
 
@@ -223,7 +237,25 @@ export function ParticipantGrid({
     <div className={`pgrid pgrid-${size} ${isVideo ? "pgrid-video" : "pgrid-audio"}`} role="list">
       {participants.map((participant) => (
         <div role="listitem" key={participant.id} className="pg-cell">
-          <TuileParticipant participant={participant} isVideo={isVideo} />
+          {onChoisir ? (
+            <div
+              className="pg-choix"
+              role="button"
+              tabIndex={0}
+              title={libelleChoix?.(participant.name)}
+              aria-label={libelleChoix?.(participant.name)}
+              onClick={() => onChoisir(participant.id)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return
+                e.preventDefault()
+                onChoisir(participant.id)
+              }}
+            >
+              <TuileParticipant participant={participant} isVideo={isVideo} />
+            </div>
+          ) : (
+            <TuileParticipant participant={participant} isVideo={isVideo} />
+          )}
         </div>
       ))}
     </div>

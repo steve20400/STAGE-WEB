@@ -131,6 +131,42 @@
   overflow: hidden;
   background: var(--bg-elevated);
 }
+/* Toucher le grand cadre l'ouvre seul en plein ecran, le retoucher en sort. */
+.salle-grand.touchable {
+  cursor: zoom-in;
+}
+.salle-grand.touchable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.salle-grand.agrandi {
+  cursor: zoom-out;
+  border-radius: 0;
+  background: #000;
+}
+/* En plein ecran un visage se montre en entier, comme sur le mobile. */
+.salle-grand.agrandi .pg-video {
+  object-fit: contain;
+  background: #000;
+}
+.salle-grand.agrandi .pg-tile {
+  border-radius: 0;
+}
+.salle-grand.couvre-page {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.salle-grand-sortir {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  padding: 9px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
 .salle-grand-video {
   width: 100%;
   height: 100%;
