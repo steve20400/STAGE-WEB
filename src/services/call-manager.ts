@@ -2871,6 +2871,7 @@ async function connectToPeer(peerId: string, asOfferer: boolean) {
         },
         qualiteAppel().debitMax
       )
+      if (salleReunion !== null) majImagesAttendues()
     }
     session = new PairSfu(
       peerId,
@@ -4187,6 +4188,10 @@ let controleSalle: ReturnType<typeof setInterval> | null = null
 function arreterControleSalle() {
   if (controleSalle) clearInterval(controleSalle)
   controleSalle = null
+  if (relectureImage) clearTimeout(relectureImage)
+  relectureImage = null
+  imageMuette = 0
+  diagImage = null
 }
 
 /** L'ecran part pour de bon — et non « je suis en train de choisir lequel ». */
@@ -4203,6 +4208,85 @@ function controlerSalle() {
     // Pendant un partage, la camera est mise de cote : on ne touche pas a sa place.
     ...(state.demandeCamera || state.partageParMoi ? {} : { camera: state.camOn }),
     partage: jePresenteVraiment(),
+    ...(diagImage ? { diag: diagImage } : {}),
+  })
+  diagImage = null
+  void controlerMonImage()
+}
+
+/** Ceux dont on attend une image, dits au moteur du relais. */
+function majImagesAttendues() {
+  moteurSfu?.definirImagesAttendues(
+    state.camerasReunion === null ? null : [...state.camerasReunion, ...presentateurs]
+  )
+}
+
+let imageMuette = 0
+let diagImage: string | null = null
+let relectureImage: ReturnType<typeof setTimeout> | null = null
+
+/**
+ * MON IMAGE PART-ELLE VRAIMENT ? (23/12/2026)
+ *
+ * 🐛 Constate en production : quelqu'un se croyait filme ou en presentation, et
+ * plus rien ne partait — camera reprise par l'ordinateur ou par une autre
+ * application, ligne restee vide. Ceux qui etaient deja la gardaient sa ligne,
+ * mais le relais la refusait a tout nouveau venu, qui ne voyait que sa photo.
+ *
+ * Camera morte : on la rouvre. Ligne muette : on rouvre la camera, puis, si
+ * rien ne part encore, toute la connexion. Camera introuvable : on la dit
+ * coupee, plutot que d'annoncer une image qui n'existe pas.
+ */
+async function controlerMonImage(): Promise<void> {
+  if (relectureImage) clearTimeout(relectureImage)
+  relectureImage = null
+  const moteur = moteurSfu
+  if (!moteur || salleReunion === null) return
+  const presente = jePresenteVraiment()
+  const envoi = await moteur.envoiVideo().catch(() => null)
+  if (moteur !== moteurSfu || !(presente || (state.camOn && !state.partageParMoi))) {
+    imageMuette = 0
+    return
+  }
+  const piste = localStream?.getVideoTracks()[0]
+  const morte = piste?.readyState !== "live"
+  if (!morte && (envoi === null || envoi.part)) {
+    if (envoi) imageMuette = 0
+    return
+  }
+  imageMuette += 1
+  // Une seule lecture ne suffit pas pour une piste vivante : on relit vite.
+  if (!morte && imageMuette < 2) {
+    relectureImage = setTimeout(() => void controlerMonImage(), 3000)
+    return
+  }
+  diagImage = `${presente ? "ecran" : "camera"} ${piste?.readyState ?? "absente"} muted=${piste?.muted ?? "?"} ${envoi?.raison ?? ""} n=${imageMuette}`
+  console.warn("[reunion] mon image ne part plus :", diagImage)
+  // Au-dela, on n'insiste qu'une fois sur six : une connexion trop faible ne se
+  // repare pas en la rouvrant sans cesse.
+  if (imageMuette > 6 && imageMuette % 6 !== 0) return
+  if (!presente && (morte || imageMuette === 2)) await rouvrirCamera()
+  else if (!morte) moteur.republier()
+  relectureImage = setTimeout(() => void controlerMonImage(), 5000)
+}
+
+async function rouvrirCamera(): Promise<void> {
+  let camera: MediaStreamTrack | undefined
+  try {
+    camera = (await navigator.mediaDevices.getUserMedia({ audio: false, video: contraintesVideo() }))
+      .getVideoTracks()[0]
+  } catch (e) {
+    console.warn("[reunion] camera impossible a rouvrir", e)
+  }
+  if (salleReunion === null || !state.camOn || state.partageParMoi) return camera?.stop()
+  if (camera) return appliquerPisteVideo(camera, true)
+  eteindreCameraLocale()
+  sendMeetingCamera(salleReunion, false)
+  setState({
+    avisReunion: {
+      texte: tr("meet_media_camera_title"),
+      numero: (state.avisReunion?.numero ?? 0) + 1,
+    },
   })
 }
 
@@ -4251,6 +4335,7 @@ async function alignerSalle(event: Record<string, unknown>) {
     presentateurs = partages
     setState({ partageParPeerId: partages[partages.length - 1] ?? null })
   }
+  majImagesAttendues()
 
   await connecterPresents(presents)
 }
@@ -4387,6 +4472,7 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
       camerasReunion: state.camOn && moi ? [...ouvertes, moi] : ouvertes,
       camerasMax: Number(event.max ?? 4) || 4,
     })
+    majImagesAttendues()
     return
   }
 
@@ -4397,6 +4483,7 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     const avant = state.camerasReunion ?? []
     const liste = allumee ? (avant.includes(id) ? avant : [...avant, id]) : avant.filter((x) => x !== id)
     setState({ camerasReunion: liste })
+    majImagesAttendues()
     if (id === myUserId()) {
       if (allumee && !state.camOn) allumerCameraReunion()
       // Le serveur m'a retire ma place (l'organisateur a coupe ma camera) :
@@ -4488,6 +4575,7 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
       if (rang !== -1) presentateurs.splice(rang, 1)
     }
     setState({ partageParPeerId: presentateurs[presentateurs.length - 1] ?? null })
+    majImagesAttendues()
     return
   }
 
@@ -5104,7 +5192,12 @@ export function toggleCamera(): boolean {
   // Meme raison que pour le micro : sans piste video, il n'y a aucune camera a
   // rallumer, et un bouton qui s'allume promet une image qui ne partira jamais.
   // Cas courant depuis qu'on entre en reunion video sans webcam.
-  if (pistes.length === 0) return state.camOn
+  //
+  // Sauf en reunion quand la camera a deja marche ici : perdue apres un partage
+  // d'ecran, elle se rouvre au moment ou la place est accordee.
+  const aRouvrir =
+    salleReunion !== null && state.callType === "video" && state.mediaManquant === "aucun"
+  if (pistes.length === 0 && !aRouvrir) return state.camOn
   /*
    * REUNION : QUATRE CAMERAS AU PLUS (23/12/2026). Allumer DEMANDE une place
    * au serveur, et la camera ne s'ouvre qu'a sa reponse (`meeting_camera`) —
@@ -5136,11 +5229,13 @@ export function toggleCamera(): boolean {
 /** Le serveur a accorde une place de camera : on l'ouvre pour de bon. */
 function allumerCameraReunion() {
   const pistes = localStream?.getVideoTracks() ?? []
-  if (pistes.length === 0) return
   if (!state.partageParMoi) pistes.forEach((track) => (track.enabled = true))
   else if (cameraAvantPartage) cameraAvantPartage.camOn = true
   setState({ camOn: true, demandeCamera: false })
   diffuserEtatMedia()
+  // Reprise par l'ordinateur ou une autre application, la piste est morte :
+  // l'allumer n'affichait qu'un bouton, personne ne recevait rien.
+  if (!state.partageParMoi && !pistes.some((p) => p.readyState === "live")) void rouvrirCamera()
 }
 
 /** Eteint ma camera sans rien demander au serveur (il l'a deja decide). */

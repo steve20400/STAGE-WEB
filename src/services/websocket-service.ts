@@ -1189,7 +1189,11 @@ export function sendMeetingCamera(meetingId: number, allumee: boolean) {
  * prononce pas. RIEN SI LA SOCKET EST FERMEE : une file de vieux etats
  * rejoues a la reconnexion ferait pire que mieux.
  */
-export function sendMeetingSync(meetingId: number, etat: { camera?: boolean; partage: boolean }) {
+export function sendMeetingSync(
+  meetingId: number,
+  /** `diag` : pourquoi mon image ne partait plus, note dans le journal du serveur. */
+  etat: { camera?: boolean; partage: boolean; diag?: string }
+) {
   if (!getRealtimeState().connected) return
   sendRaw({ type: "meeting_sync", meetingId, ...etat })
 }

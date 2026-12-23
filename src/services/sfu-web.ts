@@ -152,6 +152,9 @@ export class MoteurSfuWeb {
   private readonly depuisRecu = new Map<string, number>()
   private minuteur: ReturnType<typeof setTimeout> | null = null
   private essais = 0
+  /** Qui montre une image (camera ouverte, ecran partage) ; `null` : inconnu. */
+  private imagesAttendues: Set<string> | null = null
+  private paquetsVideo = -1
   private echecs = 0
 
   connexionFaible = false
@@ -247,6 +250,64 @@ export class MoteurSfuWeb {
     this.minuteur = this.ferme ? null : setTimeout(() => void this.verifier(), ms)
   }
 
+  /**
+   * QUI DOIT ETRE VU (23/12/2026). Une camera fermee peut avoir une ligne que le
+   * relais refuse : la redemander sans fin faisait passer TOUS les essais a dix
+   * secondes, y compris pour ceux qui filment. Elle ne compte plus comme un
+   * manque ; et des qu'une image s'ouvre, on va la chercher tout de suite.
+   */
+  definirImagesAttendues(ids: string[] | null) {
+    const avant = this.imagesAttendues
+    this.imagesAttendues = ids ? new Set(ids.filter((id) => id !== this.moi)) : null
+    const nouvelles = [...(this.imagesAttendues ?? [])].filter((id) => !avant?.has(id))
+    if (nouvelles.some((id) => !this.recoitImage(id)) && this.pc) {
+      this.essais = 0
+      this.planifier(100)
+    }
+  }
+
+  private recoitImage(userId: string): boolean {
+    const publiees = this.publiees.get(userId)
+    return [...(this.midsDe.get(userId)?.keys() ?? [])].some((nom) => publiees?.get(nom) === "video")
+  }
+
+  private indispensable({ userId, nom }: PisteDemandee): boolean {
+    if (this.publiees.get(userId)?.get(nom) !== "video") return true
+    return this.imagesAttendues === null || this.imagesAttendues.has(userId)
+  }
+
+  /**
+   * MON image part-elle ? `null` : pas encore de quoi le dire. Un navigateur
+   * envoie toujours des paquets, meme camera coupee ou ecran immobile (mesure) :
+   * aucun paquet entre deux lectures, c'est une ligne muette.
+   */
+  async envoiVideo(): Promise<{ part: boolean; raison: string } | null> {
+    const pc = this.pc
+    if (!pc || pc.connectionState !== "connected") {
+      this.paquetsVideo = -1
+      return null
+    }
+    let paquets = 0
+    let raison = "aucune ligne"
+    ;(await pc.getStats()).forEach(
+      (r: RTCStats & { kind?: string; packetsSent?: number; qualityLimitationReason?: string }) => {
+        if (r.type !== "outbound-rtp" || r.kind !== "video") return
+        paquets += r.packetsSent ?? 0
+        raison = `limite=${r.qualityLimitationReason ?? "?"}`
+      }
+    )
+    const avant = this.paquetsVideo
+    this.paquetsVideo = paquets
+    return avant < 0 ? null : { part: paquets !== avant, raison }
+  }
+
+  /** Rouvre toute la connexion et republie : le dernier recours d'une ligne muette. */
+  republier() {
+    this.reprises = 0
+    this.paquetsVideo = -1
+    void this.reprendre()
+  }
+
   private bientot() {
     const rang = Math.min(this.essais, DELAIS_REPRISE_MS.length - 1)
     this.essais += 1
@@ -307,7 +368,9 @@ export class MoteurSfuWeb {
         return false
       }
     }
-    const complet = pistes.every((p) => this.midsDe.get(p.userId)?.has(p.nom))
+    const complet = pistes.every(
+      (p) => this.midsDe.get(p.userId)?.has(p.nom) || !this.indispensable(p)
+    )
     if (!complet) this.bientot()
     return complet
   }
