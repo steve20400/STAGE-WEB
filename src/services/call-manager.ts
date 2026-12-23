@@ -4243,6 +4243,11 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     if (state.camOn && salleReunion !== null && state.camerasReunion !== null) {
       sendMeetingCamera(salleReunion, true)
     }
+    // 🐛 ET MON PARTAGE D'ECRAN, S'IL EST EN COURS (23/12/2026). Le serveur ne le
+    // retient qu'en memoire : une socket qui tombe, ou le serveur qui redemarre,
+    // l'efface — l'ecran continuait de partir, mais plus personne ne savait que
+    // c'etait un ecran, et la salle le montrait comme une camera fermee.
+    if (state.partageParMoi && salleReunion !== null) sendMeetingScreen(salleReunion, true)
     return
   }
 

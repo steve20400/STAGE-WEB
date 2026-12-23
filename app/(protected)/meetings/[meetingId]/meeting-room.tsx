@@ -537,7 +537,11 @@ export default function MeetingRoomPage() {
         stream: callState.remoteStreams[id] ?? fluxVide(id),
         // Quatre cameras au plus : seule une camera que le serveur dit ouverte
         // montre une image, les autres la photo (sinon une image noire).
-        cameraCoupee: callState.camerasReunion !== null && !callState.camerasReunion.includes(id),
+        // Un ECRAN PARTAGE se montre toujours, camera ouverte ou non.
+        cameraCoupee:
+          callState.camerasReunion !== null &&
+          !callState.camerasReunion.includes(id) &&
+          callState.partageParPeerId !== id,
         name: callState.participantNames[id] ?? nomsConnus[id] ?? t("participant"),
         avatarUrl: photosConnues[id] ?? null,
         // Annonce par le pair lui-meme (`meeting_state`). Rien dans sa piste ne
@@ -550,6 +554,7 @@ export default function MeetingRoomPage() {
       idsDistants,
       callState.remoteStreams,
       callState.camerasReunion,
+      callState.partageParPeerId,
       callState.participantNames,
       callState.peersMuted,
       callState.parlent,
