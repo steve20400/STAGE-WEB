@@ -59,6 +59,8 @@ import {
   sendMeetingScreen,
   sendMeetingCamera,
   sendMeetingMuteAll,
+  sendMeetingSync,
+  getRealtimeState,
   type CallServerEvent,
 } from "./websocket-service"
 import { isValidAlanyaNumber, normalizeAlanyaNumber } from "../lib/alanya-number"
@@ -3029,6 +3031,7 @@ function clearCall(markEnded: boolean) {
     desabonnementReconnexion = null
   }
   salleReunion = null
+  arreterControleSalle()
   presentateurs = []
   annulerSolitude()
   attendus.clear()
@@ -4165,7 +4168,98 @@ export async function joinMeetingRoom(
     if (salleReunion !== null) sendMeetingJoin(salleReunion)
   })
 
+  arreterControleSalle()
+  controleSalle = setInterval(controlerSalle, CONTROLE_SALLE_MS)
+
   sendMeetingJoin(meetingId)
+}
+
+/**
+ * LE CONTROLE DE LA SALLE, toutes les dix secondes (23/12/2026).
+ *
+ * Presence, cameras et partages d'ecran n'arrivaient que par evenements : une
+ * trame perdue sur un reseau qui coupe, et l'ecran restait faux jusqu'a ce
+ * qu'on sorte et revienne. On redit ce qu'on fait, le serveur redonne tout.
+ */
+const CONTROLE_SALLE_MS = 10_000
+let controleSalle: ReturnType<typeof setInterval> | null = null
+
+function arreterControleSalle() {
+  if (controleSalle) clearInterval(controleSalle)
+  controleSalle = null
+}
+
+function controlerSalle() {
+  if (salleReunion === null) return arreterControleSalle()
+  // Une demande de camera restee sans reponse s'est perdue : on la redit, sans
+  // quoi le bouton attendrait pour toujours.
+  if (state.demandeCamera && getRealtimeState().connected) sendMeetingCamera(salleReunion, true)
+  sendMeetingSync(salleReunion, {
+    // Pendant un partage, la camera est mise de cote : on ne touche pas a sa place.
+    ...(state.demandeCamera || state.partageParMoi ? {} : { camera: state.camOn }),
+    partage: state.partageParMoi,
+  })
+}
+
+const memeListe = (a: string[] | null, b: string[]) =>
+  a !== null && a.length === b.length && a.every((x, i) => x === b[i])
+
+/** L'etat complet rendu par le serveur : on s'y aligne. */
+async function alignerSalle(event: Record<string, unknown>) {
+  if (salleReunion === null) return
+  if (event.dedans !== true) {
+    // Il ne nous connait plus (socket tombee, serveur redemarre) : on rentre.
+    sendMeetingJoin(salleReunion)
+    return
+  }
+  const moi = myUserId()
+  const liste = (v: unknown) => (Array.isArray(v) ? (v as string[]) : [])
+
+  const presents = liste(event.presents).filter((id) => id && id !== moi)
+  for (const id of state.presentsReunion) {
+    if (presents.includes(id)) continue
+    removePeer(id)
+    nePlusAttendre(id)
+  }
+  const ordre = [
+    ...state.presentsReunion.filter((id) => presents.includes(id)),
+    ...presents.filter((id) => !state.presentsReunion.includes(id)),
+  ]
+  if (!memeListe(state.presentsReunion, ordre)) setState({ presentsReunion: ordre })
+
+  if (event.cameraRefusee === true && state.camOn && !state.partageParMoi) {
+    eteindreCameraLocale()
+    const max = Number(event.max ?? 4) || 4
+    setState({
+      avisReunion: {
+        texte: tr("meet_cams_full", { n: max }),
+        numero: (state.avisReunion?.numero ?? 0) + 1,
+      },
+    })
+  }
+  const cameras = liste(event.cameras).filter((id) => id !== moi)
+  if (moi && state.camOn) cameras.push(moi)
+  if (!memeListe(state.camerasReunion, cameras)) setState({ camerasReunion: cameras })
+
+  const partages = liste(event.partages)
+  if (!memeListe(presentateurs, partages)) {
+    presentateurs = partages
+    setState({ partageParPeerId: partages[partages.length - 1] ?? null })
+  }
+
+  await connecterPresents(presents)
+}
+
+/** Un participant injoignable ne doit pas empecher de rejoindre les suivants. */
+async function connecterPresents(presents: string[]) {
+  for (const id of presents) {
+    if (salleReunion === null) return
+    try {
+      await connectToPeer(id, false)
+    } catch (e) {
+      console.warn("[reunion] connexion impossible, le controle reessaiera", e)
+    }
+  }
 }
 
 /** Suite des evenements du salon, une fois qu'on y est entre. */
@@ -4237,10 +4331,12 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     const presents = Array.isArray(event.participants) ? (event.participants as string[]) : []
     const moi = myUserId()
     setState({ presentsReunion: presents.filter((id) => id && id !== moi) })
-    for (const id of presents) await connectToPeer(id, false)
+    // AVANT de se connecter a chacun : ces connexions passent par le reseau, et
+    // un seul echec empechait de redire ma camera et mon partage (23/12/2026).
+    //
     // Reconnexion avec la camera ouverte : la place s'est rendue quand la
     // socket est tombee, on la redemande.
-    if (state.camOn && salleReunion !== null && state.camerasReunion !== null) {
+    if ((state.camOn || state.demandeCamera) && salleReunion !== null && state.camerasReunion !== null) {
       sendMeetingCamera(salleReunion, true)
     }
     // 🐛 ET MON PARTAGE D'ECRAN, S'IL EST EN COURS (23/12/2026). Le serveur ne le
@@ -4248,6 +4344,12 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     // l'efface — l'ecran continuait de partir, mais plus personne ne savait que
     // c'etait un ecran, et la salle le montrait comme une camera fermee.
     if (state.partageParMoi && salleReunion !== null) sendMeetingScreen(salleReunion, true)
+    await connecterPresents(presents)
+    return
+  }
+
+  if (event.type === "meeting_etat") {
+    await alignerSalle(event)
     return
   }
 

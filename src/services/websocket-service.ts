@@ -914,6 +914,8 @@ const MEETING_EVENT_TYPES = new Set([
   "meeting_cameras",
   "meeting_camera",
   "meeting_camera_refusee",
+  // L'etat complet de la salle, redonne toutes les dix secondes (23/12/2026).
+  "meeting_etat",
 ])
 
 /** S'abonne aux evenements d'appel (toutes conversations confondues). */
@@ -1175,6 +1177,17 @@ export function sendMeetingMuteAll(meetingId: number, media: "audio" | "video") 
  */
 export function sendMeetingCamera(meetingId: number, allumee: boolean) {
   sendRaw({ type: "meeting_camera", meetingId, allumee })
+}
+
+/**
+ * Dit au serveur ce que je fais dans la salle et lui demande l'etat complet
+ * (`meeting_etat`). `camera` absent : une demande est en cours, je ne me
+ * prononce pas. RIEN SI LA SOCKET EST FERMEE : une file de vieux etats
+ * rejoues a la reconnexion ferait pire que mieux.
+ */
+export function sendMeetingSync(meetingId: number, etat: { camera?: boolean; partage: boolean }) {
+  if (!getRealtimeState().connected) return
+  sendRaw({ type: "meeting_sync", meetingId, ...etat })
 }
 
 /** Diffuse un changement d'etat d'appel (joined / left / rejected / ended...). */

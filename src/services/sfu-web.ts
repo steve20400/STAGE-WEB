@@ -29,8 +29,38 @@ import { apiRequest } from "../lib/api-client"
  */
 
 type Description = { type: "offer" | "answer"; sdp: string }
-type PisteRecue = { mid: string; userId: string; nom: string }
+/** `depuis` : l'ouverture de la session d'ou vient la piste (serveur du 23/12/2026). */
+type PisteRecue = { mid: string; userId: string; nom: string; depuis?: number | null }
 type PisteDemandee = { userId: string; nom: string }
+type PisteDeSalle = { userId: string; nom: string; genre: string; depuis?: number | null }
+
+/** Attente avant de redemander ce qui manque, puis le controle ordinaire. */
+const DELAIS_REPRISE_MS = [1000, 2000, 4000, 8000, 10_000]
+const CONTROLE_MS = 10_000
+/** Echecs de suite (reseau, refus) avant de rouvrir toute la connexion. */
+const ECHECS_AVANT_REPRISE = 4
+
+const attendre = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+/**
+ * CE QUI MANQUE : les pistes publiees par ceux qui sont la et qu'on ne recoit
+ * pas, ou qu'on recoit d'une session qu'ils ont remplacee depuis.
+ */
+export function pistesADemander(
+  salle: PisteDeSalle[],
+  recues: ReadonlyMap<string, ReadonlyMap<string, string>>,
+  depuisRecu: ReadonlyMap<string, number>,
+  presents: ReadonlySet<string>
+): PisteDemandee[] {
+  return salle
+    .filter((p) => {
+      if (!presents.has(p.userId)) return false
+      if (!recues.get(p.userId)?.has(p.nom)) return true
+      const connu = depuisRecu.get(`${p.userId}/${p.nom}`)
+      return connu !== undefined && typeof p.depuis === "number" && p.depuis !== connu
+    })
+    .map(({ userId, nom }) => ({ userId, nom }))
+}
 
 const sfuApi = {
   async creerSession(salle: string): Promise<string> {
@@ -74,8 +104,8 @@ const sfuApi = {
   async raccrocher(sessionId: string): Promise<void> {
     await apiRequest(`/api/sfu/sessions/${sessionId}/fermer`, { method: "POST", body: { tout: true } })
   },
-  async pistesDeLaSalle(salle: string): Promise<Array<{ userId: string; nom: string; genre: string }>> {
-    const r = await apiRequest<{ pistes: Array<{ userId: string; nom: string; genre: string }> }>(
+  async pistesDeLaSalle(salle: string): Promise<PisteDeSalle[]> {
+    const r = await apiRequest<{ pistes: PisteDeSalle[] }>(
       `/api/sfu/salles/${encodeURIComponent(salle)}/pistes`
     )
     return r.pistes ?? []
@@ -118,6 +148,12 @@ export class MoteurSfuWeb {
   private numeroPiste = 0
   private reprises = 0
 
+  /** Pour chaque piste recue, l'ouverture de la session d'ou elle vient. */
+  private readonly depuisRecu = new Map<string, number>()
+  private minuteur: ReturnType<typeof setTimeout> | null = null
+  private essais = 0
+  private echecs = 0
+
   connexionFaible = false
 
   constructor(
@@ -146,9 +182,13 @@ export class MoteurSfuWeb {
   demarrer(local: MediaStream | null): Promise<void> {
     if (!this.demarrage) {
       this.local = local
+      // Un echec ne remonte plus (23/12/2026) : il interrompait l'entree en salle
+      // au premier participant, et rien ne recommencait. On reessaie seul.
       this.demarrage = this.enFile(() => this.connecter()).catch((e) => {
-        this.demarrage = null
-        throw e
+        console.warn("[sfu] connexion impossible, nouvel essai", e)
+        this.connexionFaible = true
+        this.surMaj()
+        this.bientot()
       })
     }
     return this.demarrage
@@ -168,16 +208,142 @@ export class MoteurSfuWeb {
     this.sessionId = sessionId
 
     const local = this.local
-    if (local) await this.publierLocal(local.getTracks())
+    try {
+      if (local) await this.publierLocal(local.getTracks())
+    } catch (e) {
+      // A moitie ouverte, elle bloquait tout nouvel essai (`this.pc` pose).
+      this.oublierConnexion()
+      throw e
+    }
 
     // Ceux qui publient deja : personne ne nous les annoncera.
     try {
       const deja = await sfuApi.pistesDeLaSalle(this.salle)
       for (const p of deja) this.noterPubliee(p.userId, p.nom, p.genre)
       const aRecevoir = deja.filter((p) => !this.partis.has(p.userId)).map(({ userId, nom }) => ({ userId, nom }))
-      if (aRecevoir.length > 0) await this.recevoir(aRecevoir)
+      if (aRecevoir.length > 0 && !(await this.demander(aRecevoir))) return
+      this.essais = 0
+      this.planifier(CONTROLE_MS)
     } catch (e) {
       console.warn("[sfu] pistes de la salle illisibles", e)
+      this.bientot()
+    }
+  }
+
+  private oublierConnexion() {
+    this.pc?.close()
+    this.pc = null
+    this.sessionId = null
+    this.auteurDuMid.clear()
+    this.midsDe.clear()
+    this.depuisRecu.clear()
+    this.nosPistes.clear()
+  }
+
+  /* ---------- Ce qui manque est redemande (23/12/2026) ---------- */
+
+  private planifier(ms: number) {
+    if (this.minuteur) clearTimeout(this.minuteur)
+    this.minuteur = this.ferme ? null : setTimeout(() => void this.verifier(), ms)
+  }
+
+  private bientot() {
+    const rang = Math.min(this.essais, DELAIS_REPRISE_MS.length - 1)
+    this.essais += 1
+    this.planifier(DELAIS_REPRISE_MS[rang])
+  }
+
+  /**
+   * Compare ce que la salle publie a ce qu'on recoit, et va chercher le reste.
+   *
+   * 🐛 Une reception refusee (le nouveau venu est annonce avant que sa connexion
+   * soit prete), une requete coupee ou une annonce perdue n'etaient JAMAIS
+   * rejouees : l'image et la voix manquaient jusqu'a ce qu'on sorte et revienne,
+   * et ceux qui etaient deja la y perdaient plus souvent que le dernier entre.
+   */
+  private async verifier(): Promise<void> {
+    if (this.ferme) return
+    try {
+      if (!this.pc) {
+        // `connecter` va chercher tout le monde et programme la suite.
+        await this.enFile(() => this.connecter())
+        return
+      }
+      if (this.pc.connectionState === "failed") {
+        this.reprises = 0
+        await this.reprendre()
+        return
+      }
+      const salle = await sfuApi.pistesDeLaSalle(this.salle)
+      await this.enFile(async () => {
+        const manquent = pistesADemander(salle, this.midsDe, this.depuisRecu, this.pairs)
+        for (const p of salle) this.noterPubliee(p.userId, p.nom, p.genre)
+        if (manquent.length > 0) {
+          await this.fermerAnciennes(manquent)
+          if (!(await this.demander(manquent))) return
+        }
+        this.essais = 0
+        this.planifier(CONTROLE_MS)
+      })
+    } catch (e) {
+      console.warn("[sfu] controle impossible, nouvel essai", e)
+      this.bientot()
+    }
+  }
+
+  /** Recoit [pistes] ; faux s'il en manque, et un nouvel essai est programme. */
+  private async demander(pistes: PisteDemandee[]): Promise<boolean> {
+    if (!this.pc || pistes.length === 0) return true
+    try {
+      await this.recevoir(pistes)
+      this.echecs = 0
+    } catch (e) {
+      console.warn("[sfu] reception impossible", e)
+      this.echecs += 1
+      if (this.echecs >= ECHECS_AVANT_REPRISE) {
+        this.echecs = 0
+        this.reprises = 0
+        void this.reprendre()
+        return false
+      }
+    }
+    const complet = pistes.every((p) => this.midsDe.get(p.userId)?.has(p.nom))
+    if (!complet) this.bientot()
+    return complet
+  }
+
+  private async fermerAnciennes(pistes: PisteDemandee[]): Promise<void> {
+    const anciens: string[] = []
+    for (const { userId, nom } of pistes) {
+      const mid = this.midsDe.get(userId)?.get(nom)
+      if (!mid) continue
+      this.midsDe.get(userId)?.delete(nom)
+      this.auteurDuMid.delete(mid)
+      anciens.push(mid)
+    }
+    if (anciens.length > 0) await this.fermerMids(anciens)
+  }
+
+  /** La reponse a l'offre du relais : perdue, la connexion resterait bancale. */
+  private async repondre(pc: RTCPeerConnection, sessionId: string, offre: string): Promise<void> {
+    try {
+      await pc.setRemoteDescription({ type: "offer", sdp: offre })
+      const reponse = await pc.createAnswer()
+      await pc.setLocalDescription(reponse)
+      const sdp = pc.localDescription?.sdp ?? reponse.sdp ?? ""
+      for (let essai = 0; ; essai++) {
+        try {
+          await sfuApi.renegocier(sessionId, sdp)
+          return
+        } catch (e) {
+          if (essai >= 2 || this.ferme) throw e
+          await attendre(500 * (essai + 1))
+        }
+      }
+    } catch (e) {
+      // Les deux cotes ne sont plus d'accord : seule une connexion neuve repare.
+      if (!this.ferme && pc === this.pc) void this.reprendre()
+      throw e
     }
   }
 
@@ -256,12 +422,11 @@ export class MoteurSfuWeb {
         this.midsDe.set(p.userId, m)
       }
       m.set(p.nom, p.mid)
+      const cle = `${p.userId}/${p.nom}`
+      if (typeof p.depuis === "number") this.depuisRecu.set(cle, p.depuis)
+      else this.depuisRecu.delete(cle)
     }
-    if (!r.offre) return
-    await pc.setRemoteDescription({ type: "offer", sdp: r.offre })
-    const reponse = await pc.createAnswer()
-    await pc.setLocalDescription(reponse)
-    await sfuApi.renegocier(sessionId, pc.localDescription?.sdp ?? reponse.sdp ?? "")
+    if (r.offre) await this.repondre(pc, sessionId, r.offre)
   }
 
   private surPiste(e: RTCTrackEvent) {
@@ -277,10 +442,13 @@ export class MoteurSfuWeb {
       cible = new MediaStream()
       this.flux.set(auteur, cible)
     }
+    // 🐛 L'OBJET, PAS L'IDENTIFIANT (23/12/2026) : apres une reprise, la piste
+    // neuve peut porter le meme identifiant que l'ancienne, terminee. Comparees
+    // par identifiant, la neuve passait pour deja la et l'image restait morte.
     for (const ancienne of cible.getTracks()) {
-      if (ancienne.kind === e.track.kind && ancienne.id !== e.track.id) cible.removeTrack(ancienne)
+      if (ancienne.kind === e.track.kind && ancienne !== e.track) cible.removeTrack(ancienne)
     }
-    if (!cible.getTracks().some((t) => t.id === e.track.id)) cible.addTrack(e.track)
+    if (!cible.getTracks().includes(e.track)) cible.addTrack(e.track)
     // Une nouvelle instance : React voit le changement de flux.
     this.flux.set(auteur, new MediaStream(cible.getTracks()))
     this.surMaj()
@@ -312,19 +480,14 @@ export class MoteurSfuWeb {
     this.surReconnexion(true)
     this.surMaj()
     await this.enFile(async () => {
-      const ancienne = this.pc
       const ancienneSession = this.sessionId
-      this.pc = null
-      this.sessionId = null
-      this.auteurDuMid.clear()
-      this.midsDe.clear()
-      this.nosPistes.clear()
-      ancienne?.close()
+      this.oublierConnexion()
       if (ancienneSession) void sfuApi.raccrocher(ancienneSession).catch(() => undefined)
       try {
         await this.connecter()
       } catch (e) {
         console.warn(`[sfu] reprise ${this.reprises} impossible`, e)
+        this.bientot()
       }
     })
   }
@@ -341,7 +504,7 @@ export class MoteurSfuWeb {
     const revenu = this.partis.delete(userId)
     const connues = this.publiees.get(userId)
     if (revenu && connues && connues.size > 0) {
-      await this.enFile(() => this.recevoir([...connues.keys()].map((nom) => ({ userId, nom }))))
+      await this.enFile(() => this.demander([...connues.keys()].map((nom) => ({ userId, nom }))))
     }
   }
 
@@ -374,17 +537,8 @@ export class MoteurSfuWeb {
     }
     if (pistes.length === 0 || this.partis.has(auteur) || !this.pc) return
     await this.enFile(async () => {
-      const anciens: string[] = []
-      for (const p of pistes) {
-        const mid = this.midsDe.get(auteur)?.get(p.nom)
-        if (mid) {
-          this.midsDe.get(auteur)?.delete(p.nom)
-          this.auteurDuMid.delete(mid)
-          anciens.push(mid)
-        }
-      }
-      if (anciens.length > 0) await this.fermerMids(anciens)
-      await this.recevoir(pistes)
+      await this.fermerAnciennes(pistes)
+      await this.demander(pistes)
     })
   }
 
@@ -394,12 +548,7 @@ export class MoteurSfuWeb {
     if (!pc || !sessionId || mids.length === 0) return
     try {
       const offre = await sfuApi.fermer(sessionId, mids)
-      if (offre) {
-        await pc.setRemoteDescription({ type: "offer", sdp: offre })
-        const reponse = await pc.createAnswer()
-        await pc.setLocalDescription(reponse)
-        await sfuApi.renegocier(sessionId, pc.localDescription?.sdp ?? reponse.sdp ?? "")
-      }
+      if (offre) await this.repondre(pc, sessionId, offre)
     } catch (e) {
       console.warn("[sfu] fermeture de pistes impossible", e)
     }
@@ -474,6 +623,8 @@ export class MoteurSfuWeb {
 
   fermer() {
     this.ferme = true
+    if (this.minuteur) clearTimeout(this.minuteur)
+    this.minuteur = null
     const session = this.sessionId
     this.sessionId = null
     if (session) void sfuApi.raccrocher(session).catch(() => undefined)
