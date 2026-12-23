@@ -66,13 +66,21 @@
 /* Appel complet (trois personnes au plus) : grise, avec la raison ecrite. */
 .call-opt-menu .call-opt-item:disabled {
   cursor: not-allowed;
-  color: var(--text-ghost);
+  /* La raison SOUS le libelle : a cote, elle sortait du menu et se coupait. */
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: var(--text-secondary);
   background: none;
+}
+.call-opt-menu .call-opt-item:disabled > span:first-child {
+  opacity: 0.55;
 }
 .call-opt-menu .call-opt-note {
   font-size: 0.6875rem;
   font-weight: 400;
-  color: var(--text-ghost);
+  white-space: normal;
+  color: var(--text-secondary);
 }
 
 .call-opt-menu .call-opt-item:focus-visible {
