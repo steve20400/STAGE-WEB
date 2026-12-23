@@ -2527,6 +2527,10 @@ function ensureEventSubscription() {
    */
   subscribeToWsConnected(() => {
     if (!state.activeCallId) return
+    // Une REUNION a sa propre reprise (`meeting_join`, plus bas) : son
+    // identifiant `meeting_<n>` n'est pas un appel, et le serveur le rejetait
+    // a chaque reconnexion (erreur de base dans son journal, 23/12/2026).
+    if (salleReunion !== null) return
     sendCallRejoin(state.activeCallId)
     // 🔴 31/10/2026 : la socket revient presque toujours parce que le reseau a
     // change. Les liaisons se relancent sans attendre que leur propre etat
