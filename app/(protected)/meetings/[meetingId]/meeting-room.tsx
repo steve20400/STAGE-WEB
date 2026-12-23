@@ -1504,11 +1504,15 @@ export default function MeetingRoomPage() {
         meeting?.participants.find((p) => p.id === auteur)?.nom ||
         ""
       if (nomAuteur) {
-        info(
-          t(media === "audio" ? "meet_muted_by" : "meet_camera_off_by", {
-            nom: nomAuteur,
-          })
-        )
+        // Coupee parce qu'un autre partage son ecran : on dit pourquoi, et
+        // qu'on peut la rallumer (23/12/2026).
+        const cle =
+          media === "audio"
+            ? "meet_muted_by"
+            : event.raison === "partage"
+              ? "meet_cam_off_share"
+              : "meet_camera_off_by"
+        info(t(cle, { nom: nomAuteur }))
       } else {
         // Sans nom, on dit au moins le FAIT, avec les intitules que le catalogue
         // porte deja. On ne remplace pas le nom par « l'organisateur » : aucune

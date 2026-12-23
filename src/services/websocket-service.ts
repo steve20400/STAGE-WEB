@@ -916,6 +916,8 @@ const MEETING_EVENT_TYPES = new Set([
   "meeting_camera_refusee",
   // L'etat complet de la salle, redonne toutes les dix secondes (23/12/2026).
   "meeting_etat",
+  // Un autre partage son ecran : le mien doit s'arreter (23/12/2026).
+  "meeting_screen_stop",
 ])
 
 /** S'abonne aux evenements d'appel (toutes conversations confondues). */
@@ -1130,8 +1132,10 @@ export function sendMeetingMessage(meetingId: number, texte: string) {
  * cours de route ; il l'eteint aussi de lui-meme quand le presentateur quitte
  * la salle ou perd sa socket. Rien de tout cela n'est a refaire ici.
  */
-export function sendMeetingScreen(meetingId: number, partage: boolean) {
-  sendRaw({ type: "meeting_screen", meetingId, partage })
+export function sendMeetingScreen(meetingId: number, partage: boolean, reprise = false) {
+  // `reprise` : une presentation deja en cours apres une coupure reseau. Le
+  // serveur lui rend sa place sans recouper les cameras (23/12/2026).
+  sendRaw({ type: "meeting_screen", meetingId, partage, ...(reprise ? { reprise: true } : {}) })
 }
 
 /**

@@ -4189,6 +4189,11 @@ function arreterControleSalle() {
   controleSalle = null
 }
 
+/** L'ecran part pour de bon — et non « je suis en train de choisir lequel ». */
+function jePresenteVraiment(): boolean {
+  return state.partageParMoi && pisteEcran !== null && !installationEcranEnCours
+}
+
 function controlerSalle() {
   if (salleReunion === null) return arreterControleSalle()
   // Une demande de camera restee sans reponse s'est perdue : on la redit, sans
@@ -4197,7 +4202,7 @@ function controlerSalle() {
   sendMeetingSync(salleReunion, {
     // Pendant un partage, la camera est mise de cote : on ne touche pas a sa place.
     ...(state.demandeCamera || state.partageParMoi ? {} : { camera: state.camOn }),
-    partage: state.partageParMoi,
+    partage: jePresenteVraiment(),
   })
 }
 
@@ -4343,8 +4348,30 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     // retient qu'en memoire : une socket qui tombe, ou le serveur qui redemarre,
     // l'efface — l'ecran continuait de partir, mais plus personne ne savait que
     // c'etait un ecran, et la salle le montrait comme une camera fermee.
-    if (state.partageParMoi && salleReunion !== null) sendMeetingScreen(salleReunion, true)
+    if (jePresenteVraiment() && salleReunion !== null) sendMeetingScreen(salleReunion, true, true)
     await connecterPresents(presents)
+    return
+  }
+
+  /*
+   * MON PARTAGE S'ARRETE (23/12/2026, demande du user) : un autre presente, ou
+   * il n'y a plus de place. Ma camera reste coupee, a moi de la rallumer.
+   */
+  if (event.type === "meeting_screen_stop") {
+    if (!jePresenteVraiment()) return
+    if (cameraAvantPartage) cameraAvantPartage.camOn = false
+    const par = event.fromUserId ? String(event.fromUserId) : null
+    const max = Number(event.max ?? 4) || 4
+    await arreterPartageEcran()
+    setState({
+      camOn: false,
+      avisReunion: {
+        texte: par
+          ? tr("meet_share_replaced", { nom: state.participantNames[par] ?? tr("participant") })
+          : tr("meet_cams_full", { n: max }),
+        numero: (state.avisReunion?.numero ?? 0) + 1,
+      },
+    })
     return
   }
 
