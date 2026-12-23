@@ -270,6 +270,8 @@ export interface StartedCall {
   }>
   /** `sfu` pour un appel de groupe que le serveur a place en SFU (07/11/2026). */
   moteur?: "mesh" | "sfu"
+  /** Personnes au plus dans l'appel (3 pour un appel ordinaire), null pour un groupe (23/12/2026). */
+  placesMax?: number | null
 }
 
 /** POST /api/calls — cree l'appel (statut RINGING) dans une conversation existante. */
@@ -340,6 +342,8 @@ export interface AcceptCallResult {
   enregistrementCompanyId?: number | null
   /** Le moteur de l'appel, `mesh` ou `sfu` (07/11/2026). Absent : mesh. */
   moteur?: "mesh" | "sfu"
+  /** Personnes au plus dans l'appel (3 pour un appel ordinaire), null pour un groupe (23/12/2026). */
+  placesMax?: number | null
 }
 
 /** POST /api/calls/:id/accept — accepte / rejoint l'appel. */

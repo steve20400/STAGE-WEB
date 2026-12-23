@@ -283,12 +283,22 @@ export function CallOptionsMenu({ open, onClose, returnTo = "/calls" }: CallOpti
                   ›
                 </span>
               </button>
+              {/* Trois personnes au plus dans un appel ordinaire (23/12/2026) :
+                  grise chez tous des que l'appel est complet, et le texte dit
+                  pourquoi — la couleur seule ne suffit pas. */}
               <button
                 className="call-opt-item"
                 role="menuitem"
+                disabled={!call.peutInviter}
+                aria-disabled={!call.peutInviter}
                 onClick={() => ouvrirDialogue("inviter")}
               >
-                {t("invite_person")}
+                <span>{t("invite_person")}</span>
+                {!call.peutInviter && (
+                  <span className="call-opt-note">
+                    {t("call_limit", { n: call.placesMax ?? 3 })}
+                  </span>
+                )}
               </button>
               <button
                 className="call-opt-item"

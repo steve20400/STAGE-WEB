@@ -377,6 +377,17 @@ export interface CallManagerState {
   connexionFaible: boolean
   /** Les pairs qui ont coupe leur camera : leur avatar a la place de l'image. */
   camerasCoupees: string[]
+  /**
+   * TROIS PERSONNES AU PLUS dans un appel ordinaire (23/12/2026, demande du
+   * user), `null` pour un groupe ou une reunion. Dit par le serveur.
+   */
+  placesMax: number | null
+  /**
+   * Le bouton « Inviter » est-il actif ? Recalcule a chaque `setState` : faux
+   * des que l'appel compte trois personnes, invitations qui sonnent comprises
+   * — chez TOUS les participants.
+   */
+  peutInviter: boolean
 }
 
 interface WebrtcSignal {
@@ -1396,6 +1407,8 @@ function initialState(): CallManagerState {
     appelEnregistre: false,
     connexionFaible: false,
     camerasCoupees: [],
+    placesMax: null,
+    peutInviter: false,
   }
 }
 
@@ -1812,6 +1825,7 @@ function setState(patch: Partial<CallManagerState>) {
   const prevIncoming = state.incoming
   const prevRole = state.role
   state = { ...state, ...patch }
+  state.peutInviter = calculerPeutInviter(state)
 
   if (state.incoming && !prevIncoming) {
     startIncomingRingtone(state.incoming.callerId)
@@ -2169,6 +2183,43 @@ const attendus = new Set<string>()
  * restee sans reponse maintiendrait la salle ouverte indefiniment.
  */
 let invitationsEnVol = 0
+/**
+ * Les invitations qui sonnent encore, par invite, apprises par `call_state
+ * "inviting"` — chez tous les participants, pas seulement chez celui qui
+ * invite (23/12/2026). Chacune s'oublie quand l'invite arrive, refuse, ou au
+ * bout de 45 s, le meme delai que le serveur.
+ */
+const invitesSonnent = new Map<string, ReturnType<typeof setTimeout>>()
+const INVITATION_SONNE_MS = 45_000
+
+function marquerInvitation(userId: string) {
+  if (!userId || userId === myUserId() || peers.has(userId)) return
+  const avant = invitesSonnent.get(userId)
+  if (avant) clearTimeout(avant)
+  invitesSonnent.set(
+    userId,
+    setTimeout(() => {
+      invitesSonnent.delete(userId)
+      setState({})
+    }, INVITATION_SONNE_MS)
+  )
+}
+
+function oublierInvitation(userId: string) {
+  const minuteur = invitesSonnent.get(userId)
+  if (minuteur) clearTimeout(minuteur)
+  invitesSonnent.delete(userId)
+}
+
+/** Reste-t-il une place ? Compte les presents et ceux qu'on fait sonner, moi compris. */
+function calculerPeutInviter(s: CallManagerState): boolean {
+  if (!s.activeCallId) return false
+  if (s.placesMax == null) return true
+  const ids = new Set<string>([...peers.keys(), ...attendus, ...invitesSonnent.keys()])
+  const moi = myUserId()
+  if (moi) ids.delete(moi)
+  return ids.size + 1 + invitationsEnVol < s.placesMax
+}
 /**
  * Quelqu'un a-t-il rejoint depuis le debut de cet appel ?
  *
@@ -2950,6 +3001,8 @@ function clearCall(markEnded: boolean) {
   annulerSolitude()
   attendus.clear()
   invitationsEnVol = 0
+  for (const minuteur of invitesSonnent.values()) clearTimeout(minuteur)
+  invitesSonnent.clear()
   salleAEteHabitee = false
   // ⚠️ AVANT `stopMesh()` : l'arret des `MediaRecorder` doit etre declenche
   // pendant que les pistes sont encore vivantes, sinon le dernier morceau se
@@ -3022,6 +3075,9 @@ async function onPeerJoined(userId: string, displayName: string | null) {
   // En 1-a-1 cet evenement est le decrochage de l'appele, et c'est donc
   // l'appelant qui offre — le chemin direct, celui qui a toujours marche.
   await connectToPeer(userId, true)
+  oublierInvitation(userId)
+  // Le pair compte desormais parmi les presents : le bouton « Inviter » suit.
+  setState({})
   demanderAnnonce(true)
   if (state.activeCallId) await flushBufferedSignals(state.activeCallId)
 }
@@ -3442,6 +3498,22 @@ async function handleServerEvent(event: CallServerEvent) {
     return
   }
 
+  if (event.type === "call_invite_result") {
+    // Invitation refusee par le serveur (appel complet, numero introuvable…) :
+    // la place reservee se libere, et on le dit. Le transfert a son propre
+    // suivi.
+    if (event.ok !== true && !state.transferPending && state.activeCallId) {
+      if (invitationsEnVol > 0) invitationsEnVol -= 1
+      setState({
+        error:
+          event.reason === "CALL_FULL"
+            ? tr("call_limit", { n: state.placesMax ?? 3 })
+            : tr("a2_invite_failed"),
+      })
+    }
+    return
+  }
+
   if (event.type === "call_recording") {
     await surAnnonceEnregistrement(String(event.callId ?? ""), String(event.action ?? ""))
     return
@@ -3480,6 +3552,11 @@ async function handleServerEvent(event: CallServerEvent) {
       if (state.transferPending && userId && userId !== me) {
         cibleDuTransfert = userId
       }
+      // Une place est prise, chez tout le monde (trois personnes au plus).
+      if (userId && callId === state.activeCallId) {
+        marquerInvitation(userId)
+        setState({})
+      }
       return
     }
 
@@ -3513,6 +3590,11 @@ async function handleServerEvent(event: CallServerEvent) {
     }
 
     if (callState === "left" || callState === "declined") {
+      // L'invite refuse ou part : sa place se libere.
+      if (userId && userId !== me && invitesSonnent.has(userId)) {
+        oublierInvitation(userId)
+        setState({})
+      }
       // Notre identifiant : soit notre propre depart, soit un autre appareil du
       // meme compte qui vient de refuser pendant que l'on sonne ici.
       if (userId === me) {
@@ -3529,6 +3611,8 @@ async function handleServerEvent(event: CallServerEvent) {
       if (callId === state.activeCallId && userId) {
         removePeer(userId)
         nePlusAttendre(userId)
+        // Une place se libere : le bouton « Inviter » revient.
+        setState({})
         // Meme regle a deux comme a dix : on ne reste pas seul dans une salle.
         verifierSolitude()
       }
@@ -3724,6 +3808,7 @@ export async function startOutgoingCall(
     preparation: false,
     progress: "ringtone",
     isGroup: started.isGroup,
+    placesMax: started.placesMax ?? (started.isGroup ? null : 3),
     isInitiator: true,
     participantNames,
     // Chaque appel repart du reglage par defaut : sans cette remise, un
@@ -3834,6 +3919,7 @@ export async function startCallbackCall(
     role: "outgoing",
     progress: "ringtone",
     isGroup: false,
+    placesMax: started.placesMax ?? 3,
     isInitiator: true,
     participantNames,
     audioOutput: defaultAudioOutput(),
@@ -3950,6 +4036,8 @@ export async function joinMeetingRoom(
     role: "ongoing",
     progress: "ongoing",
     isGroup: true,
+    // Une reunion n'a pas la limite des trois personnes.
+    placesMax: null,
     isInitiator: false,
     participantNames: {},
     micOn: true,
@@ -4273,6 +4361,9 @@ export async function acceptIncomingCall(): Promise<string | null> {
     role: "ongoing",
     progress: "ongoing",
     isGroup: result.isGroup || incoming.isGroup,
+    // D'apres la CONVERSATION (`result`), pas d'apres la sonnerie : un invite
+    // recoit toujours `isGroup: true`, meme dans un appel en tete-a-tete.
+    placesMax: result.placesMax ?? (result.isGroup ? null : 3),
     isInitiator: false,
     participantNames,
     incoming: null,
@@ -5204,6 +5295,11 @@ function cibleDeLaDemande(numeroSaisi: string, sansAppel: Cle): string {
  */
 export async function inviteToCall(publicNumber: string): Promise<void> {
   const numero = cibleDeLaDemande(publicNumber, "call_no_call_to_invite")
+  // Trois personnes au plus (23/12/2026) : la place a pu etre prise pendant
+  // que l'on choisissait, par un autre participant.
+  if (!state.peutInviter) {
+    throw new Error(tr("call_limit", { n: state.placesMax ?? 3 }))
+  }
   setState({ isGroup: true })
   // L'invite sonne : la salle n'est plus consideree comme vide, meme si tous
   // les autres raccrochent avant qu'il decroche. La reservation se perime au
@@ -5215,8 +5311,10 @@ export async function inviteToCall(publicNumber: string): Promise<void> {
   setTimeout(() => {
     if (state.activeCallId !== appel) return
     if (invitationsEnVol > 0) invitationsEnVol -= 1
+    setState({})
     verifierSolitude()
   }, RING_TIMEOUT_MS)
+  setState({})
   sendCallInvite(appel, numero)
 }
 
@@ -5232,7 +5330,7 @@ export async function transferCall(publicNumber: string): Promise<void> {
   const numero = cibleDeLaDemande(publicNumber, "call_no_call_to_transfer")
   cibleDuTransfert = null
   setState({ transferPending: true, error: null })
-  sendCallInvite(state.activeCallId as string, numero)
+  sendCallInvite(state.activeCallId as string, numero, true)
 }
 
 /** L'initiateur quitte SANS terminer l'appel pour les autres (transfert). */

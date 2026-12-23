@@ -63,6 +63,18 @@
     background: var(--bg-surface);
   }
 }
+/* Appel complet (trois personnes au plus) : grise, avec la raison ecrite. */
+.call-opt-menu .call-opt-item:disabled {
+  cursor: not-allowed;
+  color: var(--text-ghost);
+  background: none;
+}
+.call-opt-menu .call-opt-note {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--text-ghost);
+}
+
 .call-opt-menu .call-opt-item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;

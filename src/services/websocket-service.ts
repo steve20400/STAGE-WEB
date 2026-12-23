@@ -817,6 +817,9 @@ const CALL_EVENT_TYPES = new Set([
   "incoming_call",
   "call_signal",
   "call_state",
+  // Reponse du serveur a une invitation (23/12/2026) : un refus « appel
+  // complet » doit liberer la place reservee et se dire a l'ecran.
+  "call_invite_result",
   "ivr_menu",
   "ivr_hold",
   // ⚠️ Centre vocal (18/08/2026). Cette liste FILTRE : un type absent n'atteint
@@ -1226,8 +1229,12 @@ export function subscribeToConversationLocks(handler: (etat: EtatVerrou) => void
  * backend comprend, et les deux clients doivent parler la meme langue pour
  * qu'une invitation lancee du web arrive sur un telephone.
  */
-export function sendCallInvite(callId: string, publicNumber: string) {
-  sendRaw({ type: "call_invite", callId, publicNumber })
+/**
+ * `transfert` : l'invite remplacera celui qui transfere ; le serveur ne le
+ * compte pas dans la limite de trois personnes (23/12/2026).
+ */
+export function sendCallInvite(callId: string, publicNumber: string, transfert = false) {
+  sendRaw({ type: "call_invite", callId, publicNumber, ...(transfert ? { transfert: true } : {}) })
 }
 
 /** Touche tapee dans le menu d'un standard (centre d'appels). */
