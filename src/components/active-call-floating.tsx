@@ -7,6 +7,8 @@ import { ParticipantGrid } from "./participant-grid"
 import { useHasLiveVideo } from "../hooks/use-remote-video"
 import { CallOptionsMenu } from "./call-options-menu"
 import { hangUp, restoreActiveCall, toggleMicrophone } from "../services/call-manager"
+import { leaveMeeting } from "../services/meetings-service"
+import { getRealtimeState } from "../services/websocket-service"
 import { OUTPUT_VOLUME, appliquerSortie } from "../services/audio-output"
 import { toInitials } from "../data/session-user"
 import { avatarDisplaySrc } from "../lib/avatar"
@@ -68,8 +70,29 @@ export function ActiveCallFloating() {
   const peerName = call.peerName || t("call")
   const peerAvatar = avatarDisplaySrc(call.peerAvatarUrl)
 
+  /*
+   * UNE REUNION REPLIEE (23/12/2026) : on navigue dans l'application sans la
+   * quitter. La fenetre ramene a SA page, et la quitter ferme aussi la
+   * presence en base quand la socket n'a pas pu le dire.
+   */
+  const reunionId = call.activeCallId?.startsWith("meeting_")
+    ? Number(call.activeCallId.slice("meeting_".length))
+    : null
+
+  const quitter = async () => {
+    if (reunionId === null) return void hangUp()
+    const socketOuverte = getRealtimeState().connected
+    await hangUp()
+    if (!socketOuverte) await leaveMeeting(reunionId).catch(() => undefined)
+  }
+
   const restore = () => {
     const id = call.activeCallId
+    if (reunionId !== null) {
+      // La page de la reunion se remet elle-meme en plein ecran a son montage.
+      navigate(`/meetings/${reunionId}`)
+      return
+    }
     restoreActiveCall()
     // On emporte l'endroit d'ou l'on part : a la fin de l'appel, l'ecran y
     // ramene au lieu de deposer tout le monde sur la liste des appels.
@@ -177,8 +200,11 @@ export function ActiveCallFloating() {
           vers les autres actions, pas une commande d'appel — il ne se melange
           donc pas aux boutons micro / raccrocher, qui restent a sa gauche. */}
       <div className="active-call-controls" onPointerDown={(e) => e.stopPropagation()}>
-        <button onClick={restore} title={t("back_to_call_screen")}>
-          {t("back_to_call")}
+        <button
+          onClick={restore}
+          title={reunionId !== null ? t("meet_back_room") : t("back_to_call_screen")}
+        >
+          {reunionId !== null ? t("meet_back_room") : t("back_to_call")}
         </button>
         <button
           onClick={() => toggleMicrophone()}
@@ -187,22 +213,30 @@ export function ActiveCallFloating() {
         >
           {call.micOn ? t("muted_short") : t("mic_short")}
         </button>
-        <button className="end" onClick={() => void hangUp()} title={t("hang_up")}>
-          {t("hang_up")}
+        <button
+          className="end"
+          onClick={() => void quitter()}
+          title={reunionId !== null ? t("meet_leave_room") : t("hang_up")}
+        >
+          {reunionId !== null ? t("meet_leave_room") : t("hang_up")}
         </button>
-        <div className="call-opt-anchor">
-          <button
-            className="more"
-            onClick={() => setMenuOuvert((ouvert) => !ouvert)}
-            aria-expanded={menuOuvert}
-            aria-haspopup="menu"
-            aria-label={t("more_actions")}
-            title={t("more_actions")}
-          >
-            ⋮
-          </button>
-          <CallOptionsMenu open={menuOuvert} onClose={() => setMenuOuvert(false)} />
-        </div>
+        {/* Inviter, transferer, changer de taille : des gestes d'appel. Une
+            reunion a les siens dans sa page. */}
+        {reunionId === null && (
+          <div className="call-opt-anchor">
+            <button
+              className="more"
+              onClick={() => setMenuOuvert((ouvert) => !ouvert)}
+              aria-expanded={menuOuvert}
+              aria-haspopup="menu"
+              aria-label={t("more_actions")}
+              title={t("more_actions")}
+            >
+              ⋮
+            </button>
+            <CallOptionsMenu open={menuOuvert} onClose={() => setMenuOuvert(false)} />
+          </div>
+        )}
       </div>
     </div>
   )

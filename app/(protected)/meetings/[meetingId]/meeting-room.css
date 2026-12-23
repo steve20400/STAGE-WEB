@@ -1842,6 +1842,32 @@
 }
 
 /* Panneau de paramètres */
+/* Couper tout le monde (organisateur, 23/12/2026). */
+.meeting-panneau-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 4px;
+}
+.meeting-panneau-actions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 9px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.meeting-panneau-actions button:hover {
+  background: var(--bg-surface);
+}
+
 .meeting-panneau-toggle {
   display: flex;
   gap: 10px;

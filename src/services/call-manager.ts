@@ -57,6 +57,8 @@ import {
   sendMeetingJoin,
   sendMeetingLeave,
   sendMeetingScreen,
+  sendMeetingCamera,
+  sendMeetingMuteAll,
   type CallServerEvent,
 } from "./websocket-service"
 import { isValidAlanyaNumber, normalizeAlanyaNumber } from "../lib/alanya-number"
@@ -388,6 +390,27 @@ export interface CallManagerState {
    * — chez TOUS les participants.
    */
   peutInviter: boolean
+  /**
+   * REUNION : qui est dans la salle, moi exclu, dans l'ordre d'arrivee
+   * (23/12/2026). Chacun a sa vignette, meme avant que son flux arrive — la
+   * grille ne montrait que ceux dont le flux etait deja la, donc ceux qui
+   * etaient entres APRES moi.
+   */
+  presentsReunion: string[]
+  /**
+   * Les cameras ouvertes dans la salle, moi compris, d'apres le serveur — quatre
+   * au plus. `null` : le serveur ne l'a pas dit (serveur plus ancien), on ne
+   * filtre rien.
+   */
+  camerasReunion: string[] | null
+  camerasMax: number
+  /** J'ai demande une place de camera et j'attends la reponse du serveur. */
+  demandeCamera: boolean
+  /**
+   * Un avis a montrer dans la salle (camera refusee…), avec un numero qui
+   * change a chaque avis pour que la page le montre meme s'il se repete.
+   */
+  avisReunion: { texte: string; numero: number } | null
 }
 
 interface WebrtcSignal {
@@ -1409,6 +1432,11 @@ function initialState(): CallManagerState {
     camerasCoupees: [],
     placesMax: null,
     peutInviter: false,
+    presentsReunion: [],
+    camerasReunion: null,
+    camerasMax: 4,
+    demandeCamera: false,
+    avisReunion: null,
   }
 }
 
@@ -4038,6 +4066,10 @@ export async function joinMeetingRoom(
     isGroup: true,
     // Une reunion n'a pas la limite des trois personnes.
     placesMax: null,
+    presentsReunion: [],
+    camerasReunion: null,
+    demandeCamera: false,
+    avisReunion: null,
     isInitiator: false,
     participantNames: {},
     micOn: true,
@@ -4103,10 +4135,16 @@ export async function joinMeetingRoom(
    * sont faux, et `toggleMicrophone` / `toggleCamera` refusent desormais de les
    * relever.
    */
+  /*
+   * ON ENTRE CAMERA COUPEE (23/12/2026, demande du user) : quatre cameras au
+   * plus dans une salle, et c'est au participant de demander la sienne. La
+   * piste est ouverte mais eteinte : l'allumer ne demande aucune renegociation.
+   */
+  for (const piste of localStream?.getVideoTracks() ?? []) piste.enabled = false
   setState({
     mediaManquant,
     micOn: mediaManquant !== "tout",
-    camOn: mediaManquant === "aucun" && type === "video",
+    camOn: false,
   })
   desabonnementSalle?.()
   desabonnementSalle = subscribeToMeetingEvents((event) => {
@@ -4193,7 +4231,53 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     // la session prete a recevoir leur offre. Meme role que
     // `meeting_controller.dart:646` cote mobile.
     const presents = Array.isArray(event.participants) ? (event.participants as string[]) : []
+    const moi = myUserId()
+    setState({ presentsReunion: presents.filter((id) => id && id !== moi) })
     for (const id of presents) await connectToPeer(id, false)
+    // Reconnexion avec la camera ouverte : la place s'est rendue quand la
+    // socket est tombee, on la redemande.
+    if (state.camOn && salleReunion !== null && state.camerasReunion !== null) {
+      sendMeetingCamera(salleReunion, true)
+    }
+    return
+  }
+
+  if (event.type === "meeting_cameras") {
+    const ouvertes = Array.isArray(event.userIds) ? (event.userIds as string[]) : []
+    const moi = myUserId()
+    setState({
+      camerasReunion: state.camOn && moi ? [...ouvertes, moi] : ouvertes,
+      camerasMax: Number(event.max ?? 4) || 4,
+    })
+    return
+  }
+
+  if (event.type === "meeting_camera") {
+    const id = String(event.userId ?? "")
+    if (!id) return
+    const allumee = event.allumee === true
+    const avant = state.camerasReunion ?? []
+    const liste = allumee ? (avant.includes(id) ? avant : [...avant, id]) : avant.filter((x) => x !== id)
+    setState({ camerasReunion: liste })
+    if (id === myUserId()) {
+      if (allumee && !state.camOn) allumerCameraReunion()
+      // Le serveur m'a retire ma place (l'organisateur a coupe ma camera) :
+      // la piste s'eteint aussi, pour ne pas filmer sans place.
+      if (!allumee && state.camOn) eteindreCameraLocale()
+      if (state.demandeCamera) setState({ demandeCamera: false })
+    }
+    return
+  }
+
+  if (event.type === "meeting_camera_refusee") {
+    const max = Number(event.max ?? 4) || 4
+    setState({
+      demandeCamera: false,
+      avisReunion: {
+        texte: tr(event.organisateur === true ? "meet_cams_full_host" : "meet_cams_full", { n: max }),
+        numero: (state.avisReunion?.numero ?? 0) + 1,
+      },
+    })
     return
   }
 
@@ -4207,6 +4291,9 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     if (nom) {
       setState({ participantNames: { ...state.participantNames, [id]: nom } })
     }
+    if (!state.presentsReunion.includes(id) && id !== myUserId()) {
+      setState({ presentsReunion: [...state.presentsReunion, id] })
+    }
     // Il entre APRES moi : j'offre. Deux evenements distincts portent les deux
     // roles, donc deux pairs ne peuvent jamais s'offrir mutuellement.
     await connectToPeer(id, true)
@@ -4216,6 +4303,10 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
   if (event.type === "meeting_user_left") {
     const id = String(event.userId ?? "")
     if (!id) return
+    setState({
+      presentsReunion: state.presentsReunion.filter((x) => x !== id),
+      camerasReunion: state.camerasReunion?.filter((x) => x !== id) ?? null,
+    })
     removePeer(id)
     nePlusAttendre(id)
     // Pas de fermeture automatique : rester seul dans une reunion est un cas
@@ -4876,6 +4967,21 @@ export function toggleCamera(): boolean {
   // rallumer, et un bouton qui s'allume promet une image qui ne partira jamais.
   // Cas courant depuis qu'on entre en reunion video sans webcam.
   if (pistes.length === 0) return state.camOn
+  /*
+   * REUNION : QUATRE CAMERAS AU PLUS (23/12/2026). Allumer DEMANDE une place
+   * au serveur, et la camera ne s'ouvre qu'a sa reponse (`meeting_camera`) —
+   * voir `allumerCameraReunion`. L'eteindre rend la place tout de suite.
+   */
+  if (salleReunion !== null && state.camerasReunion !== null) {
+    if (next) {
+      if (!state.demandeCamera) {
+        setState({ demandeCamera: true })
+        sendMeetingCamera(salleReunion, true)
+      }
+      return state.camOn
+    }
+    sendMeetingCamera(salleReunion, false)
+  }
   pistes.forEach((track) => {
     track.enabled = next
   })
@@ -4887,6 +4993,46 @@ export function toggleCamera(): boolean {
     for (const p of peers.values()) p.envoyerEtatCamera(next)
   }
   return next
+}
+
+/** Le serveur a accorde une place de camera : on l'ouvre pour de bon. */
+function allumerCameraReunion() {
+  const pistes = localStream?.getVideoTracks() ?? []
+  if (pistes.length === 0) return
+  if (!state.partageParMoi) pistes.forEach((track) => (track.enabled = true))
+  else if (cameraAvantPartage) cameraAvantPartage.camOn = true
+  setState({ camOn: true, demandeCamera: false })
+  diffuserEtatMedia()
+}
+
+/** Eteint ma camera sans rien demander au serveur (il l'a deja decide). */
+function eteindreCameraLocale() {
+  if (!state.partageParMoi) {
+    for (const track of localStream?.getVideoTracks() ?? []) track.enabled = false
+  } else if (cameraAvantPartage) cameraAvantPartage.camOn = false
+  setState({ camOn: false })
+  diffuserEtatMedia()
+}
+
+/**
+ * L'ORGANISATEUR COUPE TOUS LES MICROS, OU TOUTES LES CAMERAS (23/12/2026,
+ * demande du user). Chacun peut se rallumer ensuite. Le serveur verifie que
+ * c'est bien l'organisateur.
+ */
+export function couperToutLeMonde(media: "audio" | "video"): void {
+  if (salleReunion === null) return
+  sendMeetingMuteAll(salleReunion, media)
+}
+
+/**
+ * Les noms connus par la fiche de la reunion, pour ceux que la salle n'a pas
+ * nommes (les presents a mon arrivee ne sont annonces que par leur
+ * identifiant). Ce qui est deja connu n'est jamais ecrase.
+ */
+export function completerNomsParticipants(noms: Record<string, string>): void {
+  const manquants = Object.entries(noms).filter(([id, nom]) => nom && !state.participantNames[id])
+  if (manquants.length === 0) return
+  setState({ participantNames: { ...Object.fromEntries(manquants), ...state.participantNames } })
 }
 
 /* ----------------- Partage d'ecran ----------------- */

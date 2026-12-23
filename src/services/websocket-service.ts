@@ -909,6 +909,11 @@ const MEETING_EVENT_TYPES = new Set([
   // reste du chemin est juste.
   "meeting_ended",
   "meeting_kicked",
+  // Quatre cameras ouvertes au plus (23/12/2026) : la liste a l'entree, chaque
+  // camera qui s'ouvre ou se ferme, et le refus quand la salle en a deja quatre.
+  "meeting_cameras",
+  "meeting_camera",
+  "meeting_camera_refusee",
 ])
 
 /** S'abonne aux evenements d'appel (toutes conversations confondues). */
@@ -1154,6 +1159,22 @@ export function sendMeetingScreen(meetingId: number, partage: boolean) {
  */
 export function sendMeetingMute(meetingId: number, toUserId: string, media: "audio" | "video") {
   sendRaw({ type: "meeting_mute", meetingId, toUserId, media })
+}
+
+/**
+ * L'organisateur coupe TOUS les micros, ou TOUTES les cameras (23/12/2026).
+ * Le serveur relit l'organisateur et renvoie un `meeting_mute` par personne.
+ */
+export function sendMeetingMuteAll(meetingId: number, media: "audio" | "video") {
+  sendRaw({ type: "meeting_mute_all", meetingId, media })
+}
+
+/**
+ * Demande (allumee: true) ou rend (false) une place de camera : quatre au plus
+ * dans une reunion (23/12/2026). La camera ne s'ouvre qu'a l'echo du serveur.
+ */
+export function sendMeetingCamera(meetingId: number, allumee: boolean) {
+  sendRaw({ type: "meeting_camera", meetingId, allumee })
 }
 
 /** Diffuse un changement d'etat d'appel (joined / left / rejected / ended...). */

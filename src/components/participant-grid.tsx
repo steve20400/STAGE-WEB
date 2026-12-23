@@ -54,6 +54,12 @@ export interface Participant {
   muted?: boolean
   /** Il parle en ce moment : sa tuile s'encadre (06/11/2026). */
   parle?: boolean
+  /**
+   * Sa camera est fermee d'apres le serveur (reunion, quatre cameras au plus,
+   * 23/12/2026) : la photo plutot qu'une image noire. Absent : on se fie a la
+   * piste, comme avant.
+   */
+  cameraCoupee?: boolean
 }
 
 /**
@@ -127,7 +133,7 @@ function TuileParticipant({
   // Non annonce = suppose ouvert. Afficher « coupe » sur un simple silence
   // reseau ferait taire quelqu'un qui parle.
   const microVivant = participant.muted !== true
-  const montrerVideo = isVideo && imageVivante
+  const montrerVideo = isVideo && imageVivante && participant.cameraCoupee !== true
 
   useEffect(() => {
     const element = videoRef.current

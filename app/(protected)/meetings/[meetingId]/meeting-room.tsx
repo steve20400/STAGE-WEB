@@ -31,6 +31,10 @@ import {
   setCallAudioOutput,
   couperCamera,
   couperMicrophone,
+  couperToutLeMonde,
+  completerNomsParticipants,
+  minimizeActiveCall,
+  restoreActiveCall,
   toggleCamera,
   toggleMicrophone,
 } from "../../../../src/services/call-manager"
@@ -492,12 +496,40 @@ export default function MeetingRoomPage() {
     return photos
   }, [meeting])
 
-  // L'ordre d'insertion des flux est l'ordre d'arrivee des participants.
+  /**
+   * Un flux vide par present dont rien n'est encore arrive : la grille veut un
+   * flux, et le meme objet d'un rendu a l'autre evite de la rebrancher.
+   */
+  const fluxVides = useRef(new Map<string, MediaStream>())
+  const fluxVide = (id: string) => {
+    let flux = fluxVides.current.get(id)
+    if (!flux) {
+      flux = new MediaStream()
+      fluxVides.current.set(id, flux)
+    }
+    return flux
+  }
+
+  /*
+   * TOUS LES PRESENTS ONT LEUR VIGNETTE (23/12/2026). La grille ne suivait que
+   * les flux recus : celui qui entrait ne voyait que les gens arrives APRES
+   * lui, ceux d'avant n'etant connus que par leur identifiant. L'ordre est celui
+   * d'arrivee, puis tout flux d'un pair que la salle ne nous a pas annonce.
+   */
+  const idsDistants = useMemo(() => {
+    const ids = [...callState.presentsReunion]
+    for (const [id] of fluxDistants) if (!ids.includes(id)) ids.push(id)
+    return ids
+  }, [callState.presentsReunion, fluxDistants])
+
   const participantsDistants = useMemo(
     () =>
-      fluxDistants.map(([id, stream]) => ({
+      idsDistants.map((id) => ({
         id,
-        stream,
+        stream: callState.remoteStreams[id] ?? fluxVide(id),
+        // Quatre cameras au plus : seule une camera que le serveur dit ouverte
+        // montre une image, les autres la photo (sinon une image noire).
+        cameraCoupee: callState.camerasReunion !== null && !callState.camerasReunion.includes(id),
         name: callState.participantNames[id] ?? nomsConnus[id] ?? t("participant"),
         avatarUrl: photosConnues[id] ?? null,
         // Annonce par le pair lui-meme (`meeting_state`). Rien dans sa piste ne
@@ -507,7 +539,9 @@ export default function MeetingRoomPage() {
         parle: callState.parlent.includes(id),
       })),
     [
-      fluxDistants,
+      idsDistants,
+      callState.remoteStreams,
+      callState.camerasReunion,
       callState.participantNames,
       callState.peersMuted,
       callState.parlent,
@@ -516,6 +550,26 @@ export default function MeetingRoomPage() {
       t,
     ]
   )
+
+  // De retour sur la page d'une reunion repliee : la fenetre flottante se
+  // referme, la salle reprend toute la page (sinon chaque voix jouerait deux
+  // fois, une ici et une dans la fenetre).
+  useEffect(() => {
+    if (enSalle && callState.displayMode !== "full") restoreActiveCall()
+  }, [enSalle, callState.displayMode])
+
+  // Les noms de la fiche, pour la fenetre flottante qui ne la lit pas.
+  useEffect(() => {
+    if (enSalle) completerNomsParticipants(nomsConnus)
+  }, [enSalle, nomsConnus])
+
+  // Un avis de la salle (camera refusee : quatre deja ouvertes).
+  const avisReunion = callState.avisReunion
+  useEffect(() => {
+    if (avisReunion) info(avisReunion.texte)
+    // Le numero change a chaque avis : c'est lui qui redeclenche.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avisReunion?.numero])
 
   /**
    * QUI PRESENTE, et donc ce que la salle met en grand.
@@ -1578,6 +1632,17 @@ export default function MeetingRoomPage() {
         // On ne remet a zero que SA propre sortie : entre-temps, une autre
         // salle a pu programmer la sienne.
         if (sortieProgrammee?.minuteur === minuteur) sortieProgrammee = null
+        /*
+         * ON NAVIGUE SANS QUITTER LA REUNION (23/12/2026, demande du user),
+         * comme sur le mobile : quitter la page la replie dans la petite
+         * fenetre flottante, qui garde le son et ramene ici. Seul « Quitter la
+         * reunion » (ou la fenetre flottante) fait sortir. Une presence en
+         * base sans media, elle, se referme comme avant.
+         */
+        if (getCallState().activeCallId === `meeting_${salle}`) {
+          minimizeActiveCall()
+          return
+        }
         // Personne n'attend cette promesse : l'echec est avale sur place, sinon
         // il remonterait en rejet non traite depuis un composant disparu.
         void quitterLaSalle(false).catch(() => undefined)
@@ -2384,21 +2449,26 @@ export default function MeetingRoomPage() {
                   cameraInerte ? " inerte" : callState.camOn ? "" : " coupe"
                 }`}
                 onClick={() => (cameraInerte ? setAvisReplie(false) : toggleCamera())}
+                disabled={callState.demandeCamera}
                 aria-disabled={cameraInerte || undefined}
                 aria-pressed={cameraInerte ? undefined : !callState.camOn}
                 title={
                   cameraInerte
                     ? t("meet_media_camera_title")
-                    : callState.camOn
-                      ? t("turn_off_camera")
-                      : t("turn_on_camera")
+                    : callState.demandeCamera
+                      ? t("meet_cam_asking")
+                      : callState.camOn
+                        ? t("turn_off_camera")
+                        : t("turn_on_camera")
                 }
                 aria-label={
                   cameraInerte
                     ? t("meet_media_camera_title")
-                    : callState.camOn
-                      ? t("turn_off_camera")
-                      : t("turn_on_camera")
+                    : callState.demandeCamera
+                      ? t("meet_cam_asking")
+                      : callState.camOn
+                        ? t("turn_off_camera")
+                        : t("turn_on_camera")
                 }
               >
                 {!cameraInerte && callState.camOn ? (
@@ -2685,6 +2755,36 @@ export default function MeetingRoomPage() {
       {panneauOuvert === "menu" && meeting.jeSuisOrganisateur && (
         <div className="meeting-panneau meeting-panneau-menu" ref={panneauRef}>
           <div className="meeting-panneau-titre">{t("meet_settings")}</div>
+          {/* COUPER TOUT LE MONDE (23/12/2026) : chacun peut se rallumer
+              ensuite. L'organisateur garde son micro et sa camera. */}
+          {enSalle && (
+            <div className="meeting-panneau-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  couperToutLeMonde("audio")
+                  success(t("meet_mute_all_done"))
+                  setPanneauOuvert(null)
+                }}
+              >
+                <MeetingControlIcon kind="micOff" taille={16} />
+                <span>{t("meet_mute_all")}</span>
+              </button>
+              {meeting.type === "video" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    couperToutLeMonde("video")
+                    success(t("meet_cams_off_all_done"))
+                    setPanneauOuvert(null)
+                  }}
+                >
+                  <MeetingControlIcon kind="cameraOff" taille={16} />
+                  <span>{t("meet_cams_off_all")}</span>
+                </button>
+              )}
+            </div>
+          )}
           <label className="meeting-panneau-toggle">
             <input
               type="checkbox"
