@@ -56,10 +56,7 @@ import { MeetingChat } from "../../../../src/components/meeting-chat"
 import { MenuContact } from "../../../../src/components/menu-contact"
 import { ParticipantGrid } from "../../../../src/components/participant-grid"
 import { PaveNumerique } from "../../../../src/components/pave-numerique"
-import {
-  FenetreReduite,
-  fenetreReduiteSupportee,
-} from "../../../../src/components/fenetre-reduite"
+import { FenetreReduite, fenetreReduiteSupportee } from "../../../../src/components/fenetre-reduite"
 import {
   formatAlanyaNumber,
   isValidAlanyaNumber,
@@ -131,6 +128,7 @@ function MeetingControlIcon({
     | "fenetre"
     | "points"
     | "sortir"
+    | "raccrocher"
   /** La fenetre reduite est etroite : ses boutons portent des icones plus
       petites, sans qu'il faille un second jeu de dessins. */
   taille?: number
@@ -210,6 +208,16 @@ function MeetingControlIcon({
     return (
       <svg {...common}>
         <path d="M7 11V5a1.5 1.5 0 0 1 3 0v5V3a1.5 1.5 0 0 1 3 0v7V5a1.5 1.5 0 0 1 3 0v7V8a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-14 0v-3Z" />
+      </svg>
+    )
+  // Le combine tourne vers le bas : le geste de raccrocher, partout reconnu.
+  if (kind === "raccrocher")
+    return (
+      <svg {...common}>
+        <path
+          transform="rotate(135 12 12)"
+          d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"
+        />
       </svg>
     )
   if (kind === "speaker" || kind === "earpiece")
@@ -643,17 +651,14 @@ export default function MeetingRoomPage() {
    * Une ref de rappel s'execute A CHAQUE montage, par construction : c'est
    * l'element qui declenche le branchement, donc il ne peut plus etre manque.
    */
-  const brancherApercuLocal = useCallback(
-    (element: HTMLVideoElement | null) => {
-      apercuLocalRef.current = element
-      if (!element) return
-      const flux = fluxLocalRef.current
-      if (!flux || element.srcObject === flux) return
-      element.srcObject = flux
-      void element.play().catch(() => undefined)
-    },
-    []
-  )
+  const brancherApercuLocal = useCallback((element: HTMLVideoElement | null) => {
+    apercuLocalRef.current = element
+    if (!element) return
+    const flux = fluxLocalRef.current
+    if (!flux || element.srcObject === flux) return
+    element.srcObject = flux
+    void element.play().catch(() => undefined)
+  }, [])
 
   // Le flux peut aussi changer SANS que l'element bouge : changement de camera,
   // retour d'un partage d'ecran. La ref de rappel ne verrait rien, d'ou cet
@@ -1363,9 +1368,7 @@ export default function MeetingRoomPage() {
   /** Valider le numéro composé dans le panneau d'ajout. */
   const validerNumeroAjout = () => {
     if (!isValidAlanyaNumber(chiffresAjout)) return
-    const contactMatch = contacts.find(
-      (c) => normalizeAlanyaNumber(c.phone) === chiffresAjout
-    )
+    const contactMatch = contacts.find((c) => normalizeAlanyaNumber(c.phone) === chiffresAjout)
     void ajouterPersonneParNumero(
       chiffresAjout,
       contactMatch?.name ?? formatAlanyaNumber(chiffresAjout)
@@ -1847,7 +1850,8 @@ export default function MeetingRoomPage() {
    *     avance est ordinaire, cela ne doit pas ressembler a une panne.
    */
   const rendreScene = (dansLaFenetre: boolean) => {
-    const grand = vedette ?? (dansLaFenetre && !jePresente ? (participantsDistants[0] ?? null) : null)
+    const grand =
+      vedette ?? (dansLaFenetre && !jePresente ? (participantsDistants[0] ?? null) : null)
     const flux = grand ? grand.stream : jePresente ? callState.localStream : null
     /** Un ECRAN, et pas un visage : c'est ce que l'etiquette doit annoncer. */
     const estUnEcran = vedette !== null || jePresente
@@ -2155,134 +2159,132 @@ export default function MeetingRoomPage() {
         </div>
         {meeting.participants.length > 0 && (
           <div className="participants-grid">
-              {meeting.participants.map((p) => (
-                <div
-                  key={p.id}
-                  className={`participant-box${peutCouperSonMedia(p) ? " avec-actions" : ""}`}
-                >
-                  {/* Un rond a la place du nom en clair : c'est la convention
+            {meeting.participants.map((p) => (
+              <div
+                key={p.id}
+                className={`participant-box${peutCouperSonMedia(p) ? " avec-actions" : ""}`}
+              >
+                {/* Un rond a la place du nom en clair : c'est la convention
                       partout ailleurs, et une tuile se balaie du regard bien
                       plus vite qu'une liste de noms. Sans photo, l'initiale —
                       jamais un vide. */}
-                  <div className="participant-vignette">
-                    <MeetingRemoteVideo stream={remoteStreams[p.id]} name={p.nom} />
-                    {!remoteStreams[p.id] &&
-                      (p.avatarUrl ? (
-                        <img src={p.avatarUrl} alt="" />
-                      ) : (
-                        <span>{toInitials(p.nom)}</span>
-                      ))}
-                    {p.connecte && <span className="participant-pastille" aria-hidden="true" />}
-                    {/* Sur la vignette d'un AUTRE, la pastille constate un
+                <div className="participant-vignette">
+                  <MeetingRemoteVideo stream={remoteStreams[p.id]} name={p.nom} />
+                  {!remoteStreams[p.id] &&
+                    (p.avatarUrl ? (
+                      <img src={p.avatarUrl} alt="" />
+                    ) : (
+                      <span>{toInitials(p.nom)}</span>
+                    ))}
+                  {p.connecte && <span className="participant-pastille" aria-hidden="true" />}
+                  {/* Sur la vignette d'un AUTRE, la pastille constate un
                         etat — elle n'invite a rien. « Lever la main » y
                         promettait une action qu'on ne peut pas faire a sa
                         place. */}
-                    {mainsLevees.has(p.id) && (
-                      <span className="participant-main" title={t("r2_hand_raised")}>
-                        ✋
-                      </span>
-                    )}
-                    {/* « Vient d'etre coupe », vu par TOUTE la salle : sans
+                  {mainsLevees.has(p.id) && (
+                    <span className="participant-main" title={t("r2_hand_raised")}>
+                      ✋
+                    </span>
+                  )}
+                  {/* « Vient d'etre coupe », vu par TOUTE la salle : sans
                         cela, une voix se tait au milieu d'une phrase et
                         personne ne sait si c'est un choix, une coupure ou une
                         panne de reseau. La pastille s'efface d'elle-meme —
                         elle date un fait, elle ne pretend pas dire un etat
                         (voir `coupuresRecentes`). */}
-                    {coupuresRecentes[p.id] && (
-                      <span
-                        className="participant-coupe"
-                        title={t(
-                          coupuresRecentes[p.id] === "audio" ? "a2_mic_muted" : "camera_off"
-                        )}
-                      >
-                        <MeetingControlIcon
-                          kind={coupuresRecentes[p.id] === "audio" ? "micOff" : "cameraOff"}
-                          taille={11}
-                        />
-                      </span>
-                    )}
-                  </div>
-                  <div className="participant-ligne">
-                    <div className="participant-name">{p.nom}</div>
-                    {/* Le menu s'ajoute aux gestes de l'organisateur, il ne les
+                  {coupuresRecentes[p.id] && (
+                    <span
+                      className="participant-coupe"
+                      title={t(coupuresRecentes[p.id] === "audio" ? "a2_mic_muted" : "camera_off")}
+                    >
+                      <MeetingControlIcon
+                        kind={coupuresRecentes[p.id] === "audio" ? "micOff" : "cameraOff"}
+                        taille={11}
+                      />
+                    </span>
+                  )}
+                </div>
+                <div className="participant-ligne">
+                  <div className="participant-name">{p.nom}</div>
+                  {/* Le menu s'ajoute aux gestes de l'organisateur, il ne les
                         reprend pas : couper un micro et exclure agissent sur la
                         REUNION, ecrire et appeler sur la personne — et ces
                         derniers valent pour tous les invites, pas seulement
                         pour celui qui preside. */}
-                    {montrerMenuContact(p) && (
-                      <MenuContact
-                        userId={p.id}
-                        numero={p.numero}
-                        nom={p.nom}
-                        // Session illisible : on ne repond pas « non » a sa
-                        // place, le menu reconnait aussi le titulaire au numero.
-                        estMoi={monIdentifiant ? p.id === monIdentifiant : undefined}
-                        compact
-                        // La bande des participants decoupe ses debordements :
-                        // sans cela le panneau serait tranche par son bord.
-                        flottant
-                      />
-                    )}
-                    {/* Couper le micro, couper la camera : a cote de la croix,
+                  {montrerMenuContact(p) && (
+                    <MenuContact
+                      userId={p.id}
+                      numero={p.numero}
+                      nom={p.nom}
+                      // Session illisible : on ne repond pas « non » a sa
+                      // place, le menu reconnait aussi le titulaire au numero.
+                      estMoi={monIdentifiant ? p.id === monIdentifiant : undefined}
+                      compact
+                      // La bande des participants decoupe ses debordements :
+                      // sans cela le panneau serait tranche par son bord.
+                      flottant
+                    />
+                  )}
+                  {/* Couper le micro, couper la camera : a cote de la croix,
                         parce que c'est le meme droit et le meme geste — agir
                         sur quelqu'un depuis sa vignette. Une coupure n'est PAS
                         un verrou : l'interesse se rallume d'un appui sur sa
                         barre, et ces boutons ne l'en empechent jamais. */}
-                    {peutCouperSonMedia(p) && (
-                      <>
+                  {peutCouperSonMedia(p) && (
+                    <>
+                      <button
+                        className="participant-couper"
+                        onClick={() => demanderCoupure(p.id, "audio")}
+                        aria-label={t("mute_mic")}
+                        title={t("mute_mic")}
+                      >
+                        <MeetingControlIcon kind="micOff" taille={13} />
+                      </button>
+                      {/* Rien a couper dans une reunion audio : la camera n'y
+                            est allumee chez personne. */}
+                      {meeting.type === "video" && (
                         <button
                           className="participant-couper"
-                          onClick={() => demanderCoupure(p.id, "audio")}
-                          aria-label={t("mute_mic")}
-                          title={t("mute_mic")}
+                          onClick={() => demanderCoupure(p.id, "video")}
+                          aria-label={t("turn_off_camera")}
+                          title={t("turn_off_camera")}
                         >
-                          <MeetingControlIcon kind="micOff" taille={13} />
+                          <MeetingControlIcon kind="cameraOff" taille={13} />
                         </button>
-                        {/* Rien a couper dans une reunion audio : la camera n'y
-                            est allumee chez personne. */}
-                        {meeting.type === "video" && (
-                          <button
-                            className="participant-couper"
-                            onClick={() => demanderCoupure(p.id, "video")}
-                            aria-label={t("turn_off_camera")}
-                            title={t("turn_off_camera")}
-                          >
-                            <MeetingControlIcon kind="cameraOff" taille={13} />
-                          </button>
-                        )}
-                      </>
-                    )}
-                    {/* L'exclusion n'apparait qu'a l'organisateur, et jamais sur
+                      )}
+                    </>
+                  )}
+                  {/* L'exclusion n'apparait qu'a l'organisateur, et jamais sur
                         lui-meme : le serveur refuse les deux, et un bouton qui
                         promet un refus ne vaut pas mieux que pas de bouton. */}
-                    {meeting.jeSuisOrganisateur && p.id !== meeting.organisateur.id && (
-                      <button
-                        className="participant-exclure"
-                        onClick={() => void handleExclure(p.id, p.nom)}
-                        aria-label={t("meet_exclude")}
-                        title={t("meet_exclude")}
+                  {meeting.jeSuisOrganisateur && p.id !== meeting.organisateur.id && (
+                    <button
+                      className="participant-exclure"
+                      onClick={() => void handleExclure(p.id, p.nom)}
+                      aria-label={t("meet_exclude")}
+                      title={t("meet_exclude")}
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        aria-hidden="true"
                       >
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          aria-hidden="true"
-                        >
-                          <line x1="18" y1="6" x2="6" y2="18" />
-                          <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
-                  <div className={`participant-status ${p.connecte ? "connected" : "pending"}`}>
-                    {p.connecte ? t("meet_connected") : t("meet_pending")}
-                  </div>
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
-              ))}
+                <div className={`participant-status ${p.connecte ? "connected" : "pending"}`}>
+                  {p.connecte ? t("meet_connected") : t("meet_pending")}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -2402,124 +2404,135 @@ export default function MeetingRoomPage() {
             l'organisateur, et elle ne les porte plus. Les enfermer dans la salle
             aurait rendu l'invitation automatique inaccessible a qui n'a pas
             encore rejoint. */}
+        {/*
+          LA CARTE DES COMMANDES (23/12/2026, maquette du user) : une seule
+          carte centree sous la salle, les commandes en ronds a gauche, un
+          trait, puis la sortie en rouge. On y garde TOUT ce que la barre
+          faisait — la maquette oubliait la main levee, le menu de
+          l'organisateur et « Terminer » —, et la camera comme le partage
+          d'ecran n'y paraissent qu'en video, ou ils servent.
+        */}
         {(enSalle || !meeting.terminee) && (
-          <div className="meeting-controles">
-            {enSalle && (
-              <>
-            {/* Inerte, le bouton ne porte plus `aria-pressed` : il a cesse
+          <div className="meeting-carte-commandes">
+            <div className="meeting-controles">
+              {enSalle && (
+                <>
+                  {/* Inerte, le bouton ne porte plus `aria-pressed` : il a cesse
               d'etre une bascule, et annoncer une position « enfoncee » ou
               « relachee » sur une commande qui ne commande rien serait le meme
               mensonge, dit cette fois au lecteur d'ecran. Son intitule est
               celui du bandeau — memes mots, meme situation. */}
-            <button
-              className={`meeting-controle${
-                microInerte ? " inerte" : callState.micOn ? "" : " coupe"
-              }`}
-              onClick={() => (microInerte ? setAvisReplie(false) : toggleMicrophone())}
-              aria-disabled={microInerte || undefined}
-              aria-pressed={microInerte ? undefined : !callState.micOn}
-              title={
-                microInerte
-                  ? t("meet_media_none_title")
-                  : callState.micOn
-                    ? t("mute_mic")
-                    : t("unmute_mic")
-              }
-              aria-label={
-                microInerte
-                  ? t("meet_media_none_title")
-                  : callState.micOn
-                    ? t("mute_mic")
-                    : t("unmute_mic")
-              }
-            >
-              {!microInerte && callState.micOn ? (
-                <MeetingControlIcon kind="mic" />
-              ) : (
-                <MeetingControlIcon kind="micOff" />
-              )}
-            </button>
+                  <button
+                    className={`meeting-controle${
+                      microInerte ? " inerte" : callState.micOn ? "" : " coupe"
+                    }`}
+                    onClick={() => (microInerte ? setAvisReplie(false) : toggleMicrophone())}
+                    aria-disabled={microInerte || undefined}
+                    aria-pressed={microInerte ? undefined : !callState.micOn}
+                    title={
+                      microInerte
+                        ? t("meet_media_none_title")
+                        : callState.micOn
+                          ? t("mute_mic")
+                          : t("unmute_mic")
+                    }
+                    aria-label={
+                      microInerte
+                        ? t("meet_media_none_title")
+                        : callState.micOn
+                          ? t("mute_mic")
+                          : t("unmute_mic")
+                    }
+                  >
+                    {!microInerte && callState.micOn ? (
+                      <MeetingControlIcon kind="mic" />
+                    ) : (
+                      <MeetingControlIcon kind="micOff" />
+                    )}
+                  </button>
 
-            {/* Un bouton annonce ce qu'il VA faire, comme le micro juste a cote.
+                  {/* Un bouton annonce ce qu'il VA faire, comme le micro juste a cote.
               « Camera desactivee » decrivait l'etat, et une fois la camera
               coupee l'infobulle se resumait a « Video ». */}
-            {meeting.type === "video" && (
-              <button
-                className={`meeting-controle${
-                  cameraInerte ? " inerte" : callState.camOn ? "" : " coupe"
-                }`}
-                onClick={() => (cameraInerte ? setAvisReplie(false) : toggleCamera())}
-                disabled={callState.demandeCamera}
-                aria-disabled={cameraInerte || undefined}
-                aria-pressed={cameraInerte ? undefined : !callState.camOn}
-                title={
-                  cameraInerte
-                    ? t("meet_media_camera_title")
-                    : callState.demandeCamera
-                      ? t("meet_cam_asking")
-                      : callState.camOn
-                        ? t("turn_off_camera")
-                        : t("turn_on_camera")
-                }
-                aria-label={
-                  cameraInerte
-                    ? t("meet_media_camera_title")
-                    : callState.demandeCamera
-                      ? t("meet_cam_asking")
-                      : callState.camOn
-                        ? t("turn_off_camera")
-                        : t("turn_on_camera")
-                }
-              >
-                {!cameraInerte && callState.camOn ? (
-                  <MeetingControlIcon kind="camera" />
-                ) : (
-                  <MeetingControlIcon kind="cameraOff" />
-                )}
-              </button>
-            )}
+                  {meeting.type === "video" && (
+                    <button
+                      className={`meeting-controle${
+                        cameraInerte ? " inerte" : callState.camOn ? "" : " coupe"
+                      }`}
+                      onClick={() => (cameraInerte ? setAvisReplie(false) : toggleCamera())}
+                      disabled={callState.demandeCamera}
+                      aria-disabled={cameraInerte || undefined}
+                      aria-pressed={cameraInerte ? undefined : !callState.camOn}
+                      title={
+                        cameraInerte
+                          ? t("meet_media_camera_title")
+                          : callState.demandeCamera
+                            ? t("meet_cam_asking")
+                            : callState.camOn
+                              ? t("turn_off_camera")
+                              : t("turn_on_camera")
+                      }
+                      aria-label={
+                        cameraInerte
+                          ? t("meet_media_camera_title")
+                          : callState.demandeCamera
+                            ? t("meet_cam_asking")
+                            : callState.camOn
+                              ? t("turn_off_camera")
+                              : t("turn_on_camera")
+                      }
+                    >
+                      {!cameraInerte && callState.camOn ? (
+                        <MeetingControlIcon kind="camera" />
+                      ) : (
+                        <MeetingControlIcon kind="cameraOff" />
+                      )}
+                    </button>
+                  )}
 
-            <button
-              className={`meeting-controle${maMain ? " actif" : ""}`}
-              onClick={() => sendMeetingHand(Number(meetingId), !maMain)}
-              aria-pressed={maMain}
-              title={maMain ? t("r2_lower_hand") : t("meet_raise_hand")}
-              aria-label={maMain ? t("r2_lower_hand") : t("meet_raise_hand")}
-            >
-              <MeetingControlIcon kind="hand" />
-            </button>
+                  <button
+                    className={`meeting-controle${maMain ? " actif" : ""}`}
+                    onClick={() => sendMeetingHand(Number(meetingId), !maMain)}
+                    aria-pressed={maMain}
+                    title={maMain ? t("r2_lower_hand") : t("meet_raise_hand")}
+                    aria-label={maMain ? t("r2_lower_hand") : t("meet_raise_hand")}
+                  >
+                    <MeetingControlIcon kind="hand" />
+                  </button>
 
-            {/* « Sortie audio des appels » est le libelle d'une ligne de
+                  {/* « Sortie audio des appels » est le libelle d'une ligne de
               Parametres : dans la salle, il nommait un reglage au lieu de dire
               vers quoi la bascule envoie le son, et ne bougeait pas d'un etat a
               l'autre. */}
-            {meeting.type !== "video" && (
-              <button
-                className={`meeting-controle${callState.audioOutput === "speaker" ? " actif" : ""}`}
-                onClick={() =>
-                  setCallAudioOutput(callState.audioOutput === "speaker" ? "earpiece" : "speaker")
-                }
-                aria-pressed={callState.audioOutput === "speaker"}
-                title={
-                  callState.audioOutput === "speaker"
-                    ? t("r2_switch_to_earpiece")
-                    : t("r2_switch_to_speaker")
-                }
-                aria-label={
-                  callState.audioOutput === "speaker"
-                    ? t("r2_switch_to_earpiece")
-                    : t("r2_switch_to_speaker")
-                }
-              >
-                {callState.audioOutput === "speaker" ? (
-                  <MeetingControlIcon kind="speaker" />
-                ) : (
-                  <MeetingControlIcon kind="earpiece" />
-                )}
-              </button>
-            )}
+                  {meeting.type !== "video" && (
+                    <button
+                      className={`meeting-controle${callState.audioOutput === "speaker" ? " actif" : ""}`}
+                      onClick={() =>
+                        setCallAudioOutput(
+                          callState.audioOutput === "speaker" ? "earpiece" : "speaker"
+                        )
+                      }
+                      aria-pressed={callState.audioOutput === "speaker"}
+                      title={
+                        callState.audioOutput === "speaker"
+                          ? t("r2_switch_to_earpiece")
+                          : t("r2_switch_to_speaker")
+                      }
+                      aria-label={
+                        callState.audioOutput === "speaker"
+                          ? t("r2_switch_to_earpiece")
+                          : t("r2_switch_to_speaker")
+                      }
+                    >
+                      {callState.audioOutput === "speaker" ? (
+                        <MeetingControlIcon kind="speaker" />
+                      ) : (
+                        <MeetingControlIcon kind="earpiece" />
+                      )}
+                    </button>
+                  )}
 
-            {/*
+                  {/*
               LE PARTAGE D'ECRAN.
 
               Deux conditions, et pas une de trop. `partageEcranSupporte()` :
@@ -2533,79 +2546,88 @@ export default function MeetingRoomPage() {
               lequel : c'est la convention des bascules, et elle evite d'inventer
               une seconde cle de catalogue pour l'arret.
             */}
-            {captureEcranPossible && estVideo && (
+                  {captureEcranPossible && estVideo && (
+                    <button
+                      className={`meeting-controle${callState.partageParMoi ? " actif" : ""}`}
+                      onClick={basculerPartageEcran}
+                      aria-pressed={callState.partageParMoi}
+                      title={tAVenir("meet_share_screen")}
+                      aria-label={tAVenir("meet_share_screen")}
+                    >
+                      <MeetingControlIcon kind="ecran" />
+                    </button>
+                  )}
+                </>
+              )}
+
+              {/* Bouton « Ajouter une personne » — visible pour tout le monde */}
               <button
-                className={`meeting-controle${callState.partageParMoi ? " actif" : ""}`}
-                onClick={basculerPartageEcran}
-                aria-pressed={callState.partageParMoi}
-                title={tAVenir("meet_share_screen")}
-                aria-label={tAVenir("meet_share_screen")}
+                className={`meeting-controle${panneauOuvert === "ajouter" ? " actif" : ""}`}
+                onClick={() => setPanneauOuvert((p) => (p === "ajouter" ? null : "ajouter"))}
+                title={t("meet_add_person")}
+                aria-label={t("meet_add_person")}
+                aria-expanded={panneauOuvert === "ajouter"}
               >
-                <MeetingControlIcon kind="ecran" />
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="8.5" cy="7" r="4" />
+                  <line x1="20" y1="8" x2="20" y2="14" />
+                  <line x1="23" y1="11" x2="17" y2="11" />
+                </svg>
               </button>
-            )}
-              </>
-            )}
 
-            {/* Bouton « Ajouter une personne » — visible pour tout le monde */}
-            <button
-              className={`meeting-controle${panneauOuvert === "ajouter" ? " actif" : ""}`}
-              onClick={() =>
-                setPanneauOuvert((p) => (p === "ajouter" ? null : "ajouter"))
-              }
-              title={t("meet_add_person")}
-              aria-label={t("meet_add_person")}
-              aria-expanded={panneauOuvert === "ajouter"}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="8.5" cy="7" r="4" />
-                <line x1="20" y1="8" x2="20" y2="14" />
-                <line x1="23" y1="11" x2="17" y2="11" />
-              </svg>
-            </button>
+              {/* Bouton « Menu ⋮ » — organisateur seulement */}
+              {meeting.jeSuisOrganisateur && (
+                <button
+                  className={`meeting-controle${panneauOuvert === "menu" ? " actif" : ""}`}
+                  onClick={() => setPanneauOuvert((p) => (p === "menu" ? null : "menu"))}
+                  title={t("meet_settings")}
+                  aria-label={t("meet_settings")}
+                  aria-expanded={panneauOuvert === "menu"}
+                >
+                  <MeetingControlIcon kind="points" />
+                </button>
+              )}
+            </div>
 
-            {/* Bouton « Menu ⋮ » — organisateur seulement */}
-            {meeting.jeSuisOrganisateur && (
-              <button
-                className={`meeting-controle${panneauOuvert === "menu" ? " actif" : ""}`}
-                onClick={() =>
-                  setPanneauOuvert((p) => (p === "menu" ? null : "menu"))
-                }
-                title={t("meet_settings")}
-                aria-label={t("meet_settings")}
-                aria-expanded={panneauOuvert === "menu"}
-              >
-                <MeetingControlIcon kind="points" />
-              </button>
-            )}
-          </div>
-        )}
+            <span className="meeting-separateur" aria-hidden="true" />
 
-        <div className="meeting-actions">
-          {/* « Rejoindre » ou « Quitter » selon qu'on est dans CETTE salle : un
+            <div className="meeting-actions">
+              {/* « Rejoindre » ou « Quitter » selon qu'on est dans CETTE salle : un
             appel mene ailleurs affichait « Quitter la reunion » sur une salle ou
             l'on n'etait pas entre, et cachait le bouton qui y menait. Une
             reunion terminee, elle, ne se rejoint plus du tout. */}
-          {!enSalle && !meeting.terminee && (
-            <button className="btn-join" onClick={() => void handleJoinMeeting()}>
-              {t("meet_join_room")}
-            </button>
-          )}
-          {enSalle && (
-            <button className="btn-leave" onClick={() => void handleLeaveMeeting()}>
-              {t("meet_leave_room")}
-            </button>
-          )}
-          {/* Quitter, tout le monde le peut : la reunion continue sans nous.
+              {!enSalle && !meeting.terminee && (
+                <button className="btn-join" onClick={() => void handleJoinMeeting()}>
+                  {t("meet_join_room")}
+                </button>
+              )}
+              {enSalle && (
+                <button className="btn-leave" onClick={() => void handleLeaveMeeting()}>
+                  <MeetingControlIcon kind="raccrocher" taille={16} />
+                  <span>{t("meet_leave_room")}</span>
+                </button>
+              )}
+              {/* Quitter, tout le monde le peut : la reunion continue sans nous.
             Terminer la ferme pour tous — le serveur le reserve a
             l'organisateur, l'ecran ne le propose donc qu'a lui. */}
-          {meeting.jeSuisOrganisateur && !meeting.terminee && (
-            <button className="btn-leave" onClick={() => void handleEndMeeting()}>
-              {t("meet_end")}
-            </button>
-          )}
-        </div>
+              {meeting.jeSuisOrganisateur && !meeting.terminee && (
+                <button className="btn-leave btn-terminer" onClick={() => void handleEndMeeting()}>
+                  {t("meet_end")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* PANNEAU D'AJOUT DE PERSONNE — sous la barre, au-dessus du chat.
@@ -2740,10 +2762,7 @@ export default function MeetingRoomPage() {
             </div>
           )}
 
-          <button
-            className="meeting-panneau-fermer"
-            onClick={() => setPanneauOuvert(null)}
-          >
+          <button className="meeting-panneau-fermer" onClick={() => setPanneauOuvert(null)}>
             {t("cancel")}
           </button>
         </div>

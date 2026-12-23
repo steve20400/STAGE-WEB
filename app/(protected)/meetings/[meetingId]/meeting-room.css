@@ -1177,6 +1177,84 @@
   }
 }
 
+/*
+ * LA CARTE DES COMMANDES (23/12/2026, maquette du user) : une carte centree,
+ * des ronds pour les commandes, un trait, la sortie en rouge plein. Ecrite
+ * APRES les regles de la barre, qu'elle precise sans les defaire.
+ */
+.meeting-room-root .meeting-carte-commandes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 auto;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+.meeting-room-root .meeting-carte-commandes .meeting-controles {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.meeting-room-root .meeting-carte-commandes .meeting-controle {
+  border-radius: 50%;
+  color: var(--text-primary);
+}
+.meeting-room-root .meeting-carte-commandes .meeting-controle:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+.meeting-room-root .meeting-separateur {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--border-default);
+}
+.meeting-room-root .meeting-carte-commandes .meeting-actions {
+  margin-left: 0;
+  align-items: center;
+}
+.meeting-room-root .meeting-carte-commandes .btn-join,
+.meeting-room-root .meeting-carte-commandes .btn-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+}
+/* Quitter : rouge plein, le geste de sortie se voit d'abord. */
+.meeting-room-root .meeting-carte-commandes .btn-leave {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .meeting-room-root .meeting-carte-commandes .btn-leave:hover {
+    background: var(--danger);
+    filter: brightness(1.08);
+  }
+}
+/* Terminer, pour tous : rouge en contour, a cote mais distinct de Quitter. */
+.meeting-room-root .meeting-carte-commandes .btn-terminer {
+  background: none;
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+@media (hover: hover) and (pointer: fine) {
+  .meeting-room-root .meeting-carte-commandes .btn-terminer:hover {
+    background: var(--danger-dim);
+    filter: none;
+  }
+}
+@media (max-width: 900px) {
+  .meeting-room-root .meeting-carte-commandes .meeting-actions {
+    padding-right: 0;
+  }
+}
+
 /* ---------- Etats de chargement ---------- */
 
 .meeting-room-root .loading,
