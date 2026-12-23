@@ -289,7 +289,7 @@ export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), "")
   const versionSite = versionDuSite(command)
   const base = env.VITE_APP_BASE_PATH || "/"
-  const api = env.VITE_API_BASE_URL || "https://alanyavox.com"
+  const api = env.VITE_API_BASE_URL || "https://api.alanya.cloud"
   const ws = env.VITE_WS_URL || ""
 
   return {

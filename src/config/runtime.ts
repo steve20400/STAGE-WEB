@@ -31,7 +31,8 @@ export function isApiOnlyMode() {
  * .env.production, donc sans elle toutes les requetes partiraient vers le
  * serveur de developpement Vite et repondraient 404.
  */
-const DEFAULT_API_BASE_URL = "https://alanyavox.com"
+// Le serveur, api.alanya.cloud (23/12/2026 : alanyavox.com peut être abandonné).
+const DEFAULT_API_BASE_URL = "https://api.alanya.cloud"
 
 function trimmed(value: string | undefined) {
   return value?.trim() ? value.trim() : undefined
