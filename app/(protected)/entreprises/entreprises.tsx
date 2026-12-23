@@ -19,6 +19,7 @@ import {
   type FicheEntreprise,
   type TypeEntreprise,
 } from "../../../src/services/entreprises-service"
+import { FiltrePays } from "./filtre-pays"
 import "./entreprises-page.css"
 
 /**
@@ -680,8 +681,6 @@ export default function EntreprisesPage() {
     else setDetail(null)
   }
 
-  const paysAffiche = paysDispo.find((p) => p.idPays === paysChoisi)?.libelle ?? t("company_country_mine")
-
   return (
     <div className={`ent-page${detail ? " detail-ouvert" : ""}`}>
       {/*
@@ -743,38 +742,26 @@ export default function EntreprisesPage() {
               mien » — ce qu'il applique quand on ne lui envoie rien — ou
               « celui-ci ».
 
-              ⚠️ UN VRAI `<select>`, HABILLÉ EN PASTILLE. Il est posé, invisible,
-              par-dessus la pastille du mobile (globe, pays, flèche) : le clavier,
-              le lecteur d'écran et la liste native du téléphone restent ceux du
-              navigateur, et l'on n'a pas à réécrire un menu déroulant.
+              Depuis le 23/12/2026, une liste « maison » avec le DRAPEAU de chaque
+              pays (`filtre-pays.tsx`) : un `<select>` natif ne sait afficher que
+              du texte.
 
               Absent tant qu'aucun pays n'a d'entreprise : un menu sans entrée
               ne choisit rien. */}
           {paysDispo.length > 0 ? (
-            <label className={`ent-pays${paysChoisi !== null ? " actif" : ""}`} title={t("company_country")}>
-              <IconeGlobe />
-              <span className="ent-pays-nom">{paysAffiche}</span>
-              <IconeFlecheBas />
-              <select
-                value={paysChoisi ?? ""}
-                aria-label={t("company_country")}
-                onChange={(e) => {
-                  const valeur = e.target.value
-                  // La fiche ouverte appartenait peut-être à l'ancien pays : on
-                  // la referme. La LISTE, elle, est rejouée par l'effet du pays
-                  // — on ne la jette plus pour revenir aux types.
-                  setDetail(null)
-                  setPaysChoisi(valeur === "" ? null : Number(valeur))
-                }}
-              >
-                <option value="">{t("company_country_mine")}</option>
-                {paysDispo.map((pays) => (
-                  <option key={pays.idPays} value={pays.idPays}>
-                    {pays.libelle}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <FiltrePays
+              pays={paysDispo}
+              choisi={paysChoisi}
+              libelleMien={t("company_country_mine")}
+              libelle={t("company_country")}
+              onChoisir={(idPays) => {
+                // La fiche ouverte appartenait peut-être à l'ancien pays : on
+                // la referme. La LISTE, elle, est rejouée par l'effet du pays
+                // — on ne la jette plus pour revenir aux types.
+                setDetail(null)
+                setPaysChoisi(idPays)
+              }}
+            />
           ) : null}
         </div>
 
@@ -896,14 +883,6 @@ function IconeCroix() {
   return (
     <Svg epaisseur={2.2}>
       <path d="M18 6L6 18M6 6l12 12" />
-    </Svg>
-  )
-}
-
-function IconeFlecheBas() {
-  return (
-    <Svg epaisseur={2.2}>
-      <path d="M6 9l6 6 6-6" />
     </Svg>
   )
 }

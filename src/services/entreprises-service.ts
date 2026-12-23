@@ -160,6 +160,8 @@ interface ReponseFiche {
 export interface PaysAnnuaire {
   idPays: number
   libelle: string
+  /** Code ISO (« CM »), pour le drapeau du filtre (23/12/2026). Absent d'un serveur plus ancien. */
+  iso2?: string | null
 }
 
 /**

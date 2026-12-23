@@ -10,7 +10,7 @@ import {
 import { restaurationEnAttente } from "../../../src/services/restauration-en-attente"
 import { retenirCodePourSauvegarde } from "../../../src/services/e2ee-sauvegarde"
 import { drapeau, listerPays, type Pays } from "../../../src/services/pays-service"
-import { formaterTelephone } from "../../../src/services/telephone"
+import { formaterPendantSaisie, saisieTelephone } from "../../../src/services/saisie-telephone"
 import { useTranslation } from "../../../src/i18n"
 import "./signup-page.css"
 import { EnTetePublic, PiedPublic } from "../../../src/components/cadre-public"
@@ -183,6 +183,15 @@ export default function SignUpPage() {
    */
   const [sansEmail, setSansEmail] = useState(false)
   const [pays, setPays] = useState<Pays[]>([])
+
+  /**
+   * La case « J'accepte les conditions… » (23/12/2026), décochée au départ :
+   * l'accord est un geste. Elle vaut pour les deux chemins d'inscription,
+   * avec et sans adresse.
+   */
+  const [conditionsAcceptees, setConditionsAcceptees] = useState(false)
+  const [erreurConditions, setErreurConditions] = useState(false)
+  const champTelephone = useRef<HTMLInputElement | null>(null)
   const [countdown, setCountdown] = useState(0)
 
   const strength = useMemo(() => passwordStrength(form.password), [form.password])
@@ -217,6 +226,7 @@ export default function SignUpPage() {
     if (!nomPersonneValide(form.name)) return setError(t("auth_name_min_2"))
     if (!form.email.trim()) return setError(t("auth_email_required"))
     if (!validEmail(form.email)) return setError(t("auth_email_invalid"))
+    if (!conditionsAcceptees) return setErreurConditions(true)
 
     setForm((prev) => ({
       ...prev,
@@ -461,17 +471,15 @@ export default function SignUpPage() {
                   onChange={(e) => {
                     const id = e.target.value ? Number(e.target.value) : null
                     setForm((prev) => ({ ...prev, idPays: id }))
-                    // Le numéro déjà saisi est reformaté avec le nouvel
-                    // indicatif : changer de pays après avoir tapé son numéro
-                    // laisserait sinon un affichage qui ment sur ce qui partira.
+                    // Le numéro déjà saisi est redécoupé selon le nouveau pays :
+                    // changer de pays après avoir tapé son numéro laisserait
+                    // sinon un découpage qui n'est pas celui du pays affiché.
                     if (form.phone.trim()) {
                       const p = pays.find((x) => x.idPays === id)
-                      if (p) {
-                        setForm((prev) => ({
-                          ...prev,
-                          phone: formaterTelephone(prev.phone, p.prefix, p.iso2),
-                        }))
-                      }
+                      setForm((prev) => ({
+                        ...prev,
+                        phone: formaterPendantSaisie(prev.phone, p?.iso2),
+                      }))
                     }
                   }}
                 >
@@ -489,38 +497,62 @@ export default function SignUpPage() {
               <div className="fp-field">
                 <input
                   id="phone"
+                  ref={champTelephone}
                   type="tel"
+                  inputMode="tel"
                   placeholder=" "
                   value={form.phone}
-                  onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
                   /*
-                   * Mise en forme à la SORTIE du champ, pas à chaque frappe.
-                   * Reformater pendant la saisie oblige à replacer le curseur à
-                   * chaque caractère et se bat avec l'utilisateur dès qu'il
-                   * corrige au milieu de son numéro.
+                   * Mise en forme PENDANT LA SAISIE, comme WhatsApp (23/12/2026,
+                   * demande du user ; elle se faisait jusque-là à la sortie du
+                   * champ). Le curseur est replacé après le même nombre de
+                   * chiffres, ce qui permet de corriger au milieu du numéro.
+                   * Hors des règles du pays, le découpage s'annule : rien n'est
+                   * bloqué. Pas de `maxLength` : il compterait les espaces.
                    */
-                  onBlur={() => {
+                  onChange={(e) => {
                     const p = pays.find((x) => x.idPays === form.idPays)
-                    if (!p || !form.phone.trim()) return
-                    setForm((prev) => ({
-                      ...prev,
-                      phone: formaterTelephone(prev.phone, p.prefix, p.iso2),
-                    }))
+                    const r = saisieTelephone(form.phone, e.target.value, e.target.selectionStart, p?.iso2)
+                    if (!r) return
+                    setForm((prev) => ({ ...prev, phone: r.texte }))
+                    requestAnimationFrame(() => {
+                      const champ = champTelephone.current
+                      if (champ && document.activeElement === champ) champ.setSelectionRange(r.curseur, r.curseur)
+                    })
                   }}
                   autoComplete="tel"
-                  maxLength={20}
                 />
                 <label htmlFor="phone">{t("set_phone")}</label>
               </div>
 
-              {/* Les conditions et la confidentialité, avant de créer le compte
-                  (18/11/2026, exigence du Play Store). */}
-              <p className="si-legal">
-                {t("legal_acceptation")}{" "}
-                <a href={`${import.meta.env.BASE_URL}conditions`} target="_blank" rel="noreferrer">{t("legal_conditions")}</a>{" "}
-                {t("legal_et")}{" "}
-                <a href={`${import.meta.env.BASE_URL}confidentialite`} target="_blank" rel="noreferrer">{t("legal_confidentialite")}</a>.
-              </p>
+              {/* Les conditions et la confidentialité, avant de créer le compte :
+                  une CASE À COCHER, obligatoire pour les deux chemins
+                  (23/12/2026 ; une simple mention depuis le 18/11/2026,
+                  exigence du Play Store). Les deux titres ouvrent la page en
+                  vigueur dans un nouvel onglet. */}
+              <label className={`si-accord${erreurConditions && !conditionsAcceptees ? " erreur" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={conditionsAcceptees}
+                  aria-invalid={erreurConditions && !conditionsAcceptees}
+                  aria-describedby={erreurConditions && !conditionsAcceptees ? "si-accord-erreur" : undefined}
+                  onChange={(e) => {
+                    setConditionsAcceptees(e.target.checked)
+                    if (e.target.checked) setErreurConditions(false)
+                  }}
+                />
+                <span>
+                  {t("legal_jaccepte")}{" "}
+                  <a href={`${import.meta.env.BASE_URL}conditions`} target="_blank" rel="noreferrer">{t("legal_conditions")}</a>{" "}
+                  {t("legal_et")}{" "}
+                  <a href={`${import.meta.env.BASE_URL}confidentialite`} target="_blank" rel="noreferrer">{t("legal_confidentialite")}</a>.
+                </span>
+              </label>
+              {erreurConditions && !conditionsAcceptees ? (
+                <p id="si-accord-erreur" className="si-accord-message" role="alert">
+                  {t("legal_requis")}
+                </p>
+              ) : null}
               <button
                 type="submit"
                 className="btn-submit"
@@ -541,6 +573,8 @@ export default function SignUpPage() {
                 type="button"
                 onClick={() => {
                   setError("")
+                  // Les conditions valent aussi pour ce chemin.
+                  if (!conditionsAcceptees) return setErreurConditions(true)
                   setSansEmail(true)
                   setStep(2)
                 }}

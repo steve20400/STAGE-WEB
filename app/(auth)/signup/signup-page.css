@@ -356,6 +356,48 @@
   }
 }
 
+/* La case « J'accepte » (23/12/2026) : toute la ligne la coche, les deux
+   liens ouvrent les pages sans la changer. En cas d'oubli, un message en
+   TEXTE sous la case, en plus de la couleur (jamais la couleur seule). */
+.si-root .si-accord {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 6px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.si-root .si-accord input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.si-root .si-accord a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.si-root .si-accord.erreur input[type="checkbox"] {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+.si-root .si-accord-message {
+  margin: 0 0 12px 28px;
+  font-size: 0.8125rem;
+  color: var(--danger);
+}
+@media (hover: hover) and (pointer: fine) {
+  .si-root .si-accord a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
 .si-root .step-head {
   margin-bottom: 32px;
 }
