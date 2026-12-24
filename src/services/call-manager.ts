@@ -67,6 +67,7 @@ import { isValidAlanyaNumber, normalizeAlanyaNumber } from "../lib/alanya-number
 import { langueInitiale, traduire, type Cle } from "../i18n"
 import { qualitePourAppel, type Preset } from "./qualite-video"
 import { MoteurSfuWeb, PairSfu, moteurDeLaReunion } from "./sfu-web"
+import { garderEcranAllume } from "./ecran-allume"
 
 /**
  * Traduction dans un service : la langue est relue a chaque appel, jamais
@@ -3032,6 +3033,7 @@ function clearCall(markEnded: boolean) {
     desabonnementReconnexion = null
   }
   salleReunion = null
+  garderEcranAllume(false)
   arreterControleSalle()
   presentateurs = []
   annulerSolitude()
@@ -4056,6 +4058,7 @@ export async function joinMeetingRoom(
 
   salleReunion = meetingId
   moteurCourant = moteur
+  garderEcranAllume(true)
   attendus.clear()
 
   setState({
@@ -4166,14 +4169,18 @@ export async function joinMeetingRoom(
     // renvoyer sur une socket qui n'etait pas tombee ne fait rien. On ne
     // cherche donc pas a distinguer la premiere ouverture d'une reprise, ce qui
     // demanderait un etat de plus pour aucun gain.
-    if (salleReunion !== null) sendMeetingJoin(salleReunion)
+    if (salleReunion !== null) sendMeetingJoin(salleReunion, entreDansLaSalle)
   })
 
   arreterControleSalle()
   controleSalle = setInterval(controlerSalle, CONTROLE_SALLE_MS)
 
+  entreDansLaSalle = false
   sendMeetingJoin(meetingId)
 }
+
+/** Le serveur m'a deja accueilli : un `meeting_join` de plus est une reprise. */
+let entreDansLaSalle = false
 
 /**
  * LE CONTROLE DE LA SALLE, toutes les dix secondes (23/12/2026).
@@ -4201,6 +4208,8 @@ function jePresenteVraiment(): boolean {
 
 function controlerSalle() {
   if (salleReunion === null) return arreterControleSalle()
+  // Refuse un instant (batterie faible) ou repris par le systeme : on le redemande.
+  garderEcranAllume(true)
   // Une demande de camera restee sans reponse s'est perdue : on la redit, sans
   // quoi le bouton attendrait pour toujours.
   if (state.demandeCamera && getRealtimeState().connected) sendMeetingCamera(salleReunion, true)
@@ -4298,7 +4307,7 @@ async function alignerSalle(event: Record<string, unknown>) {
   if (salleReunion === null) return
   if (event.dedans !== true) {
     // Il ne nous connait plus (socket tombee, serveur redemarre) : on rentre.
-    sendMeetingJoin(salleReunion)
+    sendMeetingJoin(salleReunion, true)
     return
   }
   const moi = myUserId()
@@ -4418,6 +4427,7 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     // Ceux qui etaient deja la : c'est a eux d'offrir, on se contente de tenir
     // la session prete a recevoir leur offre. Meme role que
     // `meeting_controller.dart:646` cote mobile.
+    entreDansLaSalle = true
     const presents = Array.isArray(event.participants) ? (event.participants as string[]) : []
     const moi = myUserId()
     setState({ presentsReunion: presents.filter((id) => id && id !== moi) })
@@ -4426,9 +4436,7 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     //
     // Reconnexion avec la camera ouverte : la place s'est rendue quand la
     // socket est tombee, on la redemande.
-    if ((state.camOn || state.demandeCamera) && salleReunion !== null && state.camerasReunion !== null) {
-      sendMeetingCamera(salleReunion, true)
-    }
+    // Elle part a la reception de `meeting_cameras`, qui suit toujours.
     // 🐛 ET MON PARTAGE D'ECRAN, S'IL EST EN COURS (23/12/2026). Le serveur ne le
     // retient qu'en memoire : une socket qui tombe, ou le serveur qui redemarre,
     // l'efface — l'ecran continuait de partir, mais plus personne ne savait que
@@ -4473,6 +4481,13 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
       camerasMax: Number(event.max ?? 4) || 4,
     })
     majImagesAttendues()
+    // 🐛 CAMERA OUVERTE AVANT CETTE LISTE (24/12/2026) : juste apres l'entree, le
+    // bouton l'allumait sans que le serveur le sache, et les autres ne voyaient
+    // que la photo jusqu'au controle suivant, dix secondes plus tard. Vaut aussi
+    // au retour d'une coupure.
+    if ((state.camOn || state.demandeCamera) && !state.partageParMoi && salleReunion !== null) {
+      sendMeetingCamera(salleReunion, true)
+    }
     return
   }
 
@@ -4496,6 +4511,8 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
 
   if (event.type === "meeting_camera_refusee") {
     const max = Number(event.max ?? 4) || 4
+    // Ouverte sans place accordee : on ne filme pas pour personne.
+    if (state.camOn && !state.partageParMoi) eteindreCameraLocale()
     setState({
       demandeCamera: false,
       avisReunion: {

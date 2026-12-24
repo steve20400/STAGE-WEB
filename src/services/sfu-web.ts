@@ -1,4 +1,4 @@
-import { apiRequest } from "../lib/api-client"
+import { ApiError, apiRequest } from "../lib/api-client"
 
 /**
  * LE SFU DE CLOUDFLARE, COTE WEB (07/11/2026) — pour les appels de groupe et
@@ -39,6 +39,16 @@ const DELAIS_REPRISE_MS = [1000, 2000, 4000, 8000, 10_000]
 const CONTROLE_MS = 10_000
 /** Echecs de suite (reseau, refus) avant de rouvrir toute la connexion. */
 const ECHECS_AVANT_REPRISE = 4
+
+/** L'ancienne connexion reste ouverte le temps que les autres prennent la neuve. */
+const RELAIS_MS = 8000
+
+/** Le serveur dit cette connexion perdue : inutile d'insister dessus. */
+function aRouvrir(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return false
+  const code = (e.payload as { error?: { code?: unknown } } | null | undefined)?.error?.code
+  return code === "SFU_SESSION_A_ROUVRIR"
+}
 
 const attendre = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -156,6 +166,10 @@ export class MoteurSfuWeb {
   private imagesAttendues: Set<string> | null = null
   private paquetsVideo = -1
   private echecs = 0
+  /** Receptions remplacees, fermees seulement quand la neuve montre son image. */
+  private readonly remplacees = new Map<string, string>()
+  private reserve: { pc: RTCPeerConnection; session: string | null } | null = null
+  private readonly aFermer = new Set<() => void>()
 
   connexionFaible = false
 
@@ -218,6 +232,7 @@ export class MoteurSfuWeb {
       this.oublierConnexion()
       throw e
     }
+    this.fermerReserve()
 
     // Ceux qui publient deja : personne ne nous les annoncera.
     try {
@@ -233,14 +248,48 @@ export class MoteurSfuWeb {
     }
   }
 
+  /**
+   * ON OUVRE LA NEUVE AVANT DE FERMER L'ANCIENNE (23/12/2026).
+   *
+   * 🐛 Rouvrir sa connexion pour reparer sa RECEPTION coupait aussi son ENVOI :
+   * son image, qui marchait, disparaissait chez tous les autres. Tant qu'elle
+   * tient, l'ancienne continue d'envoyer pendant que la neuve se met en place.
+   */
   private oublierConnexion() {
-    this.pc?.close()
+    const pc = this.pc
+    const session = this.sessionId
+    if (pc?.connectionState === "connected" && !this.reserve) this.reserve = { pc, session }
+    else {
+      pc?.close()
+      if (session) void sfuApi.raccrocher(session).catch(() => undefined)
+    }
     this.pc = null
     this.sessionId = null
+    this.remplacees.clear()
     this.auteurDuMid.clear()
     this.midsDe.clear()
     this.depuisRecu.clear()
     this.nosPistes.clear()
+  }
+
+  private fermerReserve() {
+    const reserve = this.reserve
+    this.reserve = null
+    if (!reserve) return
+    this.plusTard(() => {
+      reserve.pc.close()
+      if (reserve.session) void sfuApi.raccrocher(reserve.session).catch(() => undefined)
+    }, RELAIS_MS)
+  }
+
+  /** Une fermeture differee, faite tout de suite si l'on quitte la salle. */
+  private plusTard(action: () => void, ms: number) {
+    const faire = () => {
+      clearTimeout(minuteur)
+      if (this.aFermer.delete(faire)) action()
+    }
+    const minuteur = setTimeout(faire, ms)
+    this.aFermer.add(faire)
   }
 
   /* ---------- Ce qui manque est redemande (23/12/2026) ---------- */
@@ -340,7 +389,7 @@ export class MoteurSfuWeb {
         const manquent = pistesADemander(salle, this.midsDe, this.depuisRecu, this.pairs)
         for (const p of salle) this.noterPubliee(p.userId, p.nom, p.genre)
         if (manquent.length > 0) {
-          await this.fermerAnciennes(manquent)
+          this.mettreDeCote(manquent)
           if (!(await this.demander(manquent))) return
         }
         this.essais = 0
@@ -361,13 +410,14 @@ export class MoteurSfuWeb {
     } catch (e) {
       console.warn("[sfu] reception impossible", e)
       this.echecs += 1
-      if (this.echecs >= ECHECS_AVANT_REPRISE) {
+      if (aRouvrir(e) || this.echecs >= ECHECS_AVANT_REPRISE) {
         this.echecs = 0
         this.reprises = 0
         void this.reprendre()
         return false
       }
     }
+    this.fermerRemplacees()
     const complet = pistes.every(
       (p) => this.midsDe.get(p.userId)?.has(p.nom) || !this.indispensable(p)
     )
@@ -375,16 +425,32 @@ export class MoteurSfuWeb {
     return complet
   }
 
-  private async fermerAnciennes(pistes: PisteDemandee[]): Promise<void> {
-    const anciens: string[] = []
+  /** Marque ces pistes a redemander ; l'ancienne reste a l'ecran d'ici la. */
+  private mettreDeCote(pistes: PisteDemandee[]) {
     for (const { userId, nom } of pistes) {
       const mid = this.midsDe.get(userId)?.get(nom)
       if (!mid) continue
       this.midsDe.get(userId)?.delete(nom)
-      this.auteurDuMid.delete(mid)
-      anciens.push(mid)
+      const cle = `${userId}/${nom}`
+      if (!this.remplacees.has(cle)) this.remplacees.set(cle, mid)
     }
-    if (anciens.length > 0) await this.fermerMids(anciens)
+  }
+
+  private fermerRemplacees() {
+    const mids: string[] = []
+    for (const [cle, mid] of this.remplacees) {
+      const [userId, nom] = cle.split("/")
+      if (!this.midsDe.get(userId)?.has(nom)) continue
+      this.remplacees.delete(cle)
+      mids.push(mid)
+    }
+    if (mids.length === 0) return
+    const pc = this.pc
+    this.plusTard(() => {
+      if (this.ferme || pc !== this.pc) return
+      for (const m of mids) this.auteurDuMid.delete(m)
+      void this.enFile(() => this.fermerMids(mids))
+    }, RELAIS_MS)
   }
 
   /** La reponse a l'offre du relais : perdue, la connexion resterait bancale. */
@@ -499,6 +565,37 @@ export class MoteurSfuWeb {
       console.warn(`[sfu] piste recue sans auteur connu (mid=${mid})`)
       return
     }
+    // Une image s'affiche deja : on ne la remplace que par une image qui arrive
+    // vraiment, sans quoi la photo clignoterait entre les deux.
+    const enPlace = this.flux
+      .get(auteur)
+      ?.getTracks()
+      .some((t) => t.kind === e.track.kind && t.readyState === "live" && !t.muted)
+    if (enPlace) void this.poserQuandPrete(auteur, mid as string, e)
+    else this.poserPiste(auteur, e)
+  }
+
+  /** Attend la premiere image DECODEE (ou les premiers sons), sept secondes au plus. */
+  private async poserQuandPrete(auteur: string, mid: string, e: RTCTrackEvent): Promise<void> {
+    const pc = this.pc
+    const limite = Date.now() + RELAIS_MS - 1000
+    const arrivee = async () => {
+      let recu = 0
+      ;(await e.receiver.getStats()).forEach(
+        (r: RTCStats & { framesDecoded?: number; packetsReceived?: number }) => {
+          if (r.type !== "inbound-rtp") return
+          recu += (e.track.kind === "video" ? r.framesDecoded : r.packetsReceived) ?? 0
+        }
+      )
+      return recu > 0
+    }
+    while (Date.now() < limite && !(await arrivee().catch(() => true))) await attendre(150)
+    // Remplacee entre-temps par une connexion plus recente : elle ne compte plus.
+    if (this.ferme || pc !== this.pc || this.auteurDuMid.get(mid) !== auteur) return
+    this.poserPiste(auteur, e)
+  }
+
+  private poserPiste(auteur: string, e: RTCTrackEvent) {
     // Un flux par participant, voix et image reunies : comme une PeerSession.
     let cible = this.flux.get(auteur)
     if (!cible) {
@@ -543,9 +640,7 @@ export class MoteurSfuWeb {
     this.surReconnexion(true)
     this.surMaj()
     await this.enFile(async () => {
-      const ancienneSession = this.sessionId
       this.oublierConnexion()
-      if (ancienneSession) void sfuApi.raccrocher(ancienneSession).catch(() => undefined)
       try {
         await this.connecter()
       } catch (e) {
@@ -560,7 +655,12 @@ export class MoteurSfuWeb {
     void this.reprendre()
   }
 
-  /** [userId] est dans l'appel. Revenu apres un depart : on rechercher ses pistes. */
+  /** Note que [userId] est attendu, sans rien demander encore. */
+  connaitrePair(userId: string) {
+    if (userId !== this.moi) this.pairs.add(userId)
+  }
+
+  /** [userId] est dans l'appel. Revenu apres un depart : on recherche ses pistes. */
   async ajouterPair(userId: string): Promise<void> {
     if (userId === this.moi) return
     this.pairs.add(userId)
@@ -576,6 +676,11 @@ export class MoteurSfuWeb {
     this.partis.add(userId)
     this.flux.delete(userId)
     const mids = [...(this.midsDe.get(userId)?.values() ?? [])]
+    for (const [cle, mid] of this.remplacees) {
+      if (!cle.startsWith(`${userId}/`)) continue
+      this.remplacees.delete(cle)
+      mids.push(mid)
+    }
     this.midsDe.delete(userId)
     for (const m of mids) this.auteurDuMid.delete(m)
     this.surMaj()
@@ -600,7 +705,7 @@ export class MoteurSfuWeb {
     }
     if (pistes.length === 0 || this.partis.has(auteur) || !this.pc) return
     await this.enFile(async () => {
-      await this.fermerAnciennes(pistes)
+      this.mettreDeCote(pistes)
       await this.demander(pistes)
     })
   }
@@ -688,6 +793,8 @@ export class MoteurSfuWeb {
     this.ferme = true
     if (this.minuteur) clearTimeout(this.minuteur)
     this.minuteur = null
+    this.fermerReserve()
+    for (const faire of [...this.aFermer]) faire()
     const session = this.sessionId
     this.sessionId = null
     if (session) void sfuApi.raccrocher(session).catch(() => undefined)
@@ -717,6 +824,9 @@ export class PairSfu {
   ) {}
 
   async start(): Promise<void> {
+    // Connu AVANT la connexion : une verification lancee entre-temps le croyait
+    // absent et remettait la recherche de ses pistes a dix secondes.
+    this.moteur.connaitrePair(this.peerId)
     await this.moteur.demarrer(this.fluxLocal())
     await this.moteur.ajouterPair(this.peerId)
   }

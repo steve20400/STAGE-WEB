@@ -1068,8 +1068,9 @@ export function sendMeetingSignal(meetingId: number, toUserId: string, signal: o
  * En reponse, le serveur renvoie `meeting_joined` avec la liste de ceux qui
  * sont deja la, et previent les autres par `meeting_user_joined`.
  */
-export function sendMeetingJoin(meetingId: number) {
-  sendRaw({ type: "meeting_join", meetingId })
+/** `reprise` : je reviens d'une coupure, mes liaisons tiennent encore (23/12/2026). */
+export function sendMeetingJoin(meetingId: number, reprise = false) {
+  sendRaw({ type: "meeting_join", meetingId, ...(reprise ? { reprise: true } : {}) })
 }
 
 /** Quitte le salon : le serveur clot la duree du participant et previent les autres. */
