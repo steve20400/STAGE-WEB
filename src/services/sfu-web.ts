@@ -738,6 +738,14 @@ export class MoteurSfuWeb {
       await this.demarrer(flux)
       return true
     }
+    // 🐛 UNE SEULE LIGNE VIDEO PAR PERSONNE (24/12/2026). Camera refusee a
+    // l'entree, ecran partage puis arrete, « Reessayer » : la camera ouvrait une
+    // DEUXIEME ligne. Les autres passaient dessus, et le partage suivant repartait
+    // sur la premiere : ils regardaient une ligne morte, donc un cadre noir.
+    if (piste.kind === "video" && this.emetteurVideo(this.pc)) {
+      await this.remplacerVideo(piste)
+      return true
+    }
     await this.enFile(() => this.publierLocal([piste]))
     return true
   }
@@ -750,9 +758,7 @@ export class MoteurSfuWeb {
   async remplacerVideo(piste: MediaStreamTrack | null): Promise<void> {
     const pc = this.pc
     if (!pc) return
-    const emetteur = pc
-      .getTransceivers()
-      .find((t) => t.direction === "sendonly" && (t.sender.track?.kind === "video" || this.estLigneVideo(t)))?.sender
+    const emetteur = this.emetteurVideo(pc)
     if (emetteur) {
       if (emetteur.track?.id === piste?.id) return
       await emetteur.replaceTrack(piste)
@@ -760,6 +766,13 @@ export class MoteurSfuWeb {
       return
     }
     if (piste) await this.ajouterPiste(piste, this.local ?? new MediaStream([piste]))
+  }
+
+  /** Notre ligne video, meme vide (camera coupee, partage termine). */
+  private emetteurVideo(pc: RTCPeerConnection): RTCRtpSender | undefined {
+    return pc
+      .getTransceivers()
+      .find((t) => t.direction === "sendonly" && (t.sender.track?.kind === "video" || this.estLigneVideo(t)))?.sender
   }
 
   private estLigneVideo(t: RTCRtpTransceiver): boolean {
