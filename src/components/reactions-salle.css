@@ -76,19 +76,27 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* Haute comme le cadre, l'emoji pose en bas : un pourcentage de `translateY` se
+   compte alors sur la hauteur de l'image, et la reaction la traverse a toutes
+   les tailles, comme sur le mobile (29/12/2026). */
 .reactions-envol {
   position: absolute;
-  bottom: 12px;
+  top: 0;
+  height: 100%;
+  padding-bottom: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  transform-origin: 50% 100%;
   max-width: 120px;
   opacity: 0;
   animation: reactions-montee 4s ease-out forwards;
 }
 .reactions-emoji {
-  font-size: 2.25rem;
+  /* Le grand cadre d'un ordinateur demande un emoji plus grand. */
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
   line-height: 1;
 }
 .reactions-nom {
@@ -118,21 +126,9 @@
   }
   100% {
     opacity: 0;
-    transform: translateY(-220px);
+    transform: translateY(-70%);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .reactions-envol {
-    animation-name: reactions-fondu;
-  }
-}
-@keyframes reactions-fondu {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  10%,
-  80% {
-    opacity: 1;
-  }
-}
+/* PAS DE `prefers-reduced-motion` ICI : beaucoup d'ordinateurs ont les effets de
+   Windows coupes pour aller plus vite, et la reaction y restait sur place. Le
+   mouvement est lent, bref, et declenche par quelqu'un (demande du user). */
