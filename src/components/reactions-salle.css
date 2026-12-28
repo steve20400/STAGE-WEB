@@ -1,0 +1,138 @@
+/*
+ * CES REGLES SERVENT DEUX DOCUMENTS, la page et la fenetre reduite : aucun
+ * selecteur ne part de la racine de la salle (voir `fenetre-reduite.css`).
+ */
+
+/* ---------- Le choix ---------- */
+
+.reactions-choix {
+  display: flex;
+  gap: 4px;
+}
+.reactions-choix button {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+.reactions-choix button:active {
+  transform: scale(0.85);
+}
+@media (hover: hover) and (pointer: fine) {
+  .reactions-choix button:hover {
+    background: var(--bg-hover);
+  }
+}
+
+/* Au-dessus de la barre des commandes, centre sur elle — et non sur la carte :
+   sur telephone, celle-ci laisse sa droite a la bulle du fil. */
+.reactions-panneau {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 28px;
+  background: var(--bg-elevated);
+  box-shadow: 0 12px 32px var(--overlay);
+}
+@media (max-width: 400px) {
+  .reactions-panneau .reactions-choix {
+    gap: 0;
+  }
+  .reactions-panneau .reactions-choix button {
+    width: 38px;
+  }
+}
+
+/* Dans le menu de la fenetre reduite : deux rangees de quatre. */
+.fr-menu .reactions-choix {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* ---------- Les emojis qui montent ---------- */
+
+.reactions-calque {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.reactions-envol {
+  position: absolute;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 120px;
+  opacity: 0;
+  animation: reactions-montee 4s ease-out forwards;
+}
+.reactions-emoji {
+  font-size: 2.25rem;
+  line-height: 1;
+}
+.reactions-nom {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 999px;
+  /* Pose sur une image quelconque : fond et texte figes, comme les noms des
+     vignettes. */
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes reactions-montee {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.6);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-220px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reactions-envol {
+    animation-name: reactions-fondu;
+  }
+}
+@keyframes reactions-fondu {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+}

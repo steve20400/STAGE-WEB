@@ -1,0 +1,39 @@
+/* Mains levees : une ligne en haut de la salle (voir bandeau-mains.tsx).
+   Aucun selecteur ne part de la salle : la fenetre reduite n'a pas sa racine. */
+.bandeau-mains {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--warning);
+  border-radius: 20px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 18px;
+}
+.bandeau-mains > svg {
+  flex: none;
+  color: var(--warning);
+}
+.bandeau-mains > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Sur l'image : a gauche, les outils du cadre tiennent le coin droit. */
+.bandeau-mains.flottant {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 4;
+  max-width: calc(100% - 118px);
+}
+/* L'avis « micro ou camera manquant » occupe deja le haut. */
+.avec-avis > .bandeau-mains.flottant {
+  top: 88px;
+}

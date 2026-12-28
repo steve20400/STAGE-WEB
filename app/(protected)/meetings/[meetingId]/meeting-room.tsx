@@ -57,6 +57,8 @@ import { MeetingChat } from "../../../../src/components/meeting-chat"
 import { MenuContact } from "../../../../src/components/menu-contact"
 import { ParticipantGrid } from "../../../../src/components/participant-grid"
 import { PaveNumerique } from "../../../../src/components/pave-numerique"
+import { ChoixReaction, ReactionsFlottantes } from "../../../../src/components/reactions-salle"
+import { BandeauMains } from "../../../../src/components/bandeau-mains"
 import { FenetreReduite, fenetreReduiteSupportee } from "../../../../src/components/fenetre-reduite"
 import {
   formatAlanyaNumber,
@@ -99,6 +101,7 @@ function MeetingControlIcon({
     | "camera"
     | "cameraOff"
     | "hand"
+    | "reaction"
     | "speaker"
     | "earpiece"
     | "ecran"
@@ -133,6 +136,13 @@ function MeetingControlIcon({
         <rect x="2" y="4" width="20" height="13" rx="2" />
         <path d="M8 21h8M12 17v4" />
         <path d="m12 13-3-3 3-3 3 3-3 3" />
+      </svg>
+    )
+  if (kind === "reaction")
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01" />
       </svg>
     )
   if (kind === "chat")
@@ -413,7 +423,7 @@ export default function MeetingRoomPage() {
    * Panneau ouvert sous la barre : soit « ajouter », soit « menu ». Un seul a
    * la fois — basculer ouvre l'un et ferme l'autre.
    */
-  const [panneauOuvert, setPanneauOuvert] = useState<null | "ajouter" | "menu">(null)
+  const [panneauOuvert, setPanneauOuvert] = useState<null | "ajouter" | "menu" | "reactions">(null)
   const panneauRef = useRef<HTMLDivElement | null>(null)
 
   /** Recherche dans la liste des contacts (panneau ajout). */
@@ -1116,13 +1126,15 @@ export default function MeetingRoomPage() {
   // verrait la sienne levee et pas celle des autres.
   useEffect(() => {
     return subscribeToMeetingEvents((event) => {
-      if (event.type !== "meeting_hand") return
+      const parti = event.type === "meeting_user_left"
+      if (event.type !== "meeting_hand" && !parti) return
       if (Number(event.meetingId) !== Number(meetingId)) return
-      const id = String(event.fromUserId ?? "")
+      // Qui s'en va emporte sa main : au retour, elle ne doit pas etre levee.
+      const id = String((parti ? event.userId : event.fromUserId) ?? "")
       if (!id) return
       setMainsLevees((precedentes) => {
         const suivantes = new Set(precedentes)
-        if (event.levee === true) suivantes.add(id)
+        if (!parti && event.levee === true) suivantes.add(id)
         else suivantes.delete(id)
         return suivantes
       })
@@ -1740,6 +1752,11 @@ export default function MeetingRoomPage() {
   }
 
   const bandeauVisible = meeting.jeSuisOrganisateur && demandes.length > 0 && enSalle
+  /** Les mains levees des PRESENTS : celle de quelqu'un qui est parti ne compte plus. */
+  const mainsDesAutres = participantsDistants
+    .filter((p) => mainsLevees.has(p.id))
+    .map((p) => p.name)
+  const desMains = enSalle && (maMain || mainsDesAutres.length > 0)
 
   /** Ecoute seule : on entend et on voit tout le monde, personne ne nous entend. */
   const ecouteSeule = callState.mediaManquant === "tout"
@@ -2022,7 +2039,7 @@ export default function MeetingRoomPage() {
         enSalle ? "en-salle" : "",
         // La rangee du bandeau n'existe que lorsqu'il y a un bandeau : declaree
         // en permanence, elle restait vide et coutait quand meme un interligne.
-        bandeauVisible ? "avec-bandeau" : "",
+        bandeauVisible || desMains ? "avec-bandeau" : "",
         filLargeOuvert ? "" : "sans-fil",
       ]
         .filter(Boolean)
@@ -2075,20 +2092,25 @@ export default function MeetingRoomPage() {
           EN DUR FAUTE DE CLE : « Demandes d'invitation » et « X souhaite inviter
           Y » n'existent nulle part au catalogue, ici comme dans le repli de la
           barre du bas. A reprendre des que les cles existent. */}
-      {bandeauVisible && (
-        <section className="meeting-invite-banner" aria-label="Demandes d'invitation">
-          {demandes.map((d) => (
-            <div key={d.id} className="meeting-invite-banner-item">
-              <span>
-                {d.demandeur.nom} souhaite inviter {d.invite.nom}
-              </span>
-              <div className="meeting-invite-banner-actions">
-                <button onClick={() => void traiterDemande(d.id, true)}>✓</button>
-                <button onClick={() => void traiterDemande(d.id, false)}>✕</button>
-              </div>
-            </div>
-          ))}
-        </section>
+      {(bandeauVisible || desMains) && (
+        <div className="meeting-bandeaux">
+          <BandeauMains noms={mainsDesAutres} moi={maMain} />
+          {bandeauVisible && (
+            <section className="meeting-invite-banner" aria-label="Demandes d'invitation">
+              {demandes.map((d) => (
+                <div key={d.id} className="meeting-invite-banner-item">
+                  <span>
+                    {d.demandeur.nom} souhaite inviter {d.invite.nom}
+                  </span>
+                  <div className="meeting-invite-banner-actions">
+                    <button onClick={() => void traiterDemande(d.id, true)}>✓</button>
+                    <button onClick={() => void traiterDemande(d.id, false)}>✕</button>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
       )}
 
       {/*
@@ -2164,6 +2186,9 @@ export default function MeetingRoomPage() {
             <>
               {rendreAvisMedia(false)}
               {rendreScene(false)}
+              <ReactionsFlottantes meetingId={Number(meetingId)} noms={nomsConnus} />
+              {/* Plein ecran : la page, et sa ligne des mains, sont cachees. */}
+              {pleinEcran.actif && <BandeauMains noms={mainsDesAutres} moi={maMain} flottant />}
 
               {/* Sa propre image, en petit : on verifie d'un coup d'oeil ce que
                   les autres recoivent, sans prendre la place de leurs cadres.
@@ -2535,6 +2560,11 @@ export default function MeetingRoomPage() {
         */}
         {(enSalle || !meeting.terminee) && (
           <div className="meeting-carte-commandes">
+            {enSalle && panneauOuvert === "reactions" && (
+              <div className="reactions-panneau" ref={panneauRef}>
+                <ChoixReaction meetingId={Number(meetingId)} />
+              </div>
+            )}
             <div className="meeting-controles">
               {enSalle && (
                 <>
@@ -2619,6 +2649,18 @@ export default function MeetingRoomPage() {
                     aria-label={maMain ? t("r2_lower_hand") : t("meet_raise_hand")}
                   >
                     <MeetingControlIcon kind="hand" />
+                  </button>
+
+                  <button
+                    className={`meeting-controle${panneauOuvert === "reactions" ? " actif" : ""}`}
+                    onClick={() =>
+                      setPanneauOuvert((p) => (p === "reactions" ? null : "reactions"))
+                    }
+                    title={t("meet_react")}
+                    aria-label={t("meet_react")}
+                    aria-expanded={panneauOuvert === "reactions"}
+                  >
+                    <MeetingControlIcon kind="reaction" />
                   </button>
 
                   {/* « Sortie audio des appels » est le libelle d'une ligne de
@@ -2969,9 +3011,11 @@ export default function MeetingRoomPage() {
               elle, replier la salle ferait disparaitre l'ecoute seule en
               silence : on continuerait a entendre tout le monde, on croirait
               etre entendu, et plus rien a l'ecran ne dirait le contraire. */}
+          <BandeauMains noms={mainsDesAutres} moi={maMain} />
           <div className="fr-scene">
             {rendreAvisMedia(true)}
             {rendreScene(true)}
+            <ReactionsFlottantes meetingId={Number(meetingId)} noms={nomsConnus} />
           </div>
 
           <div className="fr-barre">
@@ -3024,6 +3068,7 @@ export default function MeetingRoomPage() {
 
               {menuFenetre && (
                 <div className="fr-menu" role="menu">
+                  <ChoixReaction meetingId={Number(meetingId)} />
                   <button
                     type="button"
                     role="menuitem"

@@ -196,6 +196,8 @@
 /* Le cadre du rendu video, dans la fenetre. Il garde sa hauteur au lieu de se
    comprimer : c'est le corps qui defile, sinon la video finirait en timbre. */
 .fr-scene {
+  /* Les reactions montent par-dessus elle. */
+  position: relative;
   flex: 1 0 auto;
   min-height: 160px;
   display: flex;

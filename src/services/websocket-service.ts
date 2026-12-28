@@ -886,6 +886,7 @@ const MEETING_EVENT_TYPES = new Set([
   "meeting_extended",
   "meeting_message",
   "meeting_hand",
+  "meeting_reaction",
   // ⚠️ Cette liste FILTRE, comme celle des appels : un type absent n'atteint
   // jamais le gestionnaire de salle, et sans la moindre erreur. Oublier
   // `meeting_screen` ici donnerait un partage d'ecran qui part bien chez les
@@ -1099,6 +1100,16 @@ export function sendMeetingExtend(meetingId: number, dureeSecondes: number) {
  */
 export function sendMeetingHand(meetingId: number, levee: boolean) {
   sendRaw({ type: "meeting_hand", meetingId, levee })
+}
+
+/**
+ * Envoie une réaction : un émoji qui passe à l'écran de toute la salle.
+ *
+ * Le serveur la renvoie à l'auteur comme aux autres, n'accepte que sa propre
+ * liste d'émojis, et ignore les rafales.
+ */
+export function sendMeetingReaction(meetingId: number, emoji: string) {
+  sendRaw({ type: "meeting_reaction", meetingId, emoji })
 }
 
 /**
