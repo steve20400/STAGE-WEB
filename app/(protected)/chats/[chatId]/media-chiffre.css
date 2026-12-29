@@ -192,6 +192,19 @@
   object-fit: cover;
   object-position: top;
 }
+/* Un document sensible : la mention en tête, comme sur le mobile. */
+.mc-doc-sensible {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  color: #e53935;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.mc-doc-page img.flou {
+  filter: blur(6px);
+}
 .mc-doc-ligne {
   display: flex;
   align-items: center;

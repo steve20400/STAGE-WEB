@@ -163,6 +163,8 @@ import {
 import { televerser, SEUIL_MORCEAUX, type Reprise } from "../../../../src/services/envoi-morceaux"
 import { ControleTransfert } from "../../../../src/services/controle-envoi"
 import { urlApercu, type ProtectionPdf } from "../../../../src/services/e2ee-media"
+import { copieSignee, sortieInterdite, telechargerFichier } from "../../../../src/services/sortie-document-sensible"
+import { useAuth } from "../../../../src/components/auth-provider"
 import { DialogueProtectionPdf, type ChoixProtectionPdf } from "../../../../src/components/protection-pdf"
 import { SelecteurEmojis } from "../../../../src/components/selecteur-emojis"
 import { BulleSticker } from "../../../../src/components/stickers/bulle-sticker"
@@ -3965,8 +3967,11 @@ function isAlbumCandidate(msg: Message): boolean {
     !msg.vueUnique &&
     // Un média CHIFFRÉ entre dans la grille s'il est une photo ou une vidéo
     // dont on a la clé : ses tuiles le déchiffrent (chapitre 24).
+    // 🔴 Un document SENSIBLE, jamais (29/12/2026) : deux photos sensibles
+    // envoyées à la suite devenaient une grille ordinaire, affichées en clair
+    // et enregistrables sans signature. Chacune garde sa carte.
     (msg.mediaChiffre
-      ? /^(image|video)\//.test(msg.mediaChiffre.mime)
+      ? !msg.mediaChiffre.sensible && /^(image|video)\//.test(msg.mediaChiffre.mime)
       : !msg.medias?.[0]?.chiffre &&
         Boolean(msg.mediaUrl) &&
         (msg.type === "image" || msg.type === "video" || msg.type === "file"))
@@ -4307,7 +4312,10 @@ function MessageBubble({
   // Les messages systeme se composent dans la langue du lecteur ; `language`
   // est aussi la langue CIBLE de la traduction d'un message.
   const { t, language } = useTranslation()
-  const { error: erreurToast } = useToast()
+  const { error: erreurToast, info: infoToast } = useToast()
+  // Mon Alanya ID, écrit dans la copie signée d'un document sensible.
+  const { user: moi } = useAuth()
+  const { chatId: convId } = useParams()
   /** Le menu deroulant s'ouvre vers le haut sauf s'il n'y a pas la place. */
   const [menuAbove, setMenuAbove] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -4592,11 +4600,12 @@ function MessageBubble({
    * pas de signature aux bords, pas d'empreinte, aucune consultation notée au
    * serveur, et la restriction d'impression jamais écrite — tout ce que la
    * visionneuse de `visionneuse-sensible.tsx` est là pour garantir, contourné
-   * par une entrée de menu. Un document sensible ne sort QUE de sa visionneuse,
-   * et seulement si l'expéditeur a laissé l'impression.
+   * par une entrée de menu. Il propose donc la copie SIGNÉE, la même que la
+   * visionneuse et que ce menu sur le mobile, et seulement si l'expéditeur a
+   * laissé l'impression.
    */
   const mediasATelecharger = (albumMsgs ?? [msg]).filter(
-    (m) => !m.isDeleted && !m.vueUnique && !m.mediaChiffre?.sensible && Boolean(m.mediaChiffre || m.mediaUrl)
+    (m) => !m.isDeleted && !m.vueUnique && !(m.mediaChiffre?.sensible && sortieInterdite(m.mediaChiffre)) && Boolean(m.mediaChiffre || m.mediaUrl)
   )
   const enregistrerFichier = (href: string, nom: string) => {
     const lien = document.createElement("a")
@@ -4615,6 +4624,20 @@ function MessageBubble({
       try {
         if (m.mediaChiffre) {
           const d = m.mediaChiffre
+          if (d.sensible) {
+            const alanyaId = moi?.phone ?? ""
+            const copie = await copieSignee({
+              clair: await ouvrirMediaChiffre(d),
+              d,
+              geste: "TELECHARGEMENT",
+              alanyaId,
+              convId,
+              expediteurId: isMe ? alanyaId : undefined,
+            })
+            telechargerFichier(copie.fichier)
+            if (!copie.signee) infoToast(t("sens_titre"), t("sens_copie_non_signee"))
+            continue
+          }
           const url = URL.createObjectURL(await blobEnregistrable(await ouvrirMediaChiffre(d)))
           enregistrerFichier(url, nomDeSauvegarde(d.nom ?? m.fileName, d.mime))
           // Le temps que le navigateur ait copié le fichier.

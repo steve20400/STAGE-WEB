@@ -48,11 +48,23 @@ export async function copieSignee(o: {
   return copie
 }
 
-/** La lecture, notée au serveur (sans code : rien ne sort). */
-export function noterConsultation(d: DescripteurMedia, convId?: string): void {
+/**
+ * L'expéditeur a-t-il interdit l'impression ? Alors aucune copie ne sort.
+ * `protection` absente n'est PAS une interdiction (photo, vidéo, PDF libre).
+ */
+export function sortieInterdite(d: DescripteurMedia): boolean {
+  return d.protection ? !d.protection.imprimer : false
+}
+
+/**
+ * La lecture, notée au serveur. `code` : l'empreinte que l'aperçu d'une photo
+ * affiche en diagonale (29/12/2026) — sans elle, rien ne la rattacherait à
+ * qui regardait. Les autres lectures n'en portent pas : rien ne sort.
+ */
+export function noterConsultation(d: DescripteurMedia, convId?: string, code?: string): void {
   void apiRequest(ROUTE_TRACE, {
     method: "POST",
-    body: { mediaId: d.id, ...(convId ? { convId } : {}), appareil: appareilNavigateur() },
+    body: { mediaId: d.id, ...(convId ? { convId } : {}), appareil: appareilNavigateur(), ...(code ? { codeTrace: code } : {}) },
   }).catch(() => {})
 }
 

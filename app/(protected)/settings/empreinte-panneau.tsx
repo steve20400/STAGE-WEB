@@ -86,7 +86,9 @@ export function EmpreintePanneau() {
         ? t("emp_g_partage")
         : g === "TRANSFERT"
           ? t("emp_g_transfert")
-          : g
+          : g === "CONSULTATION"
+            ? t("emp_g_consultation")
+            : g
 
   const personne = (p: Personne | null) => {
     if (!p) return t("emp_inconnu")

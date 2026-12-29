@@ -117,6 +117,10 @@ export async function chargerFichiersPartages(convId: string): Promise<FichierPa
         if (j.chiffre) {
           const d = m.mediaChiffre ?? descripteurs.get(m.id)
           if (!d) return
+          // 🔴 UN DOCUMENT SENSIBLE N'EST PAS LISTÉ (29/12/2026), comme sur le
+          // mobile : cette page ouvrait et enregistrait l'ORIGINAL, sans
+          // signature ni trace. Il ne s'ouvre que depuis la discussion.
+          if (d.sensible) return
           const nom = d.nom ?? "fichier"
           fichiers.push({
             cle: `${m.id}:${i}`,

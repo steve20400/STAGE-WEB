@@ -216,7 +216,7 @@ export function MediaChiffre({
    */
   if (d.sensible) {
     const typeSensible =
-      typeFichier ?? { color: "#e53935", label: (d.nom?.split(".").pop() ?? "").slice(0, 4).toUpperCase() || "DOC" }
+      typeFichier ?? { color: "#6b7280", label: (d.nom?.split(".").pop() ?? "").slice(0, 4).toUpperCase() || "DOC" }
     const ouvrirSensible = () => {
       if (etat === "chargement") return
       setEtat("chargement")
@@ -236,14 +236,32 @@ export function MediaChiffre({
           onClick={ouvrirSensible}
           aria-label={d.nom ?? t("sens_titre")}
         >
+          {/* La même carte que le mobile (29/12/2026) : la mention, l'aperçu
+              reçu dans l'enveloppe, puis le nom, le poids et les pages. */}
+          <span className="mc-doc-sensible">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            {t("sens_titre")}
+          </span>
+          {apercu && (
+            <span className="mc-doc-page">
+              <img src={apercu} alt="" className={genre === "image" ? "flou" : undefined} />
+            </span>
+          )}
           <span className="mc-doc-ligne">
-            <span className="mc-doc-type" style={{ color: "#e53935", background: "#e539351f" }} aria-hidden="true">
+            <span
+              className="mc-doc-type"
+              style={{ color: typeSensible.color, background: `${typeSensible.color}1f` }}
+              aria-hidden="true"
+            >
               {typeSensible.label}
             </span>
             <span className="mc-doc-texte">
               <span className="mc-doc-nom">{d.nom ?? t("file")}</span>
-              <span className="mc-doc-detail" style={{ color: "#e53935" }}>
-                {t("sens_titre")} — {t("sens_web_ouvrir")}
+              <span className="mc-doc-detail">
+                {[formatBytes(d.taille), d.pages ? `${d.pages} p.` : null].filter(Boolean).join(" · ")}
               </span>
             </span>
             {etat === "chargement" &&

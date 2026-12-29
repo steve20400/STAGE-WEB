@@ -8,10 +8,11 @@ import { useTranslation } from "../../../../src/i18n"
 import { formatAlanyaNumber } from "../../../../src/lib/alanya-number"
 import type { DescripteurMedia } from "../../../../src/services/e2ee-media"
 import { ensurePdfWorker } from "../../../../src/services/pdf-worker"
-import { appareilNavigateur, dateLisible } from "../../../../src/services/signature-document"
+import { appareilNavigateur, codeLisible, dateLisible, nouveauCode } from "../../../../src/services/signature-document"
 import {
   copieSignee,
   noterConsultation,
+  sortieInterdite as estSortieInterdite,
   telechargerFichier,
 } from "../../../../src/services/sortie-document-sensible"
 import "./visionneuse-sensible.css"
@@ -23,6 +24,9 @@ import "./visionneuse-sensible.css"
  * le téléchargement : le navigateur ouvre donc le document, comme le mobile —
  *   - la signature « Consulté par Alanya … · Chrome · Windows · date » court
  *     aux QUATRE BORDS ;
+ *   - sur une PHOTO, l'empreinte de cette lecture barre l'image en DIAGONALE
+ *     (29/12/2026, user) : les bords se rognent, pas elle. Dans l'aperçu
+ *     seulement — la copie téléchargée garde ses quatre bords ;
  *   - la consultation est notée au serveur ;
  *   - Télécharger donne une copie SIGNÉE (bords, métadonnées, empreinte
  *     numérique notée au serveur), jamais le fichier d'origine.
@@ -81,14 +85,8 @@ export function VisionneuseSensible({
   const [pourcent, setPourcent] = useState<number | null>(null)
   const [quand] = useState(() => new Date())
 
-  /**
-   * L'expéditeur a-t-il interdit l'impression ? Alors rien ne sort d'ici.
-   *
-   * ⚠️ `protection` ABSENTE N'EST PAS UNE INTERDICTION : un document sensible
-   * sans protection PDF (une photo, une vidéo, un PDF envoyé sans mot de passe
-   * ni restriction) garde le téléchargement signé d'avant.
-   */
-  const sortieInterdite = d.protection ? !d.protection.imprimer : false
+  /** L'expéditeur a interdit l'impression : rien ne sort d'ici. */
+  const sortieInterdite = estSortieInterdite(d)
 
   const genre =
     d.mime === "application/pdf" || (d.nom ?? "").toLowerCase().endsWith(".pdf")
@@ -105,8 +103,11 @@ export function VisionneuseSensible({
     date: dateLisible(quand),
   })
 
+  /** L'empreinte de CETTE lecture, écrite sur la photo et notée au serveur. */
+  const [code] = useState(nouveauCode)
+
   useEffect(() => {
-    noterConsultation(d, convId)
+    noterConsultation(d, convId, genre === "image" ? code : undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.id])
 
@@ -192,7 +193,7 @@ export function VisionneuseSensible({
       <div className="vs-scene" onContextMenu={bloquer}>
         <div className="vs-contenu">
           {genre === "pdf" && <PagesPdf clair={clair} />}
-          {genre === "image" && <img src={url} alt="" draggable={false} className="vs-image" />}
+          {genre === "image" && <PhotoMarquee url={url} empreinte={codeLisible(code)} />}
           {genre === "video" && (
             <video
               src={url}
@@ -212,6 +213,54 @@ export function VisionneuseSensible({
       </div>
     </div>,
     document.body,
+  )
+}
+
+/**
+ * La photo, son empreinte en diagonale (de bas en haut, blanche cernée de noir
+ * comme les bords d'une copie : lisible sur tout fond, et transparente).
+ *
+ * La diagonale est celle de l'IMAGE affichée, pas de la fenêtre : une capture
+ * rognée à la photo garde les 32 caractères.
+ */
+function PhotoMarquee({ url, empreinte }: { url: string; empreinte: string }) {
+  const image = useRef<HTMLImageElement>(null)
+  const [cadre, setCadre] = useState<{ x: number; y: number; l: number; h: number } | null>(null)
+  useEffect(() => {
+    const el = image.current
+    if (!el) return
+    const mesurer = () =>
+      setCadre(el.offsetWidth > 0 ? { x: el.offsetLeft, y: el.offsetTop, l: el.offsetWidth, h: el.offsetHeight } : null)
+    const suivi = new ResizeObserver(mesurer)
+    suivi.observe(el)
+    // La fenêtre peut déplacer la photo sans changer sa taille.
+    if (el.parentElement) suivi.observe(el.parentElement)
+    return () => suivi.disconnect()
+  }, [])
+  return (
+    <>
+      <img ref={image} src={url} alt="" draggable={false} className="vs-image" />
+      {cadre && (
+        <svg
+          className="vs-diagonale"
+          style={{ left: cadre.x, top: cadre.y, width: cadre.l, height: cadre.h }}
+          viewBox={`0 0 ${cadre.l} ${cadre.h}`}
+          aria-hidden="true"
+        >
+          <text
+            x={cadre.l / 2}
+            y={cadre.h / 2}
+            transform={`rotate(${(-Math.atan2(cadre.h, cadre.l) * 180) / Math.PI} ${cadre.l / 2} ${cadre.h / 2})`}
+            // Les quatre cinquièmes de la diagonale, sans devenir énorme.
+            fontSize={Math.min(34, (0.8 * Math.hypot(cadre.l, cadre.h)) / (empreinte.length * 0.62))}
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            {empreinte}
+          </text>
+        </svg>
+      )}
+    </>
   )
 }
 
