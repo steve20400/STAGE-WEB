@@ -4539,9 +4539,17 @@ function MessageBubble({
    * ⚠️ UN MÉDIA CHIFFRÉ EST DÉCHIFFRÉ ICI, sur l'appareil, puis enregistré sous
    * son nom ; le serveur, lui, n'a que des octets illisibles. Une vue unique
    * n'est jamais proposée : elle ne doit rien laisser derrière elle.
+   *
+   * 🔴 NI UN DOCUMENT SENSIBLE (29/12/2026, trouvé en cherchant pourquoi un PDF
+   * « impression interdite » s'imprimait). Ce menu rendait l'ORIGINAL BRUT :
+   * pas de signature aux bords, pas d'empreinte, aucune consultation notée au
+   * serveur, et la restriction d'impression jamais écrite — tout ce que la
+   * visionneuse de `visionneuse-sensible.tsx` est là pour garantir, contourné
+   * par une entrée de menu. Un document sensible ne sort QUE de sa visionneuse,
+   * et seulement si l'expéditeur a laissé l'impression.
    */
   const mediasATelecharger = (albumMsgs ?? [msg]).filter(
-    (m) => !m.isDeleted && !m.vueUnique && Boolean(m.mediaChiffre || m.mediaUrl)
+    (m) => !m.isDeleted && !m.vueUnique && !m.mediaChiffre?.sensible && Boolean(m.mediaChiffre || m.mediaUrl)
   )
   const enregistrerFichier = (href: string, nom: string) => {
     const lien = document.createElement("a")
@@ -6461,20 +6469,29 @@ export default function ChatRoomPage() {
    * une copie, signée, depuis sa visionneuse.
    */
   const estSensible = (m: Message | null) => Boolean(m?.mediaChiffre?.sensible)
+  /**
+   * Le refus, dit JUSTE : « vous pouvez quand même le télécharger » est faux
+   * quand l'expéditeur a interdit l'impression — plus rien ne sort alors
+   * (29/12/2026).
+   */
+  const refusSensible = (m: Message | null) => {
+    const p = m?.mediaChiffre?.protection
+    error(t("sens_titre"), p && !p.imprimer ? t("sens_pas_sortie") : t("sens_pas_partage"))
+  }
   /** Le message ouvert dans la fenêtre de signalement (18/11/2026). */
   const [aSignaler, setASignaler] = useState<Message | null>(null)
   const demanderSignalement = (m: Message) => setASignaler(m)
 
   const demanderTransfert = (m: Message | null) => {
     if (estSensible(m)) {
-      error(t("sens_titre"), t("sens_pas_partage"))
+      refusSensible(m)
       return
     }
     setForwardMsg(m)
   }
   const demanderPartage = (m: Message | null) => {
     if (estSensible(m)) {
-      error(t("sens_titre"), t("sens_pas_partage"))
+      refusSensible(m)
       return
     }
     setPartageMsg(m)

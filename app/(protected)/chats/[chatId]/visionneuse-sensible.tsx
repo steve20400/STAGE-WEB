@@ -33,6 +33,26 @@ import "./visionneuse-sensible.css"
  *
  * ⚠️ Un navigateur ne sait pas interdire la capture d'écran : la signature aux
  * bords est la réponse — la capture porte le nom de qui l'a faite.
+ *
+ * 🔴 « IMPRESSION INTERDITE » EST MAINTENANT TENU (29/12/2026, signalé par le
+ * user). L'expéditeur décochait l'impression, et le destinataire imprimait
+ * quand même. Deux trous, pas un :
+ *
+ *   1. CETTE VISIONNEUSE N'AVAIT AUCUNE RÈGLE D'IMPRESSION — il n'y en avait
+ *      aucune dans tout le web. `Ctrl+P` imprimait le document depuis ici,
+ *      sans rien contourner du tout.
+ *   2. LA COPIE TÉLÉCHARGÉE PORTE BIEN LA RESTRICTION (`printing: false`,
+ *      AES-256, voir `signature-pdf.ts`) MAIS PERSONNE NE L'APPLIQUE. Les
+ *      indicateurs de permission d'un PDF sont déclaratifs : Adobe Reader les
+ *      respecte, le lecteur intégré de Chrome et celui de Firefox les
+ *      IGNORENT. Le mot de passe, lui, est du vrai chiffrement — c'est
+ *      pourquoi il marchait et pas l'interdiction d'imprimer.
+ *
+ * ⚠️ DONC, IMPRESSION INTERDITE ⇒ LE FICHIER NE SORT PAS. C'est la seule
+ * manière de tenir la promesse : tant que le destinataire tient les octets,
+ * son système les imprime et les recopie sur une clé, quoi qu'écrive le PDF.
+ * Pas de bouton « Télécharger », et l'impression de la page est refusée.
+ * Impression autorisée ⇒ rien ne change : copie signée, restriction écrite.
  */
 export function VisionneuseSensible({
   d,
@@ -61,6 +81,15 @@ export function VisionneuseSensible({
   const [pourcent, setPourcent] = useState<number | null>(null)
   const [quand] = useState(() => new Date())
 
+  /**
+   * L'expéditeur a-t-il interdit l'impression ? Alors rien ne sort d'ici.
+   *
+   * ⚠️ `protection` ABSENTE N'EST PAS UNE INTERDICTION : un document sensible
+   * sans protection PDF (une photo, une vidéo, un PDF envoyé sans mot de passe
+   * ni restriction) garde le téléchargement signé d'avant.
+   */
+  const sortieInterdite = d.protection ? !d.protection.imprimer : false
+
   const genre =
     d.mime === "application/pdf" || (d.nom ?? "").toLowerCase().endsWith(".pdf")
       ? "pdf"
@@ -82,6 +111,27 @@ export function VisionneuseSensible({
   }, [d.id])
 
   useEffect(() => () => URL.revokeObjectURL(url), [url])
+
+  /*
+   * L'IMPRESSION DE LA PAGE, REFUSÉE TANT QUE CETTE VISIONNEUSE EST OUVERTE.
+   *
+   * ⚠️ UN NAVIGATEUR NE SAIT PAS ANNULER UNE IMPRESSION : `beforeprint` ne
+   * s'annule pas, et masquer la fenêtre à ce moment-là arrive trop tard. La
+   * seule prise, c'est la FEUILLE DE STYLE D'IMPRESSION — le document n'est
+   * alors tout simplement pas sur le papier. La phrase imprimée à sa place
+   * vient d'ici pour rester traduite (`attr()` la lit sur le corps).
+   */
+  useEffect(() => {
+    if (!sortieInterdite) return
+    const corps = document.body
+    corps.classList.add("vs-sans-impression")
+    corps.dataset.vsImpression = t("sens_impression_refusee")
+    return () => {
+      corps.classList.remove("vs-sans-impression")
+      delete corps.dataset.vsImpression
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sortieInterdite])
 
   useEffect(() => {
     const surTouche = (e: KeyboardEvent) => {
@@ -127,9 +177,13 @@ export function VisionneuseSensible({
           <span>{d.nom ?? t("sens_titre")}</span>
         </span>
         {/* Pas de « Partager » : un document sensible ne se partage pas (24/10/2026). */}
-        <button type="button" className="vs-bouton" onClick={() => void telecharger()} disabled={occupe}>
-          {pourcent !== null ? `${t("download")} ${pourcent} %` : t("download")}
-        </button>
+        {sortieInterdite ? (
+          <span className="vs-sans-sortie">{t("sens_sans_sortie")}</span>
+        ) : (
+          <button type="button" className="vs-bouton" onClick={() => void telecharger()} disabled={occupe}>
+            {pourcent !== null ? `${t("download")} ${pourcent} %` : t("download")}
+          </button>
+        )}
         <button type="button" className="vs-fermer" onClick={onFermer} aria-label={t("close")}>
           ×
         </button>

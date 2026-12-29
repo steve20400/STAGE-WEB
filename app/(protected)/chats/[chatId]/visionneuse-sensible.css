@@ -160,3 +160,52 @@
 .vs-bord.droite {
   right: 2px;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   IMPRESSION INTERDITE PAR L'EXPÉDITEUR (29/12/2026, signalé par le user).
+
+   À la place du bouton « Télécharger » : la raison, en clair. Le ton du
+   document sensible — rouge Alanya —, mais discret : c'est une mention, pas
+   une alarme. Deux lignes au plus sur un écran étroit, d'où `max-width`.
+   ───────────────────────────────────────────────────────────────────────── */
+.vs-sans-sortie {
+  max-width: 44ch;
+  padding: 5px 10px;
+  border: 1px solid #e5393566;
+  border-radius: 8px;
+  background: #e5393514;
+  color: #ffb4b2;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: right;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   LA PAGE NE S'IMPRIME PAS.
+
+   ⚠️ `display: none` SUR LE SEUL VOILE NE SUFFIRAIT PAS : le document serait
+   masqué, mais la CONVERSATION derrière s'imprimerait à sa place — avec ses
+   aperçus. On masque donc TOUT le corps, et l'on imprime une seule phrase.
+
+   ⚠️ `!important` EST ICI NÉCESSAIRE : les styles de la visionneuse sont posés
+   en ligne par React à plusieurs endroits, et un style en ligne l'emporte sur
+   une règle de feuille — sauf celle-ci.
+
+   La phrase vient de l'attribut `data-vs-impression`, posé par la visionneuse,
+   pour qu'elle reste traduite dans les neuf langues.
+   ───────────────────────────────────────────────────────────────────────── */
+@media print {
+  body.vs-sans-impression > * {
+    display: none !important;
+  }
+
+  body.vs-sans-impression::before {
+    content: attr(data-vs-impression);
+    display: block;
+    padding: 24px;
+    color: #000;
+    font-family: system-ui, sans-serif;
+    font-size: 14pt;
+    text-align: center;
+  }
+}
