@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react"
+﻿import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../../../src/components/auth-provider"
 import { prendreCodeRecuperationInscription, requestRegistrationOtp } from "../../../src/services/auth-api"
@@ -41,28 +41,6 @@ const OTP_LEN = 6
 
 function validEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-}
-
-function passwordStrength(pwd: string) {
-  let score = 0
-  if (pwd.length >= 8) score += 1
-  if (/[A-Z]/.test(pwd)) score += 1
-  if (/[0-9]/.test(pwd)) score += 1
-  if (/[^A-Za-z0-9]/.test(pwd)) score += 1
-  if (pwd.length >= 12) score += 1
-
-  // La cle de traduction, pas le libelle : la force du mot de passe se dit dans
-  // la langue de l'utilisateur comme le reste de l'ecran.
-  const levels = [
-    { cle: "strength_very_weak", color: "var(--danger)" },
-    { cle: "strength_weak", color: "#f97316" },
-    { cle: "strength_medium", color: "#eab308" },
-    { cle: "strength_good", color: "#84cc16" },
-    { cle: "strength_strong", color: "var(--success)" },
-    { cle: "strength_very_strong", color: "var(--accent)" },
-  ] as const
-
-  return { score, ...levels[Math.min(5, score)] }
 }
 
 function StepHeader({
@@ -194,7 +172,6 @@ export default function SignUpPage() {
   const champTelephone = useRef<HTMLInputElement | null>(null)
   const [countdown, setCountdown] = useState(0)
 
-  const strength = useMemo(() => passwordStrength(form.password), [form.password])
   const match = form.password.length > 0 && form.password === form.confirm
 
   useEffect(() => {
@@ -243,7 +220,6 @@ export default function SignUpPage() {
     // Le backend (POST /api/auth/setup) refuse tout mot de passe de moins de
     // 8 caracteres : autant le dire ici plutot qu'apres la saisie du code OTP.
     if (form.password.length < 8) return setError(t("password_min_8"))
-    if (strength.score < 2) return setError(t("auth_password_weak"))
     if (!match) return setError(t("passwords_differ"))
 
     // Parcours sans adresse : pas de code a envoyer ni a attendre, le compte se
@@ -281,7 +257,6 @@ export default function SignUpPage() {
   const submitSansEmail = async () => {
     setError("")
     if (form.password.length < 8) return setError(t("password_min_8"))
-    if (strength.score < 2) return setError(t("auth_password_weak"))
     if (!match) return setError(t("passwords_differ"))
 
     setLoading(true)
@@ -621,24 +596,9 @@ export default function SignUpPage() {
                 </div>
               </div>
 
-              {form.password && (
-                <div className="strength-wrap">
-                  <div className="strength-bar-track">
-                    <div
-                      className="strength-bar-fill"
-                      style={{
-                        width: `${(strength.score / 5) * 100}%`,
-                        background: strength.color,
-                      }}
-                    />
-                  </div>
-                  <div className="strength-meta">
-                    <span className="strength-label" style={{ color: strength.color }}>
-                      {t(strength.cle)}
-                    </span>
-                  </div>
-                </div>
-              )}
+              {/* La MÊME règle que sur le téléphone (29/12/2026) : 8 caractères,
+                  et rien sur la « force » du mot de passe. */}
+              <p className="pwd-regle">{t("password_min_8")}</p>
 
               <div className="field">
                 <input
@@ -672,7 +632,7 @@ export default function SignUpPage() {
                 <button
                   type="submit"
                   className="btn-submit"
-                  disabled={loading || strength.score < 2 || !match}
+                  disabled={loading || !match}
                 >
                   {loading ? t("auth_creating") : t("auth_create_account_cta")}
                 </button>

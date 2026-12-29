@@ -517,43 +517,12 @@
   padding-right: 60px !important;
 }
 
-/* --- Indicateur de force du mot de passe --- */
+/* --- Rappel de la règle du mot de passe --- */
 
-.si-root .strength-wrap {
+.si-root .pwd-regle {
   margin: -6px 0 16px;
-}
-
-.si-root .strength-bar-track {
-  height: 3px;
-  background: var(--bg-border);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  margin-bottom: 6px;
-}
-
-.si-root .strength-bar-fill {
-  height: 100%;
-  border-radius: var(--radius-full);
-  transition:
-    width 0.35s ease,
-    background-color 0.35s ease;
-}
-
-.si-root .strength-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.si-root .strength-label {
-  font-size: 0.6875rem;
-  font-weight: 500;
-}
-.si-root .strength-tips {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   color: var(--text-dim);
-  line-height: 1.6;
-  text-align: right;
 }
 
 /* --- Bouton principal --- */
