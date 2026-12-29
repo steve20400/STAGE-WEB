@@ -76,12 +76,13 @@ export async function telechargerAvecReprise(
       abandon.abort()
     })
     const reprise = recu > 0
+    const avant = recu
     try {
       const entetes: Record<string, string> = { ...(o.entetes ?? {}) }
       if (reprise) entetes.Range = `bytes=${recu}-`
       const r = await fetch(adresse, { headers: entetes, signal: abandon.signal })
       if (!r.ok) {
-        if (r.status === 403 || r.status === 404 || r.status === 410) {
+        if ([401, 403, 404, 410].includes(r.status)) {
           throw new RefusTelechargement(r.status)
         }
         throw new Error(`téléchargement : ${r.status}`)
@@ -102,6 +103,15 @@ export async function telechargerAvecReprise(
       return assembler(morceaux, recu)
     } catch (err) {
       retirer?.()
+      /*
+       * 🐛 COMPTER CE QUI EST VRAIMENT ARRIVÉ (29/12/2026). Une lecture coupée
+       * lève : son compte n'était jamais rendu, et `recu` restait à zéro alors
+       * que les morceaux étaient gardés. Une coupure passait donc pour « rien
+       * reçu » (abandon immédiat), et une pause recommençait le fichier derrière
+       * les anciens morceaux. Ni la reprise ni la pause ne marchaient.
+       */
+      recu = morceaux.reduce((n, m) => n + m.length, 0)
+      const avance = recu > avant
       // Une pause n'use aucun réessai : on attend, on n'échoue pas.
       if (coupeParPause) continue
       if (err instanceof RefusTelechargement) throw err
@@ -113,10 +123,13 @@ export async function telechargerAvecReprise(
        * bande passante déjà dépensée — mais le fichier arrive, au lieu de ne
        * jamais arriver.
        */
-      if (reprise) {
+      if (reprise && !avance) {
         morceaux = []
         recu = 0
       }
+      // La coupure est arrivée après des octets nouveaux : on avance, les
+      // réessais repartent de zéro.
+      if (avance) essai = 0
       if (rienRecu && !o.insisterAZero) throw err
       if (essai >= REESSAIS) throw err
       await new Promise((attendre) => setTimeout(attendre, 1000 * 2 ** essai))

@@ -61,8 +61,8 @@ let mediaProxyAvailable: boolean | null = null
  * REDIRIGE vers Backblaze — une autre origine, que le navigateur refuse de lire
  * sans en-têtes CORS. Les aperçus de documents échouaient (02/10/2026).
  *
- * ⚠️ `?flux=1` EST BORNÉ À 8 MO côté serveur (`api/media/[id]/route.ts`) : au-delà,
- * il redirige quand même. Ces fichiers-là restent à ouvrir en téléchargement.
+ * Quelle que soit la taille : la borne de 8 Mo du serveur est levée depuis le
+ * 29/12/2026, le fichier y passe en flux.
  */
 function mediaProxyUrl(url: string): string | null {
   try {
@@ -92,10 +92,8 @@ function isSpaFallback(response: Response): boolean {
  * Elle reste same-origin de bout en bout : le backend lit l'objet et renvoie les
  * octets, au lieu de renvoyer une adresse chez un autre domaine.
  *
- * ⚠️ ELLE COÛTE LA BANDE PASSANTE DU SERVEUR, et le backend la plafonne à 8 Mio
- * pour qu'un client ne puisse pas lui faire relayer des vidéos en ajoutant un
- * paramètre. Au-delà, il redirige quand même — d'où l'intérêt de poser une règle
- * CORS sur `alanyawork`, qui rend la voie directe utilisable pour tout.
+ * ⚠️ ELLE COÛTE LA BANDE PASSANTE DU SERVEUR. Plus de plafond de taille depuis le
+ * 29/12/2026 : au-delà de 8 Mo elle redirigeait, et l'aperçu échouait toujours.
  */
 function parLeServeur(url: string, headers: HeadersInit | undefined): Promise<Response> {
   const sep = url.includes("?") ? "&" : "?"
@@ -193,10 +191,8 @@ export async function loadPreviewBlob(url: string): Promise<Blob> {
       }
     } catch {
       /*
-       * ⚠️ PAS DE `mediaProxyAvailable = false` ICI : un fichier de plus de 8 Mo
-       * est redirigé vers Backblaze même avec `flux=1`, et sa lecture échoue. Ce
-       * n'est pas la voie qui manque — la désactiver priverait tous les fichiers
-       * suivants d'une voie qui marche.
+       * ⚠️ PAS DE `mediaProxyAvailable = false` ICI : une coupure n'est pas une
+       * voie qui manque — la désactiver en priverait tous les fichiers suivants.
        */
     }
   }
@@ -222,10 +218,7 @@ export async function loadPreviewBlob(url: string): Promise<Blob> {
        *
        * 🔴 `?flux=1` DEMANDE AU BACKEND DE SERVIR LES OCTETS LUI-MÊME au lieu de
        * rediriger. Même origine, aucun CORS en jeu : ça marche même sans règle
-       * sur le bucket. Régler CORS sur `alanyawork` reste préférable — le fichier
-       * ne transite alors plus par le serveur, et le plafond de 8 Mio du repli ne
-       * s'applique plus — mais l'aperçu ne DÉPEND plus d'une case cochée dans une
-       * console.
+       * sur le bucket. L'aperçu ne DÉPEND plus d'une case cochée dans une console.
        */
       response = await parLeServeur(url, headers).catch(() => {
         // Le repli a échoué aussi : là c'est vraiment le réseau, et le message

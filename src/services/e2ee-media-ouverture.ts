@@ -1,5 +1,6 @@
 import { initIndexedDB } from "../indexedDB/schema"
 import { loadSessionToken } from "../data/session-auth"
+import { ApiError, apiRequest } from "../lib/api-client"
 import { resolveMediaUrl } from "./media-service"
 import { dechiffrerFichier, type DescripteurMedia } from "./e2ee-media"
 import { ControleTransfert } from "./controle-envoi"
@@ -97,9 +98,15 @@ async function ouvrir(d: DescripteurMedia, suivi: Suivi): Promise<Blob> {
   try {
     const db = await initIndexedDB()
     const garde = (await db.get(MAGASIN, cleCache(d.id))) as { blob?: Blob } | undefined
-    if (garde?.blob) return garde.blob
+    if (garde?.blob) {
+      // Un gros fichier rangé n'est qu'une poignée vers le disque, et elle peut
+      // être morte (29/12/2026) : on la lit avant de la rendre. Morte, elle
+      // lève, et le fichier est simplement retéléchargé.
+      await garde.blob.slice(0, 1).arrayBuffer()
+      if (garde.blob.size === d.taille) return garde.blob
+    }
   } catch {
-    /* cache indisponible : on télécharge */
+    /* cache indisponible ou illisible : on télécharge */
   }
 
   const chiffre = await telechargerChiffre(d.id, suivi)
@@ -129,31 +136,24 @@ export async function garderClair(id: string, blob: Blob): Promise<void> {
 }
 
 /**
- * Télécharge le fichier CHIFFRÉ.
+ * Télécharge le fichier CHIFFRÉ : en flux, avec reprise et pause.
  *
- * Décision du user (03/10/2026) : EN DIRECT depuis Backblaze. Le serveur
- * redirige vers une adresse signée ; le navigateur suit, et le fichier ne
- * transite pas par nous. Il faut pour cela que Backblaze autorise notre
- * origine (règle CORS du bucket) et que la politique de sécurité du site
- * autorise sa lecture (`connect-src`, `vite.config.ts`).
+ * Deux voies, dans cet ordre :
  *
- * ⚠️ REPLI PAR LE SERVEUR (`?flux=1`) si le direct échoue — CORS pas encore
- * posé, réseau d'entreprise qui bloque Backblaze. Le fichier étant chiffré, le
- * faire passer par nous ne révèle rien : c'est un coût de bande passante, pas
- * une fuite.
+ *   1. EN DIRECT depuis le stockage (décision du user, 03/10/2026) : le fichier
+ *      ne transite pas par nous. Le stockage doit autoriser l'adresse du site.
+ *   2. PAR LE SERVEUR (`?flux=1`) quand le direct est refusé. Le fichier est
+ *      chiffré : le faire passer par nous ne révèle rien.
  *
- * 🔴 EN FLUX, AVEC REPRISE ET PAUSE DEPUIS LE 25/11/2026. C'était un
- * `fetch().arrayBuffer()` : aucun avancement affiché, aucune reprise, et une
- * coupure à 95 % renvoyait au premier octet. Avec un plafond à 500 Mo, c'était
- * la moitié d'un forfait perdue pour rien.
- *
- * ⚠️ LA REPRISE PAR PLAGE DEMANDE L'ACCORD DU STOCKAGE. L'en-tête `Range` sur
- * une autre origine exige une requête préalable ; si le seau ne l'autorise pas,
- * `telechargerAvecReprise` repart de zéro — jamais moins bien qu'avant, mais
- * pas mieux non plus. C'est un réglage à poser sur le seau, pas dans ce code.
+ * 🔴 L'ADRESSE EST DEMANDÉE, PLUS SUIVIE (29/12/2026, user : « on reçoit très
+ * souvent « téléchargement impossible » »). On appelait `/api/media/:id`, qui
+ * redirige. Depuis que l'API a sa propre adresse (05/12/2026), le navigateur
+ * suit cette redirection avec `Origin: null` : le stockage refusait donc
+ * TOUJOURS, et le serveur, lui, renvoyait la même redirection au-delà de 8 Mo.
+ * Résultat : aucun fichier de plus de 8 Mo n'arrivait. `?adresse=1` rend
+ * l'adresse dans la réponse ; la page y va elle-même, avec sa vraie origine.
  */
 async function telechargerChiffre(id: string, suivi: Suivi): Promise<Uint8Array> {
-  const adresse = resolveMediaUrl(`/api/media/${id}`)
   const avance = (recu: number, total: number) => {
     /*
      * ⚠️ PAS DE TAILLE ANNONCÉE, PAS DE POURCENTAGE. Afficher « 0 % » pendant
@@ -164,20 +164,23 @@ async function telechargerChiffre(id: string, suivi: Suivi): Promise<Uint8Array>
     prevenir(suivi, Math.min(1, recu / total), suivi.controle.enPause)
   }
   try {
-    return await telechargerAvecReprise(adresse, {
-      onProgression: avance,
-      controle: suivi.controle,
-    })
+    // Par `apiRequest` : une session expirée est renouvelée avant la suite.
+    const { adresse } = await apiRequest<{ adresse?: string | null }>(`/api/media/${id}?adresse=1`)
+    if (adresse) {
+      return await telechargerAvecReprise(adresse, { onProgression: avance, controle: suivi.controle })
+    }
   } catch (e) {
-    if (e instanceof RefusTelechargement) throw new MediaIndisponible(e.statut)
-    /* direct refusé (CORS, réseau) : repli par le serveur */
+    if (e instanceof ApiError && [403, 404, 410].includes(e.status)) throw new MediaIndisponible(e.status)
+    /* direct refusé (origine, réseau d'entreprise) : par le serveur */
   }
   const token = loadSessionToken()
   try {
-    return await telechargerAvecReprise(`${adresse}&flux=1`, {
+    return await telechargerAvecReprise(resolveMediaUrl(`/api/media/${id}?flux=1`), {
       entetes: token ? { Authorization: `Bearer ${token}` } : undefined,
       onProgression: avance,
       controle: suivi.controle,
+      // Dernière voie : une coupure au tout début se réessaie aussi.
+      insisterAZero: true,
     })
   } catch (e) {
     throw e instanceof RefusTelechargement ? new MediaIndisponible(e.statut) : e
