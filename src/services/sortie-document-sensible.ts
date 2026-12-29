@@ -57,7 +57,7 @@ export function sortieInterdite(d: DescripteurMedia): boolean {
 }
 
 /**
- * La lecture, notée au serveur. `code` : l'empreinte que l'aperçu d'une photo
+ * La lecture, notée au serveur. `code` : l'empreinte que l'aperçu d'un PDF
  * affiche en diagonale (29/12/2026) — sans elle, rien ne la rattacherait à
  * qui regardait. Les autres lectures n'en portent pas : rien ne sort.
  */

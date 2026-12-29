@@ -24,7 +24,7 @@ import "./visionneuse-sensible.css"
  * le téléchargement : le navigateur ouvre donc le document, comme le mobile —
  *   - la signature « Consulté par Alanya … · Chrome · Windows · date » court
  *     aux QUATRE BORDS ;
- *   - sur une PHOTO, l'empreinte de cette lecture barre l'image en DIAGONALE
+ *   - sur un PDF, l'empreinte de cette lecture barre le document en DIAGONALE
  *     (29/12/2026, user) : les bords se rognent, pas elle. Dans l'aperçu
  *     seulement — la copie téléchargée garde ses quatre bords ;
  *   - la consultation est notée au serveur ;
@@ -47,10 +47,9 @@ import "./visionneuse-sensible.css"
  *      sans rien contourner du tout.
  *   2. LA COPIE TÉLÉCHARGÉE PORTE BIEN LA RESTRICTION (`printing: false`,
  *      AES-256, voir `signature-pdf.ts`) MAIS PERSONNE NE L'APPLIQUE. Les
- *      indicateurs de permission d'un PDF sont déclaratifs : Adobe Reader les
- *      respecte, le lecteur intégré de Chrome et celui de Firefox les
- *      IGNORENT. Le mot de passe, lui, est du vrai chiffrement — c'est
- *      pourquoi il marchait et pas l'interdiction d'imprimer.
+ *      indicateurs de permission d'un PDF sont déclaratifs : chaque lecteur
+ *      choisit de les respecter (Chrome le fait, essayé le 29/12/2026) ou non.
+ *      Le mot de passe, lui, est du vrai chiffrement.
  *
  * ⚠️ DONC, IMPRESSION INTERDITE ⇒ LE FICHIER NE SORT PAS. C'est la seule
  * manière de tenir la promesse : tant que le destinataire tient les octets,
@@ -105,11 +104,11 @@ export function VisionneuseSensible({
     date: dateLisible(quand),
   })
 
-  /** L'empreinte de CETTE lecture, écrite sur la photo et notée au serveur. */
+  /** L'empreinte de CETTE lecture, écrite sur le PDF affiché et notée au serveur. */
   const [code] = useState(nouveauCode)
 
   useEffect(() => {
-    noterConsultation(d, convId, genre === "image" ? code : undefined)
+    noterConsultation(d, convId, genre === "pdf" ? code : undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.id])
 
@@ -194,8 +193,8 @@ export function VisionneuseSensible({
 
       <div className="vs-scene" onContextMenu={bloquer}>
         <div className="vs-contenu">
-          {genre === "pdf" && <PagesPdf clair={clair} />}
-          {genre === "image" && <PhotoMarquee url={url} empreinte={codeLisible(code)} />}
+          {genre === "pdf" && <PagesPdf clair={clair} empreinte={codeLisible(code)} />}
+          {genre === "image" && <img src={url} alt="" draggable={false} className="vs-image" />}
           {genre === "video" && (
             <video
               src={url}
@@ -219,55 +218,52 @@ export function VisionneuseSensible({
 }
 
 /**
- * La photo, son empreinte en diagonale (de bas en haut, blanche cernée de noir
- * comme les bords d'une copie : lisible sur tout fond, et transparente).
+ * L'empreinte en diagonale (de bas en haut), par-dessus les pages d'un PDF.
  *
- * La diagonale est celle de l'IMAGE affichée, pas de la fenêtre : une capture
- * rognée à la photo garde les 32 caractères.
+ * ⚠️ ELLE NE DÉFILE PAS AVEC LES PAGES : une page dépasse souvent la fenêtre, et
+ * une capture n'en aurait qu'un morceau — or un code coupé ne se recherche pas.
+ * Elle tient donc toujours ENTIÈRE dans la partie visible du document.
  */
-function PhotoMarquee({ url, empreinte }: { url: string; empreinte: string }) {
-  const image = useRef<HTMLImageElement>(null)
-  const [cadre, setCadre] = useState<{ x: number; y: number; l: number; h: number } | null>(null)
+function Diagonale({ pages, empreinte }: { pages: React.RefObject<HTMLDivElement | null>; empreinte: string }) {
+  const [cadre, setCadre] = useState<{ l: number; h: number } | null>(null)
   useEffect(() => {
-    const el = image.current
-    if (!el) return
-    const mesurer = () =>
-      setCadre(el.offsetWidth > 0 ? { x: el.offsetLeft, y: el.offsetTop, l: el.offsetWidth, h: el.offsetHeight } : null)
+    const hote = pages.current
+    const vue = hote?.parentElement
+    if (!hote || !vue) return
+    const mesurer = () => {
+      const l = hote.querySelector("canvas")?.offsetWidth ?? 0
+      const s = getComputedStyle(vue)
+      const h = Math.min(hote.offsetHeight, vue.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom))
+      setCadre(l > 0 && h > 0 ? { l, h } : null)
+    }
     const suivi = new ResizeObserver(mesurer)
-    suivi.observe(el)
-    // La fenêtre peut déplacer la photo sans changer sa taille.
-    if (el.parentElement) suivi.observe(el.parentElement)
+    suivi.observe(hote)
+    suivi.observe(vue)
     return () => suivi.disconnect()
-  }, [])
+  }, [pages])
+  if (!cadre) return null
+  const { l, h } = cadre
   return (
-    <>
-      <img ref={image} src={url} alt="" draggable={false} className="vs-image" />
-      {cadre && (
-        <svg
-          className="vs-diagonale"
-          style={{ left: cadre.x, top: cadre.y, width: cadre.l, height: cadre.h }}
-          viewBox={`0 0 ${cadre.l} ${cadre.h}`}
-          aria-hidden="true"
+    <div className="vs-diagonale" style={{ width: l }} aria-hidden="true">
+      <svg width={l} height={h} viewBox={`0 0 ${l} ${h}`}>
+        <text
+          x={l / 2}
+          y={h / 2}
+          transform={`rotate(${(-Math.atan2(h, l) * 180) / Math.PI} ${l / 2} ${h / 2})`}
+          // Les quatre cinquièmes de la diagonale, sans devenir énorme.
+          fontSize={Math.min(34, (0.8 * Math.hypot(l, h)) / (empreinte.length * 0.62))}
+          textAnchor="middle"
+          dominantBaseline="central"
         >
-          <text
-            x={cadre.l / 2}
-            y={cadre.h / 2}
-            transform={`rotate(${(-Math.atan2(cadre.h, cadre.l) * 180) / Math.PI} ${cadre.l / 2} ${cadre.h / 2})`}
-            // Les quatre cinquièmes de la diagonale, sans devenir énorme.
-            fontSize={Math.min(34, (0.8 * Math.hypot(cadre.l, cadre.h)) / (empreinte.length * 0.62))}
-            textAnchor="middle"
-            dominantBaseline="central"
-          >
-            {empreinte}
-          </text>
-        </svg>
-      )}
-    </>
+          {empreinte}
+        </text>
+      </svg>
+    </div>
   )
 }
 
 /** Toutes les pages, dessinées par PDF.js à la largeur de la fenêtre. */
-function PagesPdf({ clair }: { clair: Blob }) {
+function PagesPdf({ clair, empreinte }: { clair: Blob; empreinte: string }) {
   const { t } = useTranslation()
   const hote = useRef<HTMLDivElement>(null)
   const [etat, setEtat] = useState<"chargement" | "pret" | "echec">("chargement")
@@ -320,6 +316,7 @@ function PagesPdf({ clair }: { clair: Blob }) {
     <>
       {etat === "chargement" && <p className="vs-message">{t("loading_pdf")}</p>}
       {etat === "echec" && <p className="vs-message">{t("sens_format")}</p>}
+      <Diagonale pages={hote} empreinte={empreinte} />
       <div ref={hote} className="vs-pages" />
     </>
   )

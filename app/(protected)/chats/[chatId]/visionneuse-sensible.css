@@ -107,19 +107,28 @@
   object-fit: contain;
 }
 
-/* L'empreinte sur la diagonale de la photo (29/12/2026). */
+/* L'empreinte en diagonale sur un PDF (29/12/2026). Sans hauteur et collée en
+   haut de la partie visible : les pages défilent dessous. */
 .vs-diagonale {
-  position: absolute;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
+  height: 0;
   pointer-events: none;
-  overflow: hidden;
+}
+
+.vs-diagonale svg {
+  display: block;
 }
 
 .vs-diagonale text {
   font-family: ui-monospace, Consolas, Menlo, monospace;
   font-weight: 700;
-  fill: rgba(255, 255, 255, 0.62);
-  stroke: rgba(0, 0, 0, 0.55);
-  stroke-width: 0.14em;
+  /* Assez pâle pour lire le texte dessous, assez nette pour relire le code. */
+  fill: rgba(229, 57, 53, 0.34);
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-width: 0.08em;
   stroke-linejoin: round;
   paint-order: stroke;
 }
