@@ -235,30 +235,6 @@ function getInitialProfile(sessionUser: SessionUser | null): Profile {
   }
 }
 
-/**
- * Force du mot de passe. Le libelle est rendu sous forme de CLE : il est
- * traduit au moment de l'affichage, sinon il resterait fige dans la langue
- * active au moment du calcul.
- */
-function analyzePassword(pwd: string): { score: number; labelKey: Cle | null; color: string } {
-  if (!pwd) return { score: 0, labelKey: null, color: "var(--border-subtle)" }
-  let score = 0
-  if (pwd.length >= 8) score++
-  if (pwd.length >= 14) score++
-  if (/[A-Z]/.test(pwd)) score++
-  if (/[0-9]/.test(pwd)) score++
-  if (/[^A-Za-z0-9]/.test(pwd)) score++
-  const levels: { labelKey: Cle; color: string }[] = [
-    { labelKey: "strength_very_weak", color: "var(--danger)" },
-    { labelKey: "strength_weak", color: "#f97316" },
-    { labelKey: "strength_medium", color: "#eab308" },
-    { labelKey: "strength_good", color: "#84cc16" },
-    { labelKey: "strength_strong", color: "var(--success)" },
-    { labelKey: "strength_very_strong", color: "var(--accent)" },
-  ]
-  return { score, ...levels[Math.min(5, score)] }
-}
-
 /*
  * Nom des sonneries fournies, et nom des sorties audio, sous forme de CLES.
  *
@@ -2375,7 +2351,6 @@ export default function SettingsPage() {
 
   const fileRef = useRef<HTMLInputElement>(null)
   const isDirty = JSON.stringify(profile) !== JSON.stringify(draft)
-  const pwdStrength = analyzePassword(security.newPwd)
 
   const setD = (k: keyof Profile) => (v: string) => setDraft((prev) => ({ ...prev, [k]: v }))
 
@@ -3263,10 +3238,6 @@ export default function SettingsPage() {
         .btn-save:hover:not(:disabled) { opacity: .88; }
         .btn-save:disabled { opacity: .5; cursor: not-allowed; }
 
-        /* strength meter */
-        .strength-bar { height: 3px; background: var(--border-subtle); border-radius: 99px; overflow: hidden; margin-bottom: 5px; }
-        .strength-fill { height: 100%; border-radius: 99px; transition: width .35s, background .35s; }
-
         /* Traduction : notes, etat des couples de langues, consentement. */
         .trad-note {
           font-size: 0.7188rem; color: var(--text-faint); line-height: 1.55; margin-top: 12px;
@@ -3837,27 +3808,8 @@ export default function SettingsPage() {
                   value={security.newPwd}
                   onChange={(v) => setSecurity((p) => ({ ...p, newPwd: v }))}
                   type="password"
-                  placeholder={t("strong_password")}
+                  placeholder={t("password_min_8")}
                 />
-
-                {security.newPwd && (
-                  <div style={{ marginTop: -10, marginBottom: 16 }}>
-                    <div className="strength-bar">
-                      <div
-                        className="strength-fill"
-                        style={{
-                          width: `${(pwdStrength.score / 5) * 100}%`,
-                          background: pwdStrength.color,
-                        }}
-                      />
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.6875rem" }}>
-                      <span style={{ color: pwdStrength.color, fontWeight: 500 }}>
-                        {pwdStrength.labelKey ? t(pwdStrength.labelKey) : ""}
-                      </span>
-                    </div>
-                  </div>
-                )}
 
                 <Field
                   label={t("confirm_new_password")}
