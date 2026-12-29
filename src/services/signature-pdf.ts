@@ -19,8 +19,12 @@ import { CLE } from "./signature-document"
  *
  * - avec mot de passe : plus de texte aux quatre bords, seulement l'empreinte
  *   numérique EN HAUT À DROITE de chaque page ([coin]) ;
- * - sans mot de passe (impression interdite) : les quatre bords, puis la
- *   restriction.
+ * - sans mot de passe (impression interdite) : plus rien ne sort depuis le
+ *   29/12/2026 (`sortieInterdite`) ; les quatre bords et la restriction restent
+ *   écrits si l'on arrive malgré tout jusqu'ici.
+ *
+ * 🔴 L'IMPRESSION N'EST JAMAIS LIBRE dans une copie protégée (29/12/2026, user) :
+ * même autorisée, elle demande d'ouvrir le PDF avec le mot de passe PROPRIÉTAIRE.
  *
  * Les noms des champs (« Empreinte#20numerique ») restent lisibles dans les
  * octets : un PDF ne chiffre que ses chaînes, jamais ses noms.
@@ -40,7 +44,9 @@ export async function signerPdf(
     ? ((await import("@cantoo/pdf-lib")) as unknown as typeof import("pdf-lib"))
     : await import("pdf-lib")
   // `updateMetadata: false` : pdf-lib n'écrit pas son propre nom par-dessus.
-  const doc = await PDFDocument.load(octets, { updateMetadata: false })
+  // Mot de passe VIDE pour une copie protégée : un original verrouillé contre la
+  // seule modification s'ouvre ainsi, et repart sous la protection choisie.
+  const doc = await PDFDocument.load(octets, { updateMetadata: false, ...(protection ? { password: "" } : {}) })
   const police = await doc.embedFont(StandardFonts.HelveticaBold)
   // Helvetica ne connaît que le jeu Windows-1252 : un caractère hors jeu
   // devient « ? » plutôt que de faire échouer toute la signature.
@@ -118,7 +124,7 @@ export async function signerPdf(
       userPassword: protection.ouverture ?? "",
       ownerPassword: protection.proprietaire,
       permissions: {
-        printing: protection.imprimer ? "highResolution" : false,
+        printing: false,
         modifying: false,
         copying: false,
         annotating: false,

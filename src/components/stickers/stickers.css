@@ -421,6 +421,10 @@
   padding: 0 16px 16px;
   overflow-y: auto;
 }
+.ppdf .stk-description {
+  margin: 0;
+  padding: 0;
+}
 .ppdf-bascule {
   display: flex;
   align-items: flex-start;

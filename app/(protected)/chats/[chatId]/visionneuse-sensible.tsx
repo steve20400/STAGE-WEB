@@ -56,7 +56,9 @@ import "./visionneuse-sensible.css"
  * manière de tenir la promesse : tant que le destinataire tient les octets,
  * son système les imprime et les recopie sur une clé, quoi qu'écrive le PDF.
  * Pas de bouton « Télécharger », et l'impression de la page est refusée.
- * Impression autorisée ⇒ rien ne change : copie signée, restriction écrite.
+ * Impression autorisée ⇒ la copie signée se télécharge, et l'imprimer demande le
+ * mot de passe propriétaire (user, 29/12/2026). La page, elle, ne s'imprime pas
+ * non plus : `Ctrl+P` n'a personne à qui demander ce mot de passe.
  */
 export function VisionneuseSensible({
   d,
@@ -123,10 +125,10 @@ export function VisionneuseSensible({
    * vient d'ici pour rester traduite (`attr()` la lit sur le corps).
    */
   useEffect(() => {
-    if (!sortieInterdite) return
+    if (!d.protection) return
     const corps = document.body
     corps.classList.add("vs-sans-impression")
-    corps.dataset.vsImpression = t("sens_impression_refusee")
+    corps.dataset.vsImpression = t(sortieInterdite ? "sens_impression_refusee" : "sens_impression_mdp")
     return () => {
       corps.classList.remove("vs-sans-impression")
       delete corps.dataset.vsImpression

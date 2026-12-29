@@ -9,17 +9,27 @@ import { FenetreSticker } from "./stickers/fenetre-sticker"
  * LE PDF SENSIBLE PROTÉGÉ, CÔTÉ WEB (26/10/2026) — jumeau de
  * `dialogue_protection_pdf.dart` et `infos_protection_pdf.dart` du mobile.
  *
- * {@link DialogueProtectionPdf} : à l'envoi, l'expéditeur règle une fois
- * l'impression et, s'il veut, deux mots de passe (4 caractères au moins,
- * identiques permis — choix du user). {@link InfosProtectionPdf} : sous le
- * message, les mots de passe en clair chez l'expéditeur, celui d'ouverture en
- * VUE UNIQUE chez le destinataire, et « Impression interdite ».
+ * 🔴 LA RÈGLE DU 29/12/2026 (user), la même sur le mobile :
+ *
+ * - impression AUTORISÉE : la copie se télécharge, et l'imprimer demande
+ *   TOUJOURS le mot de passe propriétaire ;
+ * - impression INTERDITE : rien ne se télécharge.
+ *
+ * ⚠️ LES DEUX MOTS DE PASSE SONT ALORS OBLIGATOIRES. Un lecteur
+ * PDF ne demande jamais rien au moment d'imprimer : il refuse, ou il imprime si
+ * le fichier a été OUVERT avec le mot de passe propriétaire (vérifié dans
+ * Chrome). Sans mot de passe d'ouverture, il n'y a donc aucun endroit où saisir
+ * l'autre. Ils peuvent être identiques (choix du user, confirmé le 29/12/2026) :
+ * ouvrir la copie suffit alors pour l'imprimer.
+ *
+ * {@link InfosProtectionPdf} : sous le message, les mots de passe en clair chez
+ * l'expéditeur, celui d'ouverture en VUE UNIQUE chez le destinataire.
  */
 
 const LONGUEUR_MIN = 4
 
-/** Rendu par le dialogue : `protection` nulle = aucune (la copie sort comme avant). */
-export type ChoixProtectionPdf = { protection: ProtectionPdf | null }
+/** Rendu par le dialogue. */
+export type ChoixProtectionPdf = { protection: ProtectionPdf }
 
 export function DialogueProtectionPdf({
   nombre,
@@ -32,7 +42,6 @@ export function DialogueProtectionPdf({
 }) {
   const { t } = useTranslation()
   const [imprimer, setImprimer] = useState(true)
-  const [motDePasse, setMotDePasse] = useState(false)
   const [ouverture, setOuverture] = useState("")
   const [proprietaire, setProprietaire] = useState("")
   const [verifie, setVerifie] = useState(false)
@@ -40,13 +49,13 @@ export function DialogueProtectionPdf({
   const erreur = (v: string) => (verifie && tropCourt(v) ? t("pdfp_trop_court", { n: LONGUEUR_MIN }) : null)
 
   const valider = () => {
-    if (!motDePasse) {
-      onValider({ protection: imprimer ? null : { imprimer: false, proprietaire: proprietaireAuHasard() } })
+    if (!imprimer) {
+      onValider({ protection: { imprimer: false, proprietaire: proprietaireAuHasard() } })
       return
     }
     setVerifie(true)
     if (tropCourt(ouverture) || tropCourt(proprietaire)) return
-    onValider({ protection: { imprimer, ouverture, proprietaire } })
+    onValider({ protection: { imprimer: true, ouverture, proprietaire } })
   }
 
   const champ = (libelle: string, aide: string, valeur: string, changer: (v: string) => void, nomChamp: string) => (
@@ -63,16 +72,12 @@ export function DialogueProtectionPdf({
         <p className="stk-description">{t(nombre > 1 ? "pdfp_intro_plusieurs" : "pdfp_intro", { n: nombre })}</p>
         <label className="ppdf-bascule">
           <input type="checkbox" checked={imprimer} onChange={(e) => setImprimer(e.target.checked)} data-champ="imprimer" />
-          <span>{t("pdfp_imprimer")}</span>
-        </label>
-        <label className="ppdf-bascule">
-          <input type="checkbox" checked={motDePasse} onChange={(e) => setMotDePasse(e.target.checked)} data-champ="mot-de-passe" />
           <span>
-            {t("pdfp_mot_de_passe")}
-            <small>{t("pdfp_mot_de_passe_aide")}</small>
+            {t("pdfp_imprimer")}
+            <small>{t(imprimer ? "pdfp_imprimer_oui" : "pdfp_imprimer_non")}</small>
           </span>
         </label>
-        {motDePasse && (
+        {imprimer && (
           <>
             {champ(t("pdfp_ouverture"), t("pdfp_ouverture_aide"), ouverture, setOuverture, "ouverture")}
             {champ(t("pdfp_proprietaire"), t("pdfp_proprietaire_aide"), proprietaire, setProprietaire, "proprietaire")}
@@ -104,6 +109,9 @@ export function InfosProtectionPdf({ protection, mediaId, isMe }: { protection: 
   const { t } = useTranslation()
   const [vu, setVu] = useState(() => dejaVu(mediaId))
   const [revele, setRevele] = useState(false)
+  // Impression interdite : aucune copie ne sort, son mot de passe n'ouvre rien
+  // (les messages d'avant le 29/12/2026 peuvent encore en porter un).
+  const ouverture = protection.imprimer ? protection.ouverture : undefined
 
   const voir = () => {
     // Marqué AVANT d'être montré : recharger la page ne rend pas une seconde vue.
@@ -118,32 +126,36 @@ export function InfosProtectionPdf({ protection, mediaId, isMe }: { protection: 
 
   return (
     <div className="ppdf-infos" onClick={(e) => e.stopPropagation()}>
-      {!protection.imprimer && <span><Icone nom="imprimante-barree" taille={14} /> {t("pdfp_impression_interdite")}</span>}
-      {protection.ouverture && isMe && (
+      {protection.imprimer ? (
+        <span><Icone nom="cadenas" taille={14} /> {t("pdfp_impression_protegee")}</span>
+      ) : (
+        <span><Icone nom="imprimante-barree" taille={14} /> {t("pdfp_impression_interdite")}</span>
+      )}
+      {ouverture && isMe && (
         <>
           <span data-info="ouverture">
-            <Icone nom="cadenas-ouvert" taille={14} /> {t("pdfp_ouverture")} : <code>{protection.ouverture}</code>
+            <Icone nom="cadenas-ouvert" taille={14} /> {t("pdfp_ouverture")} : <code>{ouverture}</code>
           </span>
           <span>
             <Icone nom="bouclier" taille={14} /> {t("pdfp_proprietaire")} : <code>{protection.proprietaire}</code>
           </span>
         </>
       )}
-      {protection.ouverture && !isMe && !vu && (
+      {ouverture && !isMe && !vu && (
         <button type="button" className="stk-action" onClick={voir} data-action="voir-mdp">
           <Icone nom="oeil" taille={14} /> {t("pdfp_voir_une_fois")}
         </button>
       )}
-      {protection.ouverture && !isMe && vu && !revele && <span><Icone nom="oeil-barre" taille={14} /> {t("pdfp_deja_vu")}</span>}
-      {revele && protection.ouverture && (
+      {ouverture && !isMe && vu && !revele && <span><Icone nom="oeil-barre" taille={14} /> {t("pdfp_deja_vu")}</span>}
+      {revele && ouverture && (
         <FenetreSticker titre={t("pdfp_mdp_ouverture_titre")} onFermer={() => setRevele(false)} libelleFermer={t("close")}>
           <div className="stk-recu">
             <code className="ppdf-revele" data-info="revele">
-              {protection.ouverture}
+              {ouverture}
             </code>
             <p className="stk-description">{t("pdfp_vue_unique_avis")}</p>
             <div className="stk-recu-actions">
-              <button type="button" className="stk-action" onClick={() => void navigator.clipboard?.writeText(protection.ouverture ?? "")}>
+              <button type="button" className="stk-action" onClick={() => void navigator.clipboard?.writeText(ouverture)}>
                 {t("copy")}
               </button>
               <button type="button" className="stk-action plein" onClick={() => setRevele(false)}>
