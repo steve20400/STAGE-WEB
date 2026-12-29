@@ -101,6 +101,8 @@ export interface ConversationMock {
   reservable?: boolean
   /** Photo de profil de l'interlocuteur (data-URL miniature ou URL). */
   avatar?: string | null
+  /** Qui a envoye le dernier message : sert a nommer les avis systeme. */
+  lastMessageSenderId?: string | null
 }
 
 export interface ChatInfoMock {

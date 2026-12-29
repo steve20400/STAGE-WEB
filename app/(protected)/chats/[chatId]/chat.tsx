@@ -4669,7 +4669,7 @@ function MessageBubble({
     // Le serveur enregistre un code et ses parametres, pas une phrase : le
     // texte se compose ici, dans la langue du lecteur, et selon qu'il est
     // concerne ou non. Une charge vide ne merite pas de bulle.
-    const texteSysteme = composerMessageSysteme(msg.content, getMyUserId(), t)
+    const texteSysteme = composerMessageSysteme(msg.content, getMyUserId(), t, msg.senderId)
     if (!texteSysteme) return null
     return (
       <div style={{ display: "flex", justifyContent: "center", margin: "10px 0" }}>

@@ -54,6 +54,8 @@ export interface ConversationListItem extends ConversationMock {
    * écarte d'office. On ne les voit qu'en demandant `?archived=true`.
    */
   isArchived?: boolean
+  /** Qui a envoye le dernier message : sert a nommer les avis systeme. */
+  lastMessageSenderId?: string | null
 }
 
 /** Conversation telle que renvoyee par GET /api/conversations. */
@@ -252,6 +254,7 @@ function toFrontConversation(c: BackendConversation): ConversationListItem {
     colorIdx: pickColorIdx(c.id),
     lastMessage: c.lastMessage?.content ?? "",
     lastMessageType: mapLastMessageType(c.lastMessage?.type),
+    lastMessageSenderId: c.lastMessage?.senderId ?? null,
     time: formatTime(c.updatedAt ?? c.lastMessage?.createdAt),
     unread: c.unread ?? 0,
     sourdine: c.sourdine ?? false,

@@ -151,8 +151,11 @@ function apercuDernierMessage(conv: ConversationMock): string {
    * type 2 — celui d'un fichier. Il se compose ici comme dans la discussion,
    * dans la langue de l'utilisateur et sans le préfixe « [Fichier] ».
    */
-  const systeme = composerMessageSysteme(conv.lastMessage, getMyUserId(), (k) =>
-    traduire(langue, k)
+  const systeme = composerMessageSysteme(
+    conv.lastMessage,
+    getMyUserId(),
+    (k) => traduire(langue, k),
+    conv.lastMessageSenderId
   )
   if (systeme !== conv.lastMessage) return systeme
 
