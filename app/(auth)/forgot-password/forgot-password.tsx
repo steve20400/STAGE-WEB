@@ -161,7 +161,8 @@ export default function ForgotPasswordPage() {
         <div className="fp-copy">
           <div className="fp-pretitle">{t("auth_recovery")}</div>
           <h1>{t("auth_recover_account")}</h1>
-          <p>{t("auth_recover_explain")}</p>
+          {/* Seul le chemin par adresse envoie un code : la phrase serait fausse sur l'autre. */}
+          {mode === "email" && <p>{t("auth_recover_explain")}</p>}
         </div>
 
         {/*

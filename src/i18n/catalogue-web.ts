@@ -2603,7 +2603,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Récupération",
     auth_recover_account: "Récupération du compte.",
     auth_recover_explain:
-      "Entrez l'email ou le numéro associé au compte. Pour ce prototype, aucun vrai lien n'est envoyé, mais le parcours reste prêt pour le futur service serveur.",
+      "Entrez l'e-mail associé au compte. Vous recevrez un code pour choisir un nouveau mot de passe.",
     auth_account_found: "Compte retrouvé.",
     auth_recover_next:
       "La prochaine version pourra envoyer un lien ou un code à {identifiant} pour changer le mot de passe.",
@@ -4681,7 +4681,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Recovery",
     auth_recover_account: "Account recovery.",
     auth_recover_explain:
-      "Enter the email or number linked to the account. In this prototype no real link is sent, but the flow is ready for the future server service.",
+      "Enter the email linked to the account. You will receive a code to choose a new password.",
     auth_account_found: "Account found.",
     auth_recover_next:
       "A future version will be able to send a link or code to {identifiant} to change the password.",
@@ -6754,7 +6754,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Recuperación",
     auth_recover_account: "Recuperación de la cuenta.",
     auth_recover_explain:
-      "Introduce el correo o el número asociado a la cuenta. En este prototipo no se envía ningún enlace real, pero el flujo ya está listo para el futuro servicio.",
+      "Introduce el correo asociado a la cuenta. Recibirás un código para elegir una nueva contraseña.",
     auth_account_found: "Cuenta encontrada.",
     auth_recover_next:
       "La próxima versión podrá enviar un enlace o código a {identifiant} para cambiar la contraseña.",
@@ -8824,7 +8824,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Wiederherstellung",
     auth_recover_account: "Kontowiederherstellung.",
     auth_recover_explain:
-      "Gib die E-Mail-Adresse oder Nummer des Kontos ein. In diesem Prototyp wird kein echter Link versendet, der Ablauf ist aber für den künftigen Serverdienst vorbereitet.",
+      "Gib die E-Mail-Adresse des Kontos ein. Du erhältst einen Code, um ein neues Passwort zu wählen.",
     auth_account_found: "Konto gefunden.",
     auth_recover_next:
       "Eine künftige Version kann einen Link oder Code an {identifiant} senden, um das Passwort zu ändern.",
@@ -10905,7 +10905,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Recuperação",
     auth_recover_account: "Recuperação da conta.",
     auth_recover_explain:
-      "Introduza o email ou o número associado à conta. Neste protótipo não é enviada nenhuma ligação real, mas o percurso já está pronto para o futuro serviço.",
+      "Introduza o email associado à conta. Receberá um código para escolher uma nova palavra-passe.",
     auth_account_found: "Conta encontrada.",
     auth_recover_next:
       "Uma versão futura poderá enviar uma ligação ou um código para {identifiant} para alterar a palavra-passe.",
@@ -12970,7 +12970,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Восстановление",
     auth_recover_account: "Восстановление аккаунта.",
     auth_recover_explain:
-      "Введите эл. почту или номер, привязанный к аккаунту. В этом прототипе настоящая ссылка не отправляется, но сценарий готов к будущему серверному сервису.",
+      "Введите эл. почту, привязанную к аккаунту. Вы получите код, чтобы задать новый пароль.",
     auth_account_found: "Аккаунт найден.",
     auth_recover_next:
       "В следующей версии на {identifiant} можно будет отправить ссылку или код для смены пароля.",
@@ -15023,7 +15023,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "账户找回",
     auth_recover_account: "找回账户。",
     auth_recover_explain:
-      "请输入与账户关联的邮箱或号码。在此原型中不会发送真实链接，但流程已为将来的服务端做好准备。",
+      "请输入与账户关联的邮箱。您将收到验证码，用于设置新密码。",
     auth_account_found: "已找到账户。",
     auth_recover_next: "后续版本将可以向 {identifiant} 发送链接或验证码以修改密码。",
     auth_email_or_phone: "邮箱或手机号",
@@ -17056,7 +17056,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Återställning",
     auth_recover_account: "Återställ kontot.",
     auth_recover_explain:
-      "Ange e-postadressen eller numret som är kopplat till kontot. I den här prototypen skickas ingen riktig länk, men flödet är redo för den kommande servertjänsten.",
+      "Ange e-postadressen som är kopplad till kontot. Du får en kod för att välja ett nytt lösenord.",
     auth_account_found: "Kontot hittades.",
     auth_recover_next:
       "En kommande version kan skicka en länk eller kod till {identifiant} för att byta lösenord.",
@@ -19120,7 +19120,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     auth_recovery: "Gjenoppretting",
     auth_recover_account: "Gjenopprett kontoen.",
     auth_recover_explain:
-      "Skriv inn e-postadressen eller nummeret som er knyttet til kontoen. I denne prototypen sendes ingen ekte lenke, men flyten er klar for den kommende servertjenesten.",
+      "Skriv inn e-postadressen som er knyttet til kontoen. Du får en kode for å velge et nytt passord.",
     auth_account_found: "Kontoen ble funnet.",
     auth_recover_next:
       "En kommende versjon kan sende en lenke eller kode til {identifiant} for å bytte passord.",
