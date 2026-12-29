@@ -34,6 +34,8 @@ import { estCopieSignee } from "../../../../src/services/detecteur-copie-signee"
 import {
   formatBytes,
   applyMessageEditToCache,
+  applyReactionToCache,
+  avecReaction,
   modifierMessage,
   deleteChatMessage,
   fetchMessages,
@@ -167,6 +169,11 @@ import { copieSignee, sortieInterdite, telechargerFichier } from "../../../../sr
 import { useAuth } from "../../../../src/components/auth-provider"
 import { DialogueProtectionPdf, type ChoixProtectionPdf } from "../../../../src/components/protection-pdf"
 import { SelecteurEmojis } from "../../../../src/components/selecteur-emojis"
+import {
+  ChoixReactionMessage,
+  maReaction,
+  PastillesReactions,
+} from "../../../../src/components/reactions-message"
 import { BulleSticker } from "../../../../src/components/stickers/bulle-sticker"
 import {
   chargeSticker,
@@ -187,6 +194,8 @@ import {
   subscribeToMessageDeleted,
   subscribeToVueUnique,
   subscribeToMessageEdited,
+  subscribeToReaction,
+  sendReaction,
   subscribeToRefusMessage,
   subscribeToPresence,
   subscribeToStatus,
@@ -2189,9 +2198,6 @@ const ACTIONS_HIDE_GRACE_MS = 320
 
 /** Largeur reservee a droite/gauche de la bulle pour accueillir le bouton d'actions. */
 const ACTIONS_GUTTER = 34
-
-/** Hauteur approximative du menu deroulant, pour decider s'il s'ouvre vers le haut. */
-const ACTIONS_MENU_HEIGHT = 240
 
 /** Duree du flash du message d'origine quand on clique une citation (cf. .msg-highlight). */
 const MSG_FLASH_MS = 2000
@@ -4203,6 +4209,8 @@ function MessageBubble({
   onInfos,
   estEpingle,
   onTogglePin,
+  onReagir,
+  nomDe,
   senderName,
   senderAvatar,
   quoteAuthor,
@@ -4297,6 +4305,10 @@ function MessageBubble({
   estEpingle?: boolean
   /** Epingle (id) ou detache (`null`). Absent = l'action n'est pas proposee. */
   onTogglePin?: (messageId: string | null) => void
+  /** Pose, change ou retire ma réaction. Absent = on ne peut pas réagir ici. */
+  onReagir?: (m: Message, emoji: string) => void
+  /** Nom affiché d'un membre, pour dire qui a réagi. */
+  nomDe?: (userId: string) => string
 }) {
   // La citation d'un statut rouvre la page Statuts (01/11/2026).
   const navigate = useNavigate()
@@ -4551,7 +4563,9 @@ function MessageBubble({
     const anchor = messageMenuRef.current
     if (!anchor) return
     const limit = anchor.closest(".room-body")?.getBoundingClientRect().top ?? 0
-    setMenuAbove(anchor.getBoundingClientRect().top - ACTIONS_MENU_HEIGHT > limit)
+    // Sa hauteur REELLE : elle change avec le nombre d'actions proposees.
+    const hauteur = anchor.lastElementChild?.getBoundingClientRect().height ?? 0
+    setMenuAbove(anchor.getBoundingClientRect().top - hauteur - 12 > limit)
   }, [menuOpen])
 
   // Même comportement que Telegram : ferme le menu d'actions dès que l'on tape/click ailleurs.
@@ -4662,6 +4676,22 @@ function MessageBubble({
       lastPreviewTapRef.current = now
     }
   }
+
+  /*
+   * LES RÉACTIONS D'UN LOT sont celles de tous ses messages : la grille est une
+   * seule bulle. Les tuiles d'un même message partagent son identifiant, il ne
+   * compte qu'une fois. Ma réaction se change là où je l'ai posée, sinon elle
+   * va au premier message du lot.
+   */
+  const messagesDuLot = albumMsgs
+    ? [...new Map(albumMsgs.map((m) => [m.id, m])).values()]
+    : [msg]
+  const reactionsAffichees = messagesDuLot.flatMap((m) => m.reactions ?? [])
+  const reagir =
+    onReagir && !msg.isDeleted && msg.status !== "sending" && msg.status !== "failed"
+      ? (emoji: string) =>
+          onReagir(messagesDuLot.find((m) => maReaction(m.reactions)) ?? msg, emoji)
+      : undefined
 
   const menuItem = (label: string, onClick: () => void, danger = false) => (
     <button
@@ -4848,6 +4878,15 @@ function MessageBubble({
                     minWidth: 170,
                   }}
                 >
+                  {reagir && (
+                    <ChoixReactionMessage
+                      reactions={reactionsAffichees}
+                      onChoisir={(emoji) => {
+                        setMenuOpen(false)
+                        reagir(emoji)
+                      }}
+                    />
+                  )}
                   {menuItem(t("reply"), () => onReply(msg))}
                   {msg.content ? menuItem(t("copy"), () => onCopy(msg)) : null}
                   {/* Infos (14/11/2026) : mes messages de groupe deja enregistres. */}
@@ -6034,6 +6073,14 @@ function MessageBubble({
                 </span>
               )}
             </div>
+            {!msg.isDeleted && (
+              <PastillesReactions
+                reactions={reactionsAffichees}
+                aDroite={isMe}
+                nomDe={nomDe}
+                onChoisir={reagir}
+              />
+            )}
             {/* Bascule SOUS la bulle : elle ne prend pas de place dans le
               message et reste au meme endroit que la traduction soit affichee
               ou non. Elle survit a la fermeture du bloc pour qu'on puisse
@@ -7279,6 +7326,16 @@ export default function ChatRoomPage() {
       })
     })
 
+    const unsubscribeReaction = subscribeToReaction(chatId, ({ messageId, userId, emoji }) => {
+      if (cancelled) return
+      void applyReactionToCache(chatId, messageId, userId, emoji)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId ? { ...m, reactions: avecReaction(m.reactions, userId, emoji) } : m
+        )
+      )
+    })
+
     // Apres une coupure du WebSocket, on recharge l'historique pour rattraper
     // les messages arrives pendant la deconnexion.
     // Après reconnexion WS : delta sync — on ne recharge que les messages
@@ -7335,6 +7392,7 @@ export default function ChatRoomPage() {
       unsubscribeDeleted()
       unsubscribeVueUnique()
       unsubscribeEdited()
+      unsubscribeReaction()
       unsubscribeRefus()
       unsubscribeConnected()
       clearInterval(pollId)
@@ -9175,6 +9233,22 @@ export default function ChatRoomPage() {
    * un epinglage qui n'a jamais eu lieu. C'est l'echo du serveur qui fait foi,
    * et il nous revient aussi : l'emetteur est dans la liste des destinataires.
    */
+  /** Ma réaction s'affiche tout de suite ; le serveur la rediffuse à tous. */
+  const reagirAuMessage = useCallback(
+    (m: Message, choisi: string) => {
+      const moi = getMyUserId()
+      if (!moi) return
+      const emoji = maReaction(m.reactions) === choisi ? null : choisi
+      sendReaction(chatId, m.id, emoji)
+      setMessages((prev) =>
+        prev.map((x) =>
+          x.id === m.id ? { ...x, reactions: avecReaction(x.reactions, moi, emoji) } : x
+        )
+      )
+    },
+    [chatId]
+  )
+
   const basculerEpingle = useCallback(
     (messageId: string | null) => {
       // L'intention est EXPLICITE : deux appareils qui basculent en meme temps
@@ -10081,6 +10155,8 @@ export default function ChatRoomPage() {
                       onReessayer={reessayerEnvoi}
                       onBasculerPause={basculerPauseEnvoi}
                       onCopy={handleCopy}
+                      onReagir={depart ? undefined : reagirAuMessage}
+                      nomDe={resolveSenderName}
                       isGroup={chat?.isGroup}
                       senderName={
                         !albumIsMe && chat?.isGroup ? resolveSenderName(head.senderId) : undefined
@@ -10195,6 +10271,8 @@ export default function ChatRoomPage() {
                     onInfos={setInfosMsg}
                     estEpingle={messagesEpingles.includes(msg.id)}
                     onTogglePin={basculerEpingle}
+                    onReagir={depart ? undefined : reagirAuMessage}
+                    nomDe={resolveSenderName}
                     senderName={resolvedName}
                     senderAvatar={resolvedName ? resolveSenderAvatar(msg.senderId) : undefined}
                     quoteAuthor={quoteAuthor}

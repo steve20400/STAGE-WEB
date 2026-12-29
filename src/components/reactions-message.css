@@ -1,0 +1,65 @@
+/* ---------- La rangée en tête du menu d'un message ---------- */
+
+.reactions-msg-choix {
+  display: flex;
+  gap: 2px;
+  padding: 4px 8px 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.reactions-msg-choix button {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.reactions-msg-choix button[aria-pressed="true"] {
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+/* ---------- Les pastilles sous la bulle ---------- */
+
+.reactions-msg-pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.reactions-msg-pastilles button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.reactions-msg-pastilles button:disabled {
+  cursor: default;
+}
+.reactions-msg-pastilles button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent-dim), var(--accent-dim)), var(--bg-elevated);
+}
+.reactions-msg-nombre {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reactions-msg-choix button:hover {
+    background: var(--bg-hover);
+  }
+}

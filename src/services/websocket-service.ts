@@ -1574,6 +1574,35 @@ export function subscribeToMessageEdited(
   })
 }
 
+/* ----------------- Reactions aux messages ----------------- */
+
+/**
+ * Pose ma réaction, ou la RETIRE avec `null`.
+ *
+ * ⚠️ LE SERVEUR BASCULE quand on lui renvoie l'émoji déjà posé. Le retrait
+ * part donc explicitement, vide : deux appareils qui retirent en même temps
+ * aboutissent au même résultat.
+ */
+export function sendReaction(convId: string, messageId: string, emoji: string | null) {
+  sendRaw({ type: "reaction", convId, messageId, emoji: emoji ?? "" })
+}
+
+/** Les réactions d'une conversation, les miennes comprises. `null` = retrait. */
+export function subscribeToReaction(
+  conversationId: string,
+  handler: (event: { messageId: string; userId: string; emoji: string | null }) => void
+): () => void {
+  return addListener((event) => {
+    if (event.type !== "reaction" || event.convId !== conversationId) return
+    if (typeof event.messageId !== "string" || typeof event.userId !== "string") return
+    handler({
+      messageId: event.messageId,
+      userId: event.userId,
+      emoji: typeof event.emoji === "string" && event.emoji ? event.emoji : null,
+    })
+  })
+}
+
 /**
  * Transfere un message vers plusieurs conversations.
  * Resout avec les resultats renvoyes par l'evenement "forwarded".

@@ -307,6 +307,14 @@ export interface ChatMessageMock {
    * ne demanderait alors aucun aller-retour supplementaire.
    */
   editedAt?: Date
+  /** Les réactions, une par personne au plus. `userId` BRUT, le mien compris. */
+  reactions?: ReactionMessage[]
+}
+
+/** La réaction d'une personne à un message. */
+export interface ReactionMessage {
+  userId: string
+  emoji: string
 }
 
 // Sans photo, comme sur le mobile (05/12/2026, demande du user) : une

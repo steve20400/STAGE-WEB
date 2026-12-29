@@ -1,7 +1,12 @@
 import { ApiError, apiRequest } from "../lib/api-client"
 import { chargeRangee, type DescripteurMedia } from "./e2ee-media"
 import { langueInitiale, traduire } from "../i18n"
-import { type ChatMessageMock, type MessageStatus, type MessageType } from "../mocks/chat-data"
+import {
+  type ChatMessageMock,
+  type MessageStatus,
+  type MessageType,
+  type ReactionMessage,
+} from "../mocks/chat-data"
 import { getMyUserId } from "../data/session-user"
 import {
   forwardMessageOverSocket,
@@ -95,6 +100,8 @@ export interface BackendMessage {
    * cache IndexedDB, qui la range au meme nom.
    */
   editedAt?: string | null
+  /** Une réaction par personne au plus. */
+  reactions?: ReactionMessage[]
   /**
    * Appel que ce message PROLONGE : renseigne, c'est une messagerie vocale
    * laissee apres un appel sans reponse.
@@ -360,6 +367,11 @@ export function toFrontMessage(
     vueUniqueOuverte: (m as { vueUniqueOuverte?: boolean }).vueUniqueOuverte === true,
     vueUniqueEffacee: (m as { vueUniqueEffacee?: boolean }).vueUniqueEffacee === true,
     editedAt: dateEditee && !Number.isNaN(dateEditee.getTime()) ? dateEditee : undefined,
+    // ⚠️ Le champ n'existe que si la source le porte : absent d'une trame, il
+    // effacerait à la fusion les réactions déjà affichées.
+    ...(Array.isArray((m as BackendMessage).reactions)
+      ? { reactions: (m as BackendMessage).reactions }
+      : {}),
   }
 }
 
@@ -393,6 +405,7 @@ function cacheBackendMessages(backendMessages: BackendMessage[]): void {
       // suivant : le cache-first reaffiche d'abord ce qui est range ici, et il
       // aurait rendu le bon texte sans dire qu'il avait ete modifie.
       editedAt: m.editedAt,
+      reactions: m.reactions,
       /*
        * 🐛 SANS CETTE LIGNE, LA MESSAGERIE VOCALE PERDAIT SON APPEL HORS LIGNE.
        *
@@ -1464,6 +1477,36 @@ export async function applyMessageEditToCache(
   } catch {
     // IndexedDB indisponible (navigation privee, quota) : l'etat React reste
     // juste, seul le cache est en retard. Rien a signaler a l'utilisateur.
+  }
+}
+
+/** `reactions` avec celle de `userId` remplacée, ou retirée (`emoji` nul). */
+export function avecReaction(
+  reactions: ReactionMessage[] | undefined,
+  userId: string,
+  emoji: string | null
+): ReactionMessage[] {
+  const autres = (reactions ?? []).filter((r) => r.userId !== userId)
+  return emoji ? [...autres, { userId, emoji }] : autres
+}
+
+/**
+ * Reporte une réaction dans le cache, comme une modification : l'affichage
+ * relit d'abord le cache, et repeindrait sinon l'état d'avant.
+ */
+export async function applyReactionToCache(
+  convId: string,
+  messageId: string,
+  userId: string,
+  emoji: string | null
+): Promise<void> {
+  try {
+    const existant = (await loadCachedMessages(convId, 500)).find((m) => m.id === messageId)
+    if (!existant) return
+    const reactions = existant.reactions as ReactionMessage[] | undefined
+    await cacheMessage({ ...existant, reactions: avecReaction(reactions, userId, emoji) })
+  } catch {
+    // Cache indisponible : l'écran reste juste, le réseau fera foi.
   }
 }
 
