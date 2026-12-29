@@ -4899,13 +4899,17 @@ function MessageBubble({
                       Un message CHIFFRÉ se transfère depuis ce navigateur
                       (07/10/2026, `transfert-appareil.ts`) ; seulement s'il
                       a de quoi être renvoyé — son texte ou son média. */}
-                  {!msg.vueUnique && (!msg.chiffre || Boolean(msg.content) || Boolean(msg.mediaChiffre))
+                  {/* Ni « Transférer » ni « Partager » pour un document SENSIBLE
+                      (29/12/2026, user) : absents, comme sur le mobile, au lieu
+                      d'être proposés puis refusés. */}
+                  {!msg.vueUnique && !msg.mediaChiffre?.sensible && (!msg.chiffre || Boolean(msg.content) || Boolean(msg.mediaChiffre))
                     ? menuItem(t("forward"), () => onForward(msg))
                     : null}
                   {/* PARTAGER (07/10/2026) : mêmes conditions que le transfert,
                       dont il propose la voie « Dans Alanya Work ». */}
                   {onShare &&
                   !msg.vueUnique &&
+                  !msg.mediaChiffre?.sensible &&
                   (Boolean(msg.content) || Boolean(msg.mediaChiffre) || (!msg.chiffre && Boolean(msg.mediaUrl)))
                     ? menuItem(t("msg_partager"), () => onShare(msg))
                     : null}
