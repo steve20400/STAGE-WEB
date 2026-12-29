@@ -2506,7 +2506,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Demander ce numéro",
     meet_invite_sent: "{name} a été invité à la réunion",
     meet_cap_hint:
-      "Une réunion vidéo accueille {video} personnes, une réunion audio {audio} — organisateur compris. Chaque participant envoie son flux à tous les autres : au-delà, la qualité s'effondre pour tout le monde.",
+      "Une réunion vidéo accueille {video} personnes, une réunion audio {audio} — organisateur compris.",
     meet_cap_seats: "Places restantes : {restantes} sur {plafond}, organisateur compris.",
     meet_cap_seats_none:
       "Plus aucune place : {plafond} personnes au maximum, organisateur compris.",
@@ -4586,7 +4586,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Request this number",
     meet_invite_sent: "{name} has been invited to the meeting",
     meet_cap_hint:
-      "A video meeting holds {video} people, an audio meeting {audio} — organiser included. Every participant sends their stream to everyone else: beyond that, quality collapses for all.",
+      "A video meeting holds {video} people, an audio meeting {audio} — organiser included.",
     meet_cap_seats: "Seats left: {restantes} of {plafond}, organiser included.",
     meet_cap_seats_none: "No seats left: {plafond} people maximum, organiser included.",
     meet_cap_switch_video:
@@ -6654,7 +6654,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Solicitar este número",
     meet_invite_sent: "{name} ha sido invitado a la reunión",
     meet_cap_hint:
-      "Una reunión de vídeo admite {video} personas; una de audio, {audio} — organizador incluido. Cada participante envía su flujo a todos los demás: más allá, la calidad se hunde para todos.",
+      "Una reunión de vídeo admite {video} personas; una de audio, {audio} — organizador incluido.",
     meet_cap_seats: "Plazas libres: {restantes} de {plafond}, organizador incluido.",
     meet_cap_seats_none: "No quedan plazas: {plafond} personas como máximo, organizador incluido.",
     meet_cap_switch_video:
@@ -8720,7 +8720,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Diese Nummer anfragen",
     meet_invite_sent: "{name} wurde zur Besprechung eingeladen",
     meet_cap_hint:
-      "Eine Videokonferenz fasst {video} Personen, eine Audiokonferenz {audio} — Organisator eingerechnet. Jeder Teilnehmer sendet seinen Stream an alle anderen: darüber hinaus bricht die Qualität für alle ein.",
+      "Eine Videokonferenz fasst {video} Personen, eine Audiokonferenz {audio} — Organisator eingerechnet.",
     meet_cap_seats: "Freie Plätze: {restantes} von {plafond}, Organisator eingerechnet.",
     meet_cap_seats_none: "Kein Platz mehr: höchstens {plafond} Personen, Organisator eingerechnet.",
     meet_cap_switch_video:
@@ -10801,7 +10801,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Solicitar este número",
     meet_invite_sent: "{name} foi convidado para a reunião",
     meet_cap_hint:
-      "Uma reunião de vídeo comporta {video} pessoas; uma de áudio, {audio} — organizador incluído. Cada participante envia o seu fluxo a todos os outros: além disso, a qualidade cai para todos.",
+      "Uma reunião de vídeo comporta {video} pessoas; uma de áudio, {audio} — organizador incluído.",
     meet_cap_seats: "Lugares livres: {restantes} de {plafond}, organizador incluído.",
     meet_cap_seats_none: "Sem lugares: no máximo {plafond} pessoas, organizador incluído.",
     meet_cap_switch_video:
@@ -12867,7 +12867,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Запросить этот номер",
     meet_invite_sent: "{name} приглашён на встречу",
     meet_cap_hint:
-      "Видеовстреча вмещает {video} человек, аудиовстреча — {audio}, включая организатора. Каждый участник отправляет свой поток всем остальным: сверх этого качество падает у всех.",
+      "Видеовстреча вмещает {video} человек, аудиовстреча — {audio}, включая организатора.",
     meet_cap_seats: "Свободных мест: {restantes} из {plafond}, включая организатора.",
     meet_cap_seats_none: "Мест больше нет: не более {plafond} человек, включая организатора.",
     meet_cap_switch_video:
@@ -14924,7 +14924,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "申请此号码",
     meet_invite_sent: "{name} 已被邀请加入会议",
     meet_cap_hint:
-      "视频会议最多容纳 {video} 人，语音会议 {audio} 人，均含发起人。每位参与者都要把自己的画面发给其他所有人：超过之后，所有人的质量都会崩塌。",
+      "视频会议最多容纳 {video} 人，语音会议 {audio} 人，均含发起人。",
     meet_cap_seats: "剩余名额：{restantes}/{plafond}，含发起人。",
     meet_cap_seats_none: "没有空位了：最多 {plafond} 人，含发起人。",
     meet_cap_switch_video:
@@ -16948,7 +16948,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Begär detta nummer",
     meet_invite_sent: "{name} har bjudits in till mötet",
     meet_cap_hint:
-      "Ett videomöte rymmer {video} personer, ett ljudmöte {audio} — organisatören inräknad. Varje deltagare skickar sin ström till alla andra: därutöver rasar kvaliteten för alla.",
+      "Ett videomöte rymmer {video} personer, ett ljudmöte {audio} — organisatören inräknad.",
     meet_cap_seats: "Lediga platser: {restantes} av {plafond}, organisatören inräknad.",
     meet_cap_seats_none: "Inga platser kvar: högst {plafond} personer, organisatören inräknad.",
     meet_cap_switch_video:
@@ -19010,7 +19010,7 @@ export const WEB_CATALOGUE: Record<LanguageCode, Partial<Record<WebTranslationKe
     meet_request_this_number: "Be om dette nummeret",
     meet_invite_sent: "{name} er invitert til møtet",
     meet_cap_hint:
-      "Et videomøte rommer {video} personer, et lydmøte {audio} — arrangøren medregnet. Hver deltaker sender strømmen sin til alle de andre: utover dette faller kvaliteten for alle.",
+      "Et videomøte rommer {video} personer, et lydmøte {audio} — arrangøren medregnet.",
     meet_cap_seats: "Ledige plasser: {restantes} av {plafond}, arrangøren medregnet.",
     meet_cap_seats_none: "Ingen plasser igjen: høyst {plafond} personer, arrangøren medregnet.",
     meet_cap_switch_video:
