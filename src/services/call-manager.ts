@@ -447,6 +447,8 @@ interface WebrtcSignal {
 const ESSAIS_REPRISE_MS = [1000, 2000, 3000, 4000, 5000, 6000, 8000, 8000, 8000]
 /** Une offre de reprise sans reponse au-dela est retiree (rollback). */
 const OFFRE_SANS_REPONSE_MAX_MS = 8000
+/** En reunion : au-dela, celui qui attendait l'offre du pair envoie la sienne. */
+const OFFRE_ATTENDUE_MS = 6000
 
 /*
  * 🔴 L'EMISSION, REGLEE UNE FOIS — PUIS WEBRTC FAIT LE RESTE (procedure du
@@ -489,6 +491,7 @@ class PeerSession {
   /** Minuteurs et compteurs de la reprise du chemin reseau. */
   private sursisTimer: ReturnType<typeof setTimeout> | null = null
   private repriseTimer: ReturnType<typeof setTimeout> | null = null
+  private guetTimer: ReturnType<typeof setTimeout> | null = null
   private enReprise = false
   private tentativesReprise = 0
   private repriseDepuis = 0
@@ -686,6 +689,24 @@ class PeerSession {
     for (const signal of pending) {
       await this.applySignal(signal)
     }
+    this.guetterLOffre(pc)
+  }
+
+  /**
+   * EN REUNION, L'OFFRE ATTENDUE N'ARRIVE PAS : ON OFFRE (29/12/2026).
+   *
+   * Une annonce perdue, ou deux entrees au meme instant, et chacun attendait
+   * l'offre de l'autre pour toujours : un cadre noir jusqu'a ce qu'on sorte et
+   * revienne. Les deux delais differents evitent deux offres croisees.
+   */
+  private guetterLOffre(pc: RTCPeerConnection) {
+    if (this.isOfferer || salleReunion === null) return
+    this.guetTimer = setTimeout(
+      () => {
+        if (this.pc === pc && !this.remoteReady && pc.signalingState === "stable") void this.renegocier()
+      },
+      this.poli ? OFFRE_ATTENDUE_MS * 1.5 : OFFRE_ATTENDUE_MS
+    )
   }
 
   /**
@@ -948,6 +969,9 @@ class PeerSession {
       this.offreEnvoyeeLe = Date.now()
       this.onSendSignal({ kind: "offer", sdp: offer.sdp, type: offer.type })
     } catch (err) {
+      // L'offre du pair est arrivee pendant qu'on preparait la notre : la notre
+      // repart au retour a « stable ».
+      if (pc.signalingState !== "stable") this.renegociationDemandee = true
       console.warn(`[webrtc] renegociation impossible avec ${this.peerId}`, err)
     }
   }
@@ -1153,6 +1177,8 @@ class PeerSession {
     this.connexionFaible = false
     if (this.sursisTimer) clearTimeout(this.sursisTimer)
     if (this.repriseTimer) clearTimeout(this.repriseTimer)
+    if (this.guetTimer) clearTimeout(this.guetTimer)
+    this.guetTimer = null
     this.sursisTimer = null
     this.repriseTimer = null
     this.enReprise = false
@@ -2798,9 +2824,31 @@ async function loadIceServers(): Promise<RTCIceServer[]> {
  * `connectToPeer`.
  */
 async function connectToPeer(peerId: string, asOfferer: boolean) {
+  const cle = `${state.activeCallId}/${peerId}`
+  const enCours = liaisonsEnCours.get(cle)
+  if (enCours) return enCours
+  if (peers.has(peerId)) return
+  const liaison = ouvrirLaLiaison(peerId, asOfferer).finally(() => liaisonsEnCours.delete(cle))
+  liaisonsEnCours.set(cle, liaison)
+  await liaison
+}
+
+/**
+ * Les liaisons en preparation (29/12/2026). Le micro et l'adresse du relais se
+ * demandent AVANT d'inscrire la session dans `peers` : deux annonces du meme
+ * participant dans l'intervalle ouvraient deux connexions, et la premiere,
+ * oubliee, n'etait jamais fermee.
+ *
+ * ⚠️ LE SECOND APPELANT ATTEND LA MEME LIAISON, il ne repart pas les mains
+ * vides : il tient souvent l'offre du pair, qui serait perdue sans session a qui
+ * la remettre — et chacun attendrait l'autre pour toujours.
+ */
+const liaisonsEnCours = new Map<string, Promise<void>>()
+
+async function ouvrirLaLiaison(peerId: string, asOfferer: boolean) {
   const me = myUserId()
   const callId = state.activeCallId
-  if (!me || !callId || peerId === me || peers.has(peerId)) return
+  if (!me || !callId || peerId === me) return
 
   // Quelqu'un entre : la salle a ete habitee, il ne l'attend plus, et le
   // minuteur de solitude n'a plus lieu d'etre. Ce point de passage est unique —
@@ -2849,6 +2897,8 @@ async function connectToPeer(peerId: string, asOfferer: boolean) {
     }
   }
   const iceServers = await loadIceServers()
+  // Raccroche entre-temps : la session n'aurait plus personne pour la fermer.
+  if (state.activeCallId !== callId) return
   const envoyer = (signal: WebrtcSignal) =>
     salleReunion !== null
       ? sendMeetingSignal(salleReunion, peerId, signal)
@@ -4427,10 +4477,14 @@ async function traiterEvenementSalle(event: Record<string, unknown>) {
     // Ceux qui etaient deja la : c'est a eux d'offrir, on se contente de tenir
     // la session prete a recevoir leur offre. Meme role que
     // `meeting_controller.dart:646` cote mobile.
+    const premiereEntree = !entreDansLaSalle
     entreDansLaSalle = true
     const presents = Array.isArray(event.participants) ? (event.participants as string[]) : []
     const moi = myUserId()
-    setState({ presentsReunion: presents.filter((id) => id && id !== moi) })
+    // Quelqu'un entre au meme instant peut avoir ete annonce AVANT cette liste,
+    // qui ne le contient pas (29/12/2026) : on le garde.
+    const dejaVus = premiereEntree ? state.presentsReunion.filter((id) => !presents.includes(id)) : []
+    setState({ presentsReunion: [...presents.filter((id) => id && id !== moi), ...dejaVus] })
     // AVANT de se connecter a chacun : ces connexions passent par le reseau, et
     // un seul echec empechait de redire ma camera et mon partage (23/12/2026).
     //
