@@ -433,6 +433,45 @@ function adresseTelechargement(url: string): string {
 }
 
 /**
+ * 🐛 « LE TÉLÉCHARGEMENT D'UNE VIDÉO DIT QU'IL EST EN COURS, PUIS DISPARAÎT »
+ * (signalé par le user le 27/12/2026). La vidéo se JOUAIT pourtant : le fichier
+ * déchiffré était bon, seul l'enregistrement échouait.
+ *
+ * 🔴 UN BLOB RELU DEPUIS INDEXEDDB N'EST PAS UN BLOB EN MÉMOIRE. Le clair est
+ * rangé là (`e2ee-media-ouverture.ts`) et, au-delà de quelques mébioctets, le
+ * navigateur le garde sur le DISQUE : l'objet rendu n'est qu'une poignée vers
+ * ce fichier. Quand la poignée ne vaut plus rien — base refermée, entrée
+ * réécrite —, `createObjectURL` rend quand même une adresse, et c'est la
+ * LECTURE qui échoue. Une vidéo déjà lancée continue (ses octets sont dans le
+ * tampon du lecteur), mais le téléchargement, lui, repart lire le fichier :
+ * le navigateur montre la ligne, échoue, et la retire. D'où « en cours » puis
+ * plus rien. Une photo y échappe le plus souvent : assez petite pour rester
+ * en mémoire.
+ *
+ * ⚠️ ET L'ÉCHEC ÉTAIT MUET. Rien ne levait : le clic sur un lien mort ne
+ * renvoie aucune erreur à la page. Lire les octets ICI change les deux choses
+ * à la fois — le blob rendu est en mémoire, donc enregistrable, et une poignée
+ * morte LÈVE, donc l'appelant peut enfin le dire.
+ */
+async function blobEnregistrable(blob: Blob): Promise<Blob> {
+  return new Blob([await blob.arrayBuffer()], { type: blob.type })
+}
+
+/**
+ * Le nom sous lequel le fichier est enregistré, extension comprise.
+ *
+ * Sans extension, le système d'exploitation ne sait pas quoi ouvrir : le
+ * fichier atterrit bien dans les téléchargements, mais un double-clic ne donne
+ * rien — ce qui ressemble, là encore, à un téléchargement qui a échoué.
+ */
+function nomDeSauvegarde(nom: string | undefined, mime: string): string {
+  if (nom && /\.[a-z0-9]{2,5}$/i.test(nom)) return nom
+  const ext = mime.split("/")[1]?.split(";")[0]?.replace("quicktime", "mov").replace("mpeg", "mp3")
+  const base = nom && nom.trim() !== "" ? nom : `alanya-${Date.now()}`
+  return ext ? `${base}.${ext}` : base
+}
+
+/**
  * Le bouton « Télécharger » d'un visionneur : il enregistre le fichier sur
  * l'appareil, sous son nom. Même place et même dessin dans tous les lecteurs.
  */
@@ -452,7 +491,13 @@ function ViewerDownloadButton({
     <a
       href={adresseTelechargement(url)}
       download={name ?? ""}
-      target="_blank"
+      // ⚠️ PAS DE NOUVEL ONGLET POUR UN `blob:` — même règle que
+      // `enregistrerFichier`, qui l'évitait déjà sciemment : `target` et
+      // `download` se disputent le même clic, et selon le navigateur
+      // l'enregistrement est abandonné au profit d'un onglet qui se referme
+      // aussitôt. Une adresse du serveur, elle, s'ouvre bien à part : si elle
+      // répondait une erreur, la conversation ne serait pas remplacée.
+      target={/^(blob:|data:)/.test(url) ? undefined : "_blank"}
       rel="noreferrer"
       onClick={(event) => event.stopPropagation()}
       aria-label={t("download")}
@@ -2856,7 +2901,9 @@ function MediaGallery({
               // Pour un média déchiffré (`blob:`), c'est cet attribut qui
               // l'enregistre sous son nom : sans lui, le lien ouvrait un onglet.
               download={shown.fileName ?? ""}
-              target="_blank"
+              // Et pas de nouvel onglet pour un `blob:` : voir
+              // `ViewerDownloadButton`.
+              target={/^(blob:|data:)/.test(shown.mediaUrl) ? undefined : "_blank"}
               rel="noreferrer"
               style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.75rem" }}
             >
@@ -3049,7 +3096,7 @@ function ImageLightbox({
         <a
           href={adresseTelechargement(url)}
           download={name ?? ""}
-          target="_blank"
+          target={/^(blob:|data:)/.test(url) ? undefined : "_blank"}
           rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
           aria-label={t("thr_download_image")}
@@ -4567,8 +4614,9 @@ function MessageBubble({
     for (const m of mediasATelecharger) {
       try {
         if (m.mediaChiffre) {
-          const url = URL.createObjectURL(await ouvrirMediaChiffre(m.mediaChiffre))
-          enregistrerFichier(url, m.mediaChiffre.nom ?? m.fileName ?? t("file"))
+          const d = m.mediaChiffre
+          const url = URL.createObjectURL(await blobEnregistrable(await ouvrirMediaChiffre(d)))
+          enregistrerFichier(url, nomDeSauvegarde(d.nom ?? m.fileName, d.mime))
           // Le temps que le navigateur ait copié le fichier.
           window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
         } else if (m.mediaUrl) {
