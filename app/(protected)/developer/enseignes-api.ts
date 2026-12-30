@@ -17,6 +17,8 @@ export interface Enseigne {
   nom: string
   /** Le numéro Alanya de l'enseigne : l'expéditeur des messages. */
   numero: string
+  /** L'API écrit avec le numéro de la personne elle-même (30/12/2026). */
+  numeroExistant?: boolean
   clesActives: number
   creeLe: string
   /**
@@ -37,8 +39,14 @@ export interface EtatEnseignes {
   limite: number
   /** Le compte a l'application : un code y sera envoyé avant de créer. */
   confirmationRequise: boolean
+  /** Les façons d'avoir un expéditeur ouvertes par l'équipe. Absent : un serveur d'avant. */
+  choix?: ChoixNumero
   enseignes: Enseigne[]
 }
+
+/** Un numéro neuf pour l'enseigne, ou celui de la personne connectée. */
+export type TypeNumero = "nouveau" | "existant"
+export type ChoixNumero = Record<TypeNumero, boolean>
 
 export interface Cle {
   id: string
@@ -93,8 +101,8 @@ const parametre = (enseigneId: string) => `enseigne=${encodeURIComponent(enseign
 export const api = {
   etat: () => apiRequest<EtatEnseignes>("/api/developer/enseignes"),
 
-  creerEnseigne: async (nom: string) =>
-    (await apiRequest<{ enseigne: Enseigne }>("/api/developer/enseignes", { method: "POST", body: { nom } }))
+  creerEnseigne: async (nom: string, numero: TypeNumero) =>
+    (await apiRequest<{ enseigne: Enseigne }>("/api/developer/enseignes", { method: "POST", body: { nom, numero } }))
       .enseigne,
 
   /** Une enseigne refusée repasse en attente de validation. */

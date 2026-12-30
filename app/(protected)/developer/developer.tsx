@@ -297,8 +297,11 @@ export default function DeveloperPage() {
       `Supprimer l'enseigne « ${e.nom} » ?\n\n` +
         `• ses clés cessent de marcher immédiatement ;\n` +
         `• son webhook et son journal sont effacés ;\n` +
-        `• son numéro ${e.numero} est fermé.\n\n` +
-        `Votre compte Alanya n'est pas touché. Cette action est définitive.`,
+        (e.numeroExistant
+          ? `• le logiciel ne lit plus vos discussions.\n\n` +
+            `Votre compte, votre numéro ${e.numero} et vos discussions restent tels quels.`
+          : `• son numéro ${e.numero} est fermé.\n\n` +
+            `Votre compte Alanya n'est pas touché. Cette action est définitive.`),
     )
     if (!ok) return
     void action(async () => {
@@ -418,15 +421,20 @@ export default function DeveloperPage() {
         <div className="dev-panel-box">
           <h3 className="dev-panel-title">Créez votre enseigne</h3>
           <p style={{ margin: "0 0 20px 0", fontSize: "0.875rem", lineHeight: 1.6, color: "var(--dev-text-secondary)" }}>
-            L'enseigne est l'expéditeur de vos messages : elle a son nom et son propre numéro Alanya. Vos clés d'API lui
-            sont rattachées. Votre compte personnel, lui, ne change pas.
+            L'enseigne est l'expéditeur de vos messages. Elle écrit avec un nouveau numéro Alanya, ou avec le vôtre. Vos
+            clés d'API lui sont rattachées.
           </p>
           {etat.limite === 0 ? (
             <p style={{ margin: 0, fontWeight: 600 }}>
               La création d'enseignes est fermée pour le moment. Contactez l'équipe Alanya.
             </p>
           ) : (
-            <CreationEnseigne confirmationRequise={etat.confirmationRequise} onCree={(e) => void apresCreation(e)} />
+            <CreationEnseigne
+              confirmationRequise={etat.confirmationRequise}
+              choix={etat.choix}
+              dejaLie={etat.enseignes.some((e) => e.numeroExistant)}
+              onCree={(e) => void apresCreation(e)}
+            />
           )}
         </div>
       </div>
@@ -504,7 +512,7 @@ export default function DeveloperPage() {
           </p>
           <p style={{ margin: "0 0 12px 0", fontSize: "0.875rem", lineHeight: 1.6 }}>
             Elle doit maintenant être validée par l'équipe Alanya. En attendant, vous pouvez préparer vos clés et votre
-            webhook, et faire des essais vers votre propre numéro.
+            webhook{enseigneCreee.numeroExistant ? "" : ", et faire des essais vers votre propre numéro"}.
           </p>
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
             <button
@@ -634,7 +642,14 @@ export default function DeveloperPage() {
                   {etat.enseignes.map((e) => (
                     <tr key={e.id}>
                       <td style={{ fontWeight: 600 }}>{e.nom}</td>
-                      <td style={{ fontFamily: "monospace" }}>{e.numero}</td>
+                      <td>
+                        <span style={{ fontFamily: "monospace" }}>{e.numero}</span>
+                        {e.numeroExistant && (
+                          <span style={{ display: "block", fontSize: "0.75rem", color: "var(--dev-text-secondary)" }}>
+                            Votre numéro
+                          </span>
+                        )}
+                      </td>
                       <td>
                         <PastilleEtat statut={e.statut} />
                       </td>
@@ -660,7 +675,12 @@ export default function DeveloperPage() {
           <div className="dev-panel-box">
             <h3 className="dev-panel-title">Créer une autre enseigne</h3>
             {peutEnCreer ? (
-              <CreationEnseigne confirmationRequise={etat.confirmationRequise} onCree={(e) => void apresCreation(e)} />
+              <CreationEnseigne
+                confirmationRequise={etat.confirmationRequise}
+                choix={etat.choix}
+                dejaLie={etat.enseignes.some((e) => e.numeroExistant)}
+                onCree={(e) => void apresCreation(e)}
+              />
             ) : (
               <p style={{ margin: 0, fontSize: "0.875rem", lineHeight: 1.6 }}>
                 Vous avez atteint le nombre maximal d'enseignes ({etat.limite}). Contactez l'équipe Alanya pour en

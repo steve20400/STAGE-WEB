@@ -325,6 +325,7 @@ const ERREURS: [string, string, string][] = [
   ["VALIDATION", "422", "Corps illisible, ou un champ manque ou sort des limites. Le détail est dans error.details."],
   ["RECIPIENT_NOT_FOUND", "404", "Ce numéro n'a pas de compte Alanya."],
   ["RECIPIENT_BLOCKED", "403", "Blocage entre l'enseigne et la personne. Inutile de réessayer."],
+  ["RECIPIENT_NOT_READY", "409", "Avec votre propre numéro : la personne n'a pas d'application à jour pour recevoir ce message. Réessayez plus tard."],
   ["MESSAGE_REFUSED", "409", "Message refusé pour une autre raison, donnée dans error.message."],
   ["MEDIA_FORBIDDEN", "403", "Fichier inconnu ou téléversé par une autre enseigne ; au téléchargement, fichier chiffré ou à vue unique."],
   ["MEDIA_NOT_FOUND", "404", "Au téléchargement : fichier inconnu, ou hors des conversations de l'enseigne."],
@@ -338,6 +339,16 @@ const ERREURS: [string, string, string][] = [
   ["STORAGE_UNAVAILABLE", "502", "Notre stockage de fichiers n'a pas répondu : réessayez."],
   ["INTERNAL_ERROR", "500", "Erreur de notre côté : réessayez plus tard."],
 ]
+
+const NON_RECUS = String.raw`# Ce que votre serveur n'a pas reçu, du plus ancien au plus récent (50 au plus)
+curl https://api.alanya.cloud/api/v1/messages/undelivered \
+  -H "Authorization: Bearer VOTRE_CLE"
+
+# Une fois traités, confirmez-les : ils ne seront plus envoyés
+curl -X POST https://api.alanya.cloud/api/v1/messages/undelivered \
+  -H "Authorization: Bearer VOTRE_CLE" \
+  -H "Content-Type: application/json" \
+  -d '{"delivery_ids": ["3f0c…"]}'`
 
 const PLAFONDS: [string, string][] = [
   ["Envoyer un message", "60 par minute"],
@@ -545,8 +556,9 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
           </p>
           <BlocCode titre="Requête" langage="curl" code={TELECHARGER} />
           <p>
-            Seuls les fichiers des conversations de votre enseigne sont accessibles. Un fichier chiffré de bout en bout
-            ou envoyé « à vue unique » ne peut pas être téléchargé.
+            Seuls les fichiers des conversations de votre enseigne sont accessibles. Un document protégé ou un fichier
+            envoyé « à vue unique » ne peut pas être téléchargé. Avec votre propre numéro, un fichier se télécharge pendant
+            30 jours.
           </p>
         </section>
       )}
@@ -642,7 +654,7 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
                 <code>interactive</code> : un appui sur un de vos boutons, voir ci-dessous.
               </li>
               <li>
-                <code>unsupported</code> : un message que le serveur ne peut pas lire (chiffré de bout en bout, sticker).
+                <code>unsupported</code> : un message qui ne peut pas être transmis (sticker, vue unique, document protégé).
                 Le détail est dans <code>errors</code>.
               </li>
               <li>
@@ -655,6 +667,29 @@ export default function Documentation({ numeroEnseigne }: { numeroEnseigne?: str
             <p className="dev-doc-note">
               Les messages de groupe ne sont pas transmis : seules les conversations directes avec l'enseigne le sont.
             </p>
+            <p className="dev-doc-note">
+              Si vous avez relié votre propre numéro, les messages que vous écrivez vous-même dans Alanya ne sont pas
+              transmis non plus. Vos correspondants voient un avis qui leur dit qu'un logiciel lit la discussion.
+            </p>
+          </section>
+
+          <section className="dev-doc-section">
+            <h3>Quand votre serveur ne répond pas</h3>
+            <p>
+              Un message reçu est renvoyé tant que votre serveur ne répond pas par un code 2xx : après 10 secondes, 1
+              minute, 5 minutes, 30 minutes, 2 heures, puis toutes les 6 heures. Au bout de quelques jours (7 en général),
+              il n'est plus envoyé. Vous êtes prévenu dans Alanya après une heure de panne.
+            </p>
+            <p>
+              L'en-tête <code>X-Alanya-Delivery</code> est le même à chaque nouvel essai : gardez-le, et ignorez un envoi
+              déjà traité. Les messages peuvent arriver dans le désordre : triez-les avec <code>timestamp</code>.
+            </p>
+            <Route methode="GET" chemin="/api/v1/messages/undelivered" />
+            <p>
+              Au retour d'une panne, vous pouvez aussi demander ce qui manque. Seuls les messages non reçus sont rendus :
+              ce n'est pas un historique. <code>payload</code> est exactement ce que le webhook aurait reçu.
+            </p>
+            <BlocCode titre="Requête" langage="curl" code={NON_RECUS} />
           </section>
 
           <section className="dev-doc-section">

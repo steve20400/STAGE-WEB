@@ -116,6 +116,10 @@ export function composerMessageSysteme(
     case "capture_ecran":
       return t("system_capture_ecran").replace("{actor}", () => acteur)
 
+    // Un numéro relié à l'API (30/12/2026) : son logiciel lit la discussion.
+    case "numero_logiciel":
+      return t("system_numero_logiciel").replace("{actor}", () => acteur)
+
     default:
       // Code inconnu — client plus ancien que le serveur. On n'invente pas de
       // phrase : on ne montre rien plutot qu'un JSON brut.
