@@ -10508,7 +10508,13 @@ export default function ChatRoomPage() {
       ) : compteOfficiel ? (
         <div className="room-input-wrap">
           <div className="room-locked">
-            <span>{t("officiel_pas_de_reponse")}</span>
+            <span>
+              {t(
+                backendChat?.badge?.type === "organisation"
+                  ? "organisation_pas_de_reponse"
+                  : "officiel_pas_de_reponse",
+              )}
+            </span>
           </div>
         </div>
       ) : annonceSansMoi ? (
