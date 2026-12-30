@@ -17,9 +17,26 @@ import {
 import { ApiError, apiRequest } from "../lib/api-client"
 import { RAISON_EVICTION, sendSessionRevoked } from "./websocket-service"
 import { langueInitiale, traduire, type Cle } from "../i18n"
+import { codeErreurApi } from "../lib/api-client"
 
 /** Traduction hors composant : la langue est relue a chaque message. */
 const tr = (cle: Cle) => traduire(langueInitiale(), cle)
+
+/**
+ * L'INSCRIPTION EST FERMÉE PAR L'ADMINISTRATION (30/12/2026).
+ *
+ * Le serveur refuse la création d'un compte par un 403 `INSCRIPTION_FERMEE`
+ * quand la console a fermé l'inscription libre. Son message est en français :
+ * on ne l'affiche pas, on rend le nôtre, traduit — même règle que partout,
+ * c'est le CODE qu'on reconnaît.
+ *
+ * ⚠️ LES TROIS PORTES PASSENT PAR ICI : le parcours avec adresse (`register`
+ * puis `verify`) et celui sans adresse. Un seul oubli laisserait l'utilisateur
+ * devant un message de serveur dans une langue qui n'est pas la sienne.
+ */
+function refusSiInscriptionFermee(erreur: unknown): void {
+  if (codeErreurApi(erreur) === "INSCRIPTION_FERMEE") throw new Error(tr("inscription_fermee"))
+}
 
 export interface LoginPayload {
   /** Email ou numero Alanya. */
@@ -280,6 +297,7 @@ export async function requestRegistrationOtp(draft: RegistrationDraft) {
 
     return { delivery: "email" as const }
   } catch (error) {
+    refusSiInscriptionFermee(error)
     if (!shouldUsePrototypeFallback(error)) throw error
 
     if (!normalizedEmail) {
@@ -367,6 +385,7 @@ export async function completeRegistration(draft: RegistrationDraft, otp: string
       refreshToken: setupResponse.refreshToken,
     } satisfies AuthSession
   } catch (error) {
+    refusSiInscriptionFermee(error)
     if (!shouldUsePrototypeFallback(error)) throw error
     return {
       user: await registerPrototypeAccount(fallbackUser, draft.password),
@@ -550,9 +569,14 @@ interface ReponseInscriptionSansEmail {
  * en promettant à l'utilisateur que c'est son seul moyen de reprise.
  */
 export async function registerSansEmail(draft: Omit<RegistrationDraft, "email">) {
+  // Sans try/catch, le message FRANÇAIS du serveur s'affichait tel quel quand
+  // l'administration a fermé l'inscription (30/12/2026).
   const reponse = await apiRequest<ReponseInscriptionSansEmail>("/api/auth/register", {
     method: "POST",
     body: {},
+  }).catch((erreur: unknown) => {
+    refusSiInscriptionFermee(erreur)
+    throw erreur
   })
 
   if (!reponse.setupToken || !reponse.idRecuperation) {
