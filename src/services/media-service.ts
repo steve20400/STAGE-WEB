@@ -169,6 +169,21 @@ export function noterLimiteServeur(mo: unknown): void {
  * réponde même pendant une maintenance, et un échec ici ne doit jamais empêcher
  * l'application de démarrer — on garde simplement la valeur de secours.
  */
+/**
+ * La vérification d'une empreinte est-elle ouverte aux utilisateurs ?
+ *
+ * Fermée par défaut depuis le 30/12/2026 (réunion) : elle se fait à la console,
+ * à deux personnes. Sans réponse du serveur, on ne la montre pas.
+ */
+export async function verificationEmpreinteOuverte(): Promise<boolean> {
+  try {
+    const r = await fetch(`${API_BASE_URL}/api/maintenance`, { cache: "no-store" })
+    return r.ok && ((await r.json()) as { verificationEmpreinte?: unknown })?.verificationEmpreinte === true
+  } catch {
+    return false
+  }
+}
+
 export async function relireLimiteServeur(): Promise<void> {
   try {
     const r = await fetch(`${API_BASE_URL}/api/maintenance`, { cache: "no-store" })

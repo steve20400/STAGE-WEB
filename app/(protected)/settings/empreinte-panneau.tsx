@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { useTranslation } from "../../../src/i18n"
 import { ApiError, apiRequest } from "../../../src/lib/api-client"
 import { formatAlanyaNumber } from "../../../src/lib/alanya-number"
 import { empreinteEnBlocs, empreintePourServeur, saisirEmpreinte } from "../../../src/lib/empreinte"
+import { verificationEmpreinteOuverte } from "../../../src/services/media-service"
 import "./empreinte-panneau.css"
 
 /**
@@ -35,7 +36,20 @@ interface Resultat {
   expediteur: Personne | null
 }
 
+/** N'apparaît que si l'administration l'a rouverte (réglage de la console). */
 export function EmpreintePanneau() {
+  const [ouverte, setOuverte] = useState(false)
+  useEffect(() => {
+    let vivant = true
+    void verificationEmpreinteOuverte().then((o) => vivant && setOuverte(o))
+    return () => {
+      vivant = false
+    }
+  }, [])
+  return ouverte ? <Panneau /> : null
+}
+
+function Panneau() {
   const { t } = useTranslation()
   const champ = useRef<HTMLInputElement>(null)
   const [valeur, setValeur] = useState("")
