@@ -38,7 +38,8 @@ import { demanderRenvois, servirRenvois } from "../services/e2ee-renvois"
 import { oublierTrousseau, rattraper, releverEmballages } from "../services/e2ee-groupe-fil"
 import { chiffrerGroupesPrets } from "../services/e2ee-groupe-admin"
 import { releverEtRanger } from "../services/e2ee-releve"
-import { MESSAGE_EVICTION, poseMessageDeconnexion } from "../data/session-message"
+import { MESSAGE_BLOCAGE, MESSAGE_EFFACEMENT, MESSAGE_EVICTION, poseMessageDeconnexion } from "../data/session-message"
+import { RAISON_BLOCAGE, RAISON_EFFACEMENT, appliquerEffacements } from "../services/effacement-distant"
 import { surSessionFermee } from "../lib/api-client"
 import { purgeLocalAccountData, CACHE_OWNER_KEY } from "../services/session-reset"
 import { prendreLaMain, rangerCompte, retirerCompte, estGarde } from "../services/comptes-navigateur"
@@ -600,6 +601,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await sortieEnCours.current
   }, [leaveSessionLocally, notifyServerOfDeparture])
 
+  /**
+   * Exécute un ordre d'effacement venu de l'administration, s'il y en a un.
+   * Rend vrai si le compte ouvert vient d'être effacé et fermé.
+   */
+  const effacerSurOrdre = useCallback(
+    (idCompte?: string) =>
+      appliquerEffacements({
+        id: idCompte,
+        fermer: async () => {
+          poseMessageDeconnexion(MESSAGE_EFFACEMENT)
+          refermerSauvegarde()
+          notifyServerOfDeparture(leaveSessionLocally(false), revokeSession)
+          await sortieEnCours.current
+        },
+      }),
+    [leaveSessionLocally, notifyServerOfDeparture],
+  )
+
+  // À l'ouverture du site, connecté ou non : l'ordre vise aussi un compte
+  // gardé ici mais déconnecté.
+  const idOuvert = user?.id
+  useEffect(() => {
+    if (isReady) void effacerSurOrdre(idOuvert)
+  }, [isReady, idOuvert, effacerSurOrdre])
+
   // Deconnexion a distance : une autre session du compte a revoque un appareil.
   // Chaque client compare l'identifiant recu au sien ; seul le vise s'efface.
   //
@@ -618,9 +644,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // fait lui-meme depuis « Sessions actives ». Sans la raison, on
       // annoncerait une intrusion a quelqu'un qui vient de ranger ses appareils.
       if (raison === RAISON_EVICTION) poseMessageDeconnexion(MESSAGE_EVICTION)
-      void logout()
+      if (raison === RAISON_BLOCAGE || raison === RAISON_EFFACEMENT) poseMessageDeconnexion(MESSAGE_BLOCAGE)
+      if (raison !== RAISON_EFFACEMENT) {
+        void logout()
+        return
+      }
+      void effacerSurOrdre(user.id).then((fait) => {
+        if (!fait) void logout()
+      })
     })
-  }, [user, logout])
+  }, [user, logout, effacerSurOrdre])
 
   /*
    * LE SERVEUR A FERMÉ CETTE SESSION (10/12/2026). Le rafraîchissement refusé
@@ -632,9 +665,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return
     return surSessionFermee(() => {
-      void logout()
+      // La session a peut-être été fermée pour effacer ce navigateur.
+      void effacerSurOrdre(user.id).then((fait) => {
+        if (!fait) void logout()
+      })
     })
-  }, [user, logout])
+  }, [user, logout, effacerSurOrdre])
 
   const logoutEverywhere = useCallback(async () => {
     /*

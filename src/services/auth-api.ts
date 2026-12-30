@@ -1,4 +1,5 @@
 import { getOrCreateWebDeviceId } from "./appareils-service"
+import { appliquerEffacements } from "./effacement-distant"
 import { loadSessionUser, type SessionUser } from "../data/session-user"
 import {
   clearSessionToken,
@@ -181,6 +182,10 @@ function annonceLesEvictions(appareils: string[]) {
 export async function loginWithPassword(payload: LoginPayload) {
   const identifier = payload.phone.trim()
   const fallbackUser = buildPrototypeUser(identifier)
+
+  // Un ordre d'effacement en attente passe AVANT : sinon un compte bloqué puis
+  // réactivé retrouverait ici les données qu'on voulait effacer.
+  await appliquerEffacements()
 
   try {
     const response = await apiRequest<AuthTokensResponse>("/api/auth/login", {

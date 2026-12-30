@@ -38,6 +38,11 @@ export const MESSAGE_JETON_PERDU = "Votre session doit être rouverte. Reconnect
 /** La session a été fermée ailleurs : « Appareils connectés », reprise du compte (10/12/2026). */
 export const MESSAGE_REVOCATION = "Cette session a été fermée depuis un autre appareil."
 
+/** L'administration a bloqué ce compte (30/12/2026). */
+export const MESSAGE_BLOCAGE = "Votre compte a été suspendu. Contactez votre administrateur."
+export const MESSAGE_EFFACEMENT =
+  "Votre compte a été suspendu et ses données ont été effacées de ce navigateur. Contactez votre administrateur."
+
 export function poseMessageDeconnexion(message: string): void {
   try {
     sessionStorage.setItem(CLE, message)
